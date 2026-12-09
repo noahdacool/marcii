@@ -452,7 +452,7 @@ Rules:
 - **Streaming, block by block.** The parser yields one block at a time, and layout holds only the current block's rows. Memory for an input comes from one arena that is freed when the input ends.
 - **One path for diagnostics.** Every warning and error goes through `diag.c`, which prints each distinct warning once and records the exit code.
 
-&#91;embedded content: marcii architecture · 6 pipeline stages, 5 setup modules\]
+![marcii architecture: 6 pipeline stages, 5 setup modules](docs/architecture.png)
 
 Setup resolves the inputs, config, theme and fonts once; the theme feeds Style, the fonts feed Render, and the terminal module serves Output's pauses.
 
