@@ -1,0 +1,13 @@
+# Build output
+/marcii
+/build/
+*.o
+*.d
+*.a
+*.dSYM/
+
+# Generated embedded data
+/src/gen/
+
+# Test output
+/tests/out/

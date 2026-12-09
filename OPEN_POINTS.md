@@ -1,0 +1,20 @@
+# Open points found during the build
+
+`SPEC.md` decides OP-01 to OP-67. Questions found while building go here,
+numbered from OP-68, until the project owner decides them. A decided point is
+then moved into `SPEC.md` (its section text, register and decision log) and
+removed from this file.
+
+Use this format for each entry:
+
+```
+## OP-NN — short title
+
+- Raised by: milestone and PR
+- Question: what the spec does not answer
+- Options: the reasonable choices
+- Recommendation: the choice proposed, and why
+- Interim: what the code does until a decision, or "not built"
+```
+
+No open points yet.
