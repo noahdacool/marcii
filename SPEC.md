@@ -1,0 +1,676 @@
+# marcii Specification
+
+Dec 9, 2026 · @Noah
+
+## How this document tracks decisions
+
+Every open point (OP-01 to OP-67) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
+
+- **Settled** — stated by the project owner, with no known conflict.
+- **Proposed** — a recommendation that has not been agreed yet.
+- **Open** — undecided. Each open point has an ID (OP-NN) and a row in the Open points register.
+
+When an open point is decided, its row moves to Decided, a line is added to the Decision log, and the section text is rewritten to state the outcome. The register is the single list of what remains.
+
+## Overview
+
+marcii is a command-line program, written in C, that renders Markdown as large ASCII-art text. A theme chooses the font, and optionally the color, for each Markdown element.
+
+Settled scope:
+
+- CLI only; no GUI or TUI beyond simple prompts.
+- Renders one or more Markdown files back to back, a single line of text given on the command line, or text typed in a live mode.
+- Themes and settings live under `~/.config/marcii/`.
+- One marcii-specific extension: HTML comments starting with `@marcii` carry directives. So far there are two, `pause` and `align`.
+- Optional copy of the output to a file.
+
+Proposed non-goals for the first version: full CommonMark coverage (links, images, tables), font editing, and non-terminal output formats such as HTML or images.
+
+## Files and directories
+
+All user data lives in one directory tree (Settled):
+
+```
+~/.config/marcii/
+├── config.yaml        settings, including the font search paths
+├── fonts/             the default font search path, as written in config.yaml
+└── themes/            one file per theme; file name minus .yaml = theme name
+```
+
+- **Settled:** a theme's name is its file name without the extension.
+- **Decided (OP-02):** a font's name is its file name without `.flf` or `.tlf`, matched case-insensitively.
+- **Decided (OP-06):** fonts are found through a list of search paths in `config.yaml`. `~/.config/marcii/fonts/` is only the default entry written in that file; no path is built into the binary. With no paths configured, the built-in Standard font is the only font available. `-p/--path` replaces the configured list for one run.
+- **Decided (OP-50):** paths are searched in the order listed. When the same font name exists in several paths, the first path wins. Within one folder, `.tlf` still wins over `.flf` (OP-02).
+- **Decided (OP-14):** the config folder is `$XDG_CONFIG_HOME/marcii` when that variable is set, otherwise `~/.config/marcii`. `--config <file>` loads a different config file for one run.
+- **Settled:** the input Markdown file has no extension check. **Decided (OP-22):** `-` as an input file name means standard input.
+- **Decided (OP-54):** expand a leading `~` and `$VAR` or `${VAR}` in paths. Relative paths in `config.yaml` are resolved from the config file's folder; relative paths given to `-p` are resolved from the current directory. A missing or unreadable folder is skipped with a warning. Only the top level of each folder is searched, not subfolders.
+
+## Fonts
+
+**Decided (OP-01):** marcii reads FIGfont version 2 files (`.flf`) and TOIlet font files (`.tlf`), a UTF-8 superset that allows Unicode glyphs. Zipped fonts are not supported. A FIGfont is plain text: a header giving the glyph height, the baseline, a hardblank character and the layout (smushing) rules, followed by each glyph drawn row by row. The reference is the *FIGfont Version 2 FIGfont and FIGdriver Standard*.
+
+**Settled:** wherever a font is named (theme, config, `-f`), a list of fonts may be given; the first one that loads is used.
+
+**Decided (OP-02):** a font's name is its file name without the `.flf` or `.tlf` extension, matched case-insensitively, so `slant relief` finds `Slant Relief.flf`. If one name exists in both formats, marcii warns and uses the `.tlf` file.
+
+**Decided (OP-03) — missing glyphs:** for each character, marcii tries in order:
+
+1. The current font's glyph for that character.
+2. For letters, the same font's glyph for the other case. Many fonts have only uppercase, and users expect lowercase to map onto it.
+3. Steps 1–2 in each later font in the element's fallback list.
+4. Steps 1–2 in the resolved default font, which is always the implicit last entry of every list.
+5. If no font has it: leave a gap the width of a space. The character is never silently dropped.
+
+A character drawn in a different font sits beside its neighbors without smushing, so a small gap can appear. Since letters and digits are covered by most fonts, this mostly affects symbols.
+
+**Proposed:** the first time a character cannot be drawn in any font, marcii prints a warning on stderr.
+
+**Decided (OP-04) — layout overrides:** the layout mode (how tightly glyphs are pushed together) can be overridden per font. In a theme, each font entry in a fallback list may carry an optional layout field. `-f` can also give an optional override for each font it names. With no override, the font's own setting applies.
+
+**Decided (OP-46) — override syntax:** in `-f`, a font takes an optional colon suffix: `-f "Big:full,Standard"`. Font names therefore cannot contain a colon. In a theme, a font entry is either a plain name or a map: `fonts: [{ name: Big, layout: full }, Standard]`.
+
+**Decided (OP-48):** layout values are `full` (glyphs side by side), `kern` (pushed together until they touch), `smush` (touching edges merge by the font's rules) and `default` (the font's own setting, used when no layout is given).
+
+**Decided (OP-47, OP-49) — a layout belongs to one entry in one use:** a layout set on a font entry applies only to that font in that list. It has no effect on the same font in other uses, or on other fonts in the same list. When the entry that selected a font gives no layout, the font's own setting applies.
+
+The special font name `default` may appear in any font list. Beyond acting as a fallback, its only purpose is to attach a layout. It always refers one layer down:
+
+| Where `default` appears | What it refers to |
+| --- | --- |
+| An element's list in a theme, such as `h1` | The resolved default font: `-f`, then the theme's default list, then the config's |
+| `-f` | The theme's default list, then the config's |
+| The theme's own default list | The config's default list |
+| The config's default list | The built-in Standard font, the ultimate default (OP-53) |
+
+Following a `default` entry down the layers, the first layout found, starting from the top, wins. Example: with `h1: [Slant Relief, { name: default, layout: kern }]` and `-f Big:full`, an h1 that falls back is drawn in Big with `kern`, because the h1 entry is the most specific.
+
+**Decided (OP-05):** if no font can be loaded at all, marcii uses FIGlet's Standard font, built into the binary, and prints a warning.
+
+## Themes
+
+A theme maps Markdown elements to fonts and colors. Settled requirements:
+
+- Each mapping gives an ordered list of fonts; later fonts are fallbacks.
+- A mapping may give a color.
+- A theme may give a default font for text with no mapping of its own.
+- Lists have separate mappings for the marker (bullet or number) and the item text, per list type (ordered, unordered).
+
+**Decided (OP-04):** each font entry in a mapping may carry an optional layout override (see Fonts; syntax is OP-46).
+
+**Decided (OP-07, OP-52):** themes are YAML files with the `.yaml` extension. The key names and structure below are the reference format; later decisions (nested combinations, colors) extend it.
+
+```yaml
+description: Bold headings, quiet body text          # shown by -l themes (OP-39)
+default:     [Standard]
+h1:          { fonts: [{ name: Slant Relief, layout: full }, Slant, { name: default, layout: kern }], color: cyan, pad_below: 1 }
+h1.bold:     { fonts: [Big], color: bright_cyan }     # bold inside an h1 (OP-09)
+h2:          { fonts: [Slant], color: blue }
+paragraph:   { fonts: [default] }
+italic:      { fonts: [Slant] }
+bold:        { fonts: [Big, Standard], color: bright_white }
+bold_italic: { fonts: [Slant Relief] }
+code:        { fonts: [none], color: green }
+code_block:  { fonts: [none], color: green, background: "#202020" }
+list:        { fonts: [default] }                     # item text: all list types and levels (OP-58)
+list.bold:   { fonts: [Big] }
+list_marker:                                          # one entry per level; levels repeat when deeper (OP-58)
+  - { fonts: [Standard], color: yellow, marker: ["-->", ">"] }
+  - { fonts: [Small], marker: ["--"] }
+  - { fonts: [Small], marker: ["•", "*"] }
+hr:          { pattern: ["abc", "="], length: 8, repeat: 2 }
+spacing:     { line: 1, paragraph: 3, wrapped: 1 }   # overrides the config (OP-20, OP-26)
+```
+
+**Decided (OP-08, OP-51, OP-58) — themeable elements:** default, h1–h6, paragraph, italic, bold, bold-italic, inline code, code block, list text, list markers and horizontal rule. List text has one style for all list types and levels; list markers have one entry per nesting level (see Markdown support). Code blocks are styled separately from inline code, so a theme can give them their own color and background. Alignment is not themeable; a directive sets it (OP-27).
+
+**Decided (OP-09) — nested styles:** a nested style is a case of its own, not a combination. Bold inside an h1 is styled only by the key `h1.bold`. If the theme does not define `h1.bold`, that text simply gets the h1 style. Every top-level key carries an implied `default.` prefix: `bold` and `default.bold` mean the same thing, and either may be written.
+
+**Decided (OP-10) — colors:** themes may use every color form — the 16 named ANSI colors, 256-color indexes and 24-bit hex, for foreground and background — plus text attributes. marcii downgrades automatically to what the terminal supports. **Proposed:** 24-bit when `COLORTERM` is `truecolor` or `24bit`, 256 colors when `TERM` contains `256color`, otherwise 16; attributes bold, dim, italic, underline and reverse.
+
+**Decided (OP-18) — code:** inline code and code blocks are drawn in their mapped ASCII font. Language tags and syntax highlighting are not supported. The pseudo-font `none` prints characters as ordinary text, without ASCII-art rendering.
+
+**Decided (OP-19) — horizontal rule:** the theme gives a `pattern`, a list of one or more strings. The first line repeats the first string, the second line repeats the second, and so on. An optional `length`, in printed characters, applies to every line; without it, the line runs to the terminal width. An optional `repeat` (1 or more, default 1) repeats the whole pattern. Empty strings are ignored; to get a blank line, use a string of spaces. With no pattern, the rule is `-`. The example above prints:
+
+```
+abcabcab
+========
+abcabcab
+========
+```
+
+**Decided (OP-20):** a theme may override the config's spacing values, and any style may add `pad_above` and `pad_below` lines (see Rendering).
+
+**Decided (OP-39):** a theme may include an optional `description`, which `-l` prints.
+
+**Decided (OP-11):** no theme inheritance for now; each theme file stands alone.
+
+**Decided (OP-12):** a theme that is missing or invalid is skipped with a warning that says which of the two it was, and marcii tries the next theme in the list.
+
+**Decided (OP-58) — nesting depth:** a style key is at most one block style plus one inline style (`h1.bold`, `list.italic`). Bold and italic together are always `bold_italic`, so bold-italic inside an h1 is `h1.bold_italic`.
+
+Open:
+
+- OP-57 — names for theme and config keys, to be reviewed once the other points close.
+
+## Configuration file
+
+`~/.config/marcii/config.yaml` holds user settings. The settings named so far:
+
+**Decided (OP-13, OP-44, OP-66) — missing or broken config:** every default value is written into marcii's C source, so marcii works with no files at all. A missing config file is not an error and produces no warning; marcii simply uses the built-in defaults. A config file that exists but cannot be parsed produces a warning, and marcii uses the built-in defaults for that run without touching the file. A key missing from a valid file takes its built-in default.
+
+**Decided (OP-66) — `--init`:** creates the `marcii` folder at the default location (`$XDG_CONFIG_HOME/marcii`, or `~/.config/marcii`), with the default `config.yaml` and the `fonts/` and `themes/` subfolders, and prints the path. It always uses the default location, even when `--config` names another file. Anything that already exists is left alone, with a short message saying so; this is not an error. `--init` may appear with other options, including `-l`, and runs first; `-h` still stands alone.
+
+**Leaning (OP-13) — the keys, awaiting approval.** The complete proposed file, which is also the built-in default; comments name the open point behind each key:
+
+```yaml
+# marcii configuration: $XDG_CONFIG_HOME/marcii/config.yaml, or ~/.config/marcii/config.yaml (OP-14).
+# A missing key uses the built-in default shown here.
+
+font_paths:                    # searched in order; first match wins (OP-06, OP-50)
+  - ~/.config/marcii/fonts
+theme_paths:                   # NEW: themes found the same way as fonts
+  - ~/.config/marcii/themes
+
+default_theme: none            # used for -t default; "none" until you add a theme
+ask_for_theme: no              # yes = ask when neither -t nor -a is given; no = use default_theme
+default_font: [Standard]       # font list; entries may carry layouts, e.g. { name: Big, layout: full }
+
+list_limit:                    # entries per page in prompts (OP-50, OP-55)
+  fonts: 32
+  themes: 32
+
+indent:                        # OP-17
+  spaces: 2                    # source spaces per indent level
+  columns: 8                   # rendered columns per indent level
+
+list_marker: ["*"]             # default marker when the theme gives none (OP-56)
+
+align: leading                 # alignment at the start of each input file (OP-63)
+
+wrap: word                     # word | char | chop | none, or a combination (OP-28)
+width:                         # OP-30
+  terminal: auto               # auto = current terminal width, or a number
+  other: 128                   # when output is not a terminal; none = unlimited
+
+spacing:                       # gap in rendered lines; may be negative (OP-20, OP-26, OP-59)
+  line: 1                      # after a single newline
+  paragraph: 3                 # after one or more blank lines
+  wrapped: 1                   # between the pieces of one wrapped line
+
+color: auto                    # auto | always | never (OP-32)
+```
+
+## Markdown support
+
+The first version supports the elements below (Settled). Syntax characters are never printed, even with theme `none`.
+
+| Element | Syntax | Notes |
+| --- | --- | --- |
+| Headings 1–6 | `#` … `######` | Standard levels only; `#######` is ordinary text |
+| Paragraph | plain text | Every source newline starts a new rendered line (OP-20) |
+| Italic | `*text*` |  |
+| Bold | `**text**` |  |
+| Bold-italic | `***text***` |  |
+| Inline code | `` `code` `` | Drawn in its mapped font; `none` prints plain characters (OP-18) |
+| Code block | ```` ``` ```` fences | Styled separately from inline code; language tag ignored (OP-18) |
+| Indentation | leading spaces | Sets the indent level (OP-17) |
+| Unordered list | `-`, `*`, `+` | Marker strings set by the theme per nesting level; all three source characters render the same (OP-56) |
+| Ordered list | `1.` or `1)` | Numbered automatically from the first item's number, as in CommonMark (OP-56) |
+| Horizontal rule | `---` | Pattern set by the theme (OP-19) |
+| Escape | `\*` | Prints the next character literally (OP-62) |
+
+**Decided (OP-16) — everything else is text:** marcii recognizes only the syntax above. Anything else — links, images, tables, blockquotes, `_underscore_` emphasis, and HTML, including ordinary comments — prints as the literal text that was typed.
+
+**Decided (OP-20) — line breaks:** every newline in the source starts a new rendered line. Soft breaks, hard breaks and trailing-space breaks are treated the same. Spacing is under Rendering.
+
+**Decided (OP-17) — indentation:** indented code blocks are not supported; code uses fences. Leading spaces set the indent level: every `indent.spaces` source spaces (config) is one level, and each level shifts the rendered output right by `indent.columns`. **Proposed:** partial levels round down, and a tab advances to the next multiple of 4 spaces, as in CommonMark.
+
+**Decided (OP-21, OP-56, OP-58) — lists:** a theme has one `list` style for item text, shared by both list types and every nesting level. `list_marker` is a list with one entry per nesting level, shared by both list types. When a list is nested deeper than the entries given, the levels repeat: with entries for `-`, `--` and `>`, the fourth level uses `-` and the fifth `--` again.
+
+Each `list_marker` entry gives one `marker` list for unordered lists at that level; `*`, `-` and `+` sources all render the same. A marker may be several characters long (`-->`), and a list of strings gives fallbacks: marcii tries the first string in every font of the entry's font list, then the second string in every font, and so on. When the theme gives no marker, the config's default marker is used.
+
+Ordered lists are numbered automatically, as in CommonMark: the first item's number in the source is the start, and each later item adds one, whatever number it was written with. The delimiter (`1.` or `1)`) follows the source. Letter and Roman-numeral markers are not CommonMark and print as text.
+
+**Decided (OP-56):** a marker string is usable in a font only when the font has every one of its characters, so a marker is never split across fonts.
+
+**Decided (OP-22) — encoding:** input is UTF-8. A byte-order mark is skipped, and invalid bytes are treated as missing glyphs (a gap, with a warning).
+
+**Decided (OP-62):** a backslash makes the next syntax character literal, so `\*` prints an asterisk.
+
+## Directives
+
+An HTML comment whose text begins with `@marcii` is a directive to marcii rather than content (Settled). It is never printed.
+
+| Directive | Effect | Status |
+| --- | --- | --- |
+| `<!-- @marcii pause [prompt] -->` | Stops until Enter or Space is pressed, optionally showing a prompt | Decided (OP-24) |
+| `<!-- @marcii align <type> -->` | Sets the alignment of all text after it: `leading`, `trailing`, `hcenter`, `justify` or `default` | Decided (OP-27) |
+
+**Decided (OP-23):** an unknown directive is ignored completely.
+
+**Decided (OP-23):** the `@marcii` keyword and directive names are case-insensitive, and extra whitespace between words is allowed.
+
+**Decided (OP-24) — pause:** a pause always applies unless output is piped or redirected. Everything after `@marcii pause` up to the end of the comment is the prompt, printed as raw characters rather than in an ASCII font. Whitespace is trimmed this way:
+
+- Leading whitespace is removed up to and including the first newline; whitespace after that newline is kept.
+- Trailing whitespace is removed back to and including the last newline; whitespace before it is kept.
+
+So these two both print `Press Enter...` with nothing around it:
+
+```
+<!-- @marcii pause Press Enter... -->
+
+<!--
+@marcii pause
+Press Enter...
+    -->
+```
+
+While this one prints the prompt indented, followed by a blank line:
+
+```
+<!-- @marcii pause
+    Press Enter...
+
+-->
+```
+
+After the key press, the prompt is erased, so the screen looks as if it had never been there. The `-o` file never contains it. **Proposed:** with no prompt text, nothing is shown while paused.
+
+**Decided (OP-27) — alignment:** `<!-- @marcii align <type> -->` sets the alignment of all text after it, until the next `align`. The types are `leading`, `trailing`, `hcenter`, `justify` (which spreads words across the full width) and `default`, which returns to the config's default alignment (`leading` unless changed). To center one line, put `align hcenter` before it and `align default` after it. A directive inside a line acts as a line break. `justify` is in v1: the renderer knows every word's rendered width, so it shares the spare columns among the gaps, and, as in normal typesetting, the last line of each paragraph is not stretched.
+
+**Decided (OP-63):** a `pause` inside a line acts as a line break, like `align`. When the width is unlimited, alignment is always `leading`. Each input file starts with the config's default alignment, which is `leading` unless changed.
+
+## Rendering and layout
+
+**Theme resolution (Settled):** `-t` gives an ordered list; the first available theme wins. The special values `ask`, `default` and `none` may appear anywhere in the list. `-a` behaves as if `ask` were appended to the end. With no `-t` or `-a`, the config decides.
+
+**Theme `none` (Settled):** all text uses the default font, and Markdown syntax characters are still hidden.
+
+**Default-font precedence (Settled):** `-f` overrides the theme's default font, which overrides the config's default font.
+
+**Proposed pipeline:**
+
+1. Load config, then resolve the theme and default font.
+2. Parse the Markdown into blocks and inline runs.
+3. Give each run a font and color from the theme.
+4. Render each run's glyphs, applying the font's smushing rules.
+5. Compose runs into rendered lines, aligning different fonts on their baselines.
+6. Wrap to the target width.
+7. Add color and write to the terminal and, with `-o`, to the file.
+
+**Decided (OP-25):** fonts on one line always align on their baselines, with no smushing across a font change. Configurable alignment may come in a later version.
+
+**Decided (OP-20, OP-26) — vertical spacing:** gaps are counted in blank rendered lines.
+
+| Between | Config default | Theme can override |
+| --- | --- | --- |
+| Lines separated by one newline | 1 | Yes |
+| Lines separated by a blank line (more blank lines count the same) | 3 | Yes |
+| Pieces of one wrapped line | 1 (proposed) | Yes |
+
+Any style may also add `pad_above` and `pad_below` lines.
+
+**Decided (OP-59):** the gap between two lines is the base gap, plus the previous style's padding below, plus the next style's padding above, floored at zero. Base gaps in the config and paddings may both be negative; `-9999` effectively guarantees no gap.
+
+**Decided (OP-27):** horizontal alignment is set by the `align` directive, not by themes (see Directives).
+
+## Wrapping
+
+`-w` selects how rendered lines that are wider than the target width are handled. Width is measured on rendered output, not source text. Settled modes:
+
+| Value | Aliases | Behavior |
+| --- | --- | --- |
+| `word` | `words` | Break between words so each rendered line fits the width |
+| `char` | `chars`, `character`, `characters` | Break between characters |
+| `chop` | — | Truncate each rendered line at the width |
+| `none` | — | No wrapping; the terminal may wrap and corrupt the art |
+
+Settled combinations (comma-separated):
+
+- `chop` with `word` or `char` truncates at the point where the wrap would otherwise occur.
+- A positive integer combined with any mode except `none` replaces the terminal width.
+
+**Decided (OP-28):** the config sets the default mode. The built-in default is `word` at the terminal width.
+
+**Decided (OP-29):** an invalid combination produces a warning and is not applied; the configured default is used instead. Under `word`, a word wider than the line breaks between characters, with a hyphen at each break. Under `char`, no hyphen is added. If the width is narrower than a single character, that character is chopped.
+
+**Decided (OP-30):** the config sets the width separately for terminal output (default: the terminal's width) and other output (default 128). If no width applies at all, the width is unlimited.
+
+## Color and output
+
+**Settled:** output always goes to the terminal. With `-o <file>`, the same output is also written to that file.
+
+**Proposed:** colors are ANSI escape sequences, and width measurement ignores them.
+
+**Decided (OP-31):** the `-o` file is overwritten, never contains color codes, and receives the output of several input files as one continuous stream.
+
+**Decided (OP-32):** color is on when output is a terminal and the `NO_COLOR` environment variable is unset. `--color=auto|always|never` and the config's `color` key override this.
+
+## Command-line interface
+
+All options below are Settled; `--version` was added in OP-38.
+
+| Option | Argument | Behavior |
+| --- | --- | --- |
+| `-t`, `--theme` | theme list | Themes in fallback order; special values `ask`, `default`, `none` |
+| `-f`, `--font` | font list | Default font in fallback order, each with an optional layout override (`Big:full`); special values `ask` and `default`; overrides theme and config |
+| `-p`, `--path` | path list | Font search paths for this run, separated by `:` as in `PATH`; replaces the config list (OP-06, OP-35) |
+| `-r`, `--render` | file list | Input files, rendered back to back. The flag itself is optional: bare arguments are input files |
+| `-o`, `--out` | file | Also write the output to this file |
+| `-a`, `--ask` | — | Same as `--theme ask`; with `-t`, acts as `ask` appended to its list |
+| `-h`, `--help` | — | Print usage; no other arguments allowed |
+| `-l`, `--list` | type list | `font`/`fonts`, `theme`/`themes`, `all`; may be combined only with --config, -p and --init (OP-65, OP-66) |
+| `-e`, `--example` | text (optional) | Render the given text instead of a file; with no text, enter live mode; not allowed with `-r` |
+| `-w`, `--wrap` | mode list | See Wrapping |
+| `--config` | file | Use this config file for one run (OP-14) |
+| `--color` | `auto`, `always`, `never` | Override color detection (OP-32) |
+| `--version` | — | Print the version (OP-38) |
+| `--static` | — | On a terminal, skip the directives that piped output skips, such as pause; others, such as align, still apply (OP-64) |
+| `--init` | — | Create the marcii folder, default config and subfolders at the default location, then continue with any other options (OP-66) |
+
+Rules:
+
+- **Settled:** an input file is required unless --init or `-h`, `-l` or `-e` is used.
+- **Settled, OP-34:** every list argument is comma-separated with no spaces, and duplicates are ignored.
+- **Decided (OP-35):** bare, space-separated arguments, such as the ones a shell wildcard produces, are always input files. `-p` separates paths with `:`, the Unix convention for search paths; every other list uses commas.
+- **Settled:** with both `-t ask` and `-f ask`, the theme prompt comes first.
+- **Decided (OP-37):** short flags may be grouped (`-al`). A value follows its flag after whitespace or `=`: `--theme x`, `--theme=x`, `-t x` and `-t=x` are valid; `-tx` is not.
+- **Decided (OP-33, OP-60):** after whitespace, the next argument is `-e`'s text only if it does not begin with `-`. Joined by `=` (`-e=-hello`, `--example=-hello`), any text is accepted. Otherwise `-e` has no text and starts live mode.
+- **Decided (OP-36, OP-61):** an ill-formed argument list, including any option given twice, prints the help message and exits with an error.
+- **Decided (OP-39):** `-l` prints three columns: a number starting at 1, the name, and the description (from the theme file), chopped at the terminal width or the `-w` width. It is never paged. Fonts have no description column unless the font format has an equivalent. **Proposed:** FIGfont and TOIlet files carry comment lines after their header, so the first comment line serves as a font's description.
+- **Decided (OP-64, OP-65):** `--static` applies the not-a-terminal rules while on a terminal: directives that are skipped for piped output, such as `pause`, are skipped, while others, such as `align`, still apply. It has no short flag. `-l` may be combined with `--config`, `-p` and `--init`, since they change what it lists.
+
+**Decided (OP-35):** consecutive input files have no visible separator. A file boundary is spaced like a blank line, using the config's `paragraph` gap; an author who wants more can end a file with a rule or a `pause`.
+
+## Interactive behavior
+
+**Prompts (Settled):** a theme or font prompt prints a numbered list of options and reads a number. The numbers match those printed by `-l`.
+
+**Decided (OP-50) — long lists:** a list of fonts or themes shows at most a configured number of entries (default 32 each), then ends with a "show more" option that extends the list.
+
+**Pause (Settled):** see Directives.
+
+**Decided (OP-40) — live mode:** `-e` with no text lets the user type. Ctrl+D renders the batch typed since the last render; Ctrl+C exits.
+
+**Decided (OP-41):** live mode uses the terminal's own line editing, so Backspace works within a line. Ctrl+D on an empty line submits; on a non-empty line it must be pressed twice. Typed text stays on screen above its rendering. With `-o`, only rendered output goes to the file.
+
+**Decided (OP-42):** the theme prompt comes before the font prompt, and invalid input repeats the prompt. Entries are sorted by name, case-insensitively, and `-l` uses the same numbering. Prompts read from the terminal device (`/dev/tty`), so they still work when stdin is piped. With no terminal at all (a cron job or CI), `ask` is skipped with a warning, like an unavailable theme.
+
+**Decided (OP-55) — show more:** applies only to prompts. Pressing Enter with no input shows the next page, the same size as the first.
+
+## Errors and exit codes
+
+**Decided (OP-43):** marcii follows standard conventions. Diagnostics go to stderr, so they never mix with rendered output, and a failed fallback (such as a listed font that is missing) is a warning, not an error.
+
+**Proposed exit codes:**
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Success, including leaving live mode with Ctrl+C |
+| 1 | Runtime error, such as an unreadable input file |
+| 2 | Usage error; the help message is printed |
+| 130 | Interrupted by Ctrl+C while rendering or paused |
+
+**Decided (OP-12):** there is no `--quiet` option. Warnings go to stderr, and users silence them by redirecting it (`2>/dev/null`).
+
+## Architecture
+
+**Decided (OP-67):** marcii is one C program built as a pipeline. Setup runs once: it parses the command line, loads the config, resolves the theme and indexes the fonts. Then each input is processed one block at a time — parse, style, render, lay out, output — so output appears as soon as it is ready and a `pause` can stop rendering partway through a file.
+
+### Modules
+
+| Module | Files | Owns | Takes → gives |
+| --- | --- | --- | --- |
+| CLI | `args.c` | Option syntax and every CLI rule (OP-33 to OP-37, OP-60, OP-61, OP-65, OP-66) | `argv` → Options |
+| Config | `config.c`, `defaults.c`, `yamltree.c` | Finding the config (OP-14), built-in defaults, `--init`, overlaying `config.yaml` | Options → Config |
+| Fonts | `fontdb.c`, `figfont.c`, `smush.c` | Search paths and naming, `.flf`/`.tlf` parsing, the embedded Standard font, layout modes and smushing rules | Config, `-p` → font index |
+| Theme | `theme.c` | Theme search, fallbacks, `ask`/`default`/`none`, validation, the style table | Options, Config → Theme |
+| Parse | `markdown.c` | The Markdown subset, escapes, emphasis, literal passthrough of anything unrecognized, directives | UTF-8 text → one block at a time |
+| Style | `style.c` | Style-key lookup (`h1.bold`, else `h1`), font chains with `default` resolved one layer down, layouts | Block, Theme → styled runs |
+| Render | `render.c` | The missing-glyph order (OP-03); drawing each word as a tile | Styled runs, fonts → tiles |
+| Layout | `layout.c` | Baselines, wrapping, indentation, list markers and numbering, rules, alignment, vertical gaps | Tiles → rows |
+| Output | `output.c` | Terminal and `-o` sinks, color downgrade, the pause prompt and its erasure, `--static` | Rows and events → bytes |
+| Terminal | `term.c`, `prompt.c` | TTY detection, width, color capability, keys from `/dev/tty`, numbered prompts and show more | Used by Theme, Output, Live |
+| Live mode | `live.c` | Reading text until Ctrl+D; each batch becomes a new input | Keystrokes → text |
+| Support | `diag.c`, `arena.c`, `utf8.c` | Warnings (each printed once), errors and exit codes; per-input memory; UTF-8 decoding and display width | Used by every module |
+
+### Run sequence
+
+1. Parse the arguments. Any error prints the help message and exits with code 2.
+2. If `--init` is given, create the config folder and files.
+3. Load the config: built-in defaults, overlaid by `config.yaml` when one is found.
+4. If `-h` or `-l` is given, print and exit.
+5. Index the font search paths. Only names are read here; a font is parsed the first time it is used, then cached for the run.
+6. Resolve the theme (prompting for `ask`), then the default font (prompting for `-f ask`).
+7. For each input: reset alignment to the config default, read and decode it, then parse, style, render, lay out and output it one block at a time. Consecutive inputs are separated by the `paragraph` gap.
+8. Exit with 0, or with the code of the first error.
+
+### Design rules
+
+- **Rendering never knows about terminals.** Layout produces rows of cells, each a character plus a style index. Only Output turns rows into ANSI codes or plain text, so the same rows feed the terminal, the `-o` file and the golden tests.
+- **Streaming, block by block.** The parser yields one block at a time, and layout holds only the current block's rows. Memory for an input comes from one arena that is freed when the input ends.
+- **One path for diagnostics.** Every warning and error goes through `diag.c`, which prints each distinct warning once and records the exit code.
+
+&#91;embedded content: marcii architecture · 6 pipeline stages, 5 setup modules\]
+
+Setup resolves the inputs, config, theme and fonts once; the theme feeds Style, the fonts feed Render, and the terminal module serves Output's pauses.
+
+### Source layout
+
+```
+marcii/
+├── Makefile                 make, make test, make install PREFIX=…
+├── LICENSE                  MIT
+├── THIRD_PARTY_NOTICES      FIGlet (BSD-3-Clause), libyaml (MIT)
+├── src/                     one .c and .h per module above, plus main.c
+├── data/standard.flf        FIGlet's Standard font, embedded at build time
+├── tools/embed.c            build-time helper: file → C byte array
+├── vendor/libyaml/          vendored YAML parser
+└── tests/
+    ├── golden/              input .md, theme, width, expected output
+    ├── parser/              cases taken from the CommonMark spec suite
+    └── run.sh               renders each case and diffs the result
+```
+
+### Key data structures
+
+| Structure | Holds |
+| --- | --- |
+| Options | Every parsed option, with lists already split and deduplicated |
+| Config | Every config key, built-in defaults filled in |
+| Font | Name, height, baseline, hardblank, layout rules, glyphs by code point, description |
+| FontRef | A font plus its layout override; a font chain is a list of these |
+| Style | Font chain, foreground, background, attributes, `pad_above`, `pad_below` |
+| Theme | Description, styles by key (`h1`, `h1.bold`), list-marker levels, rule pattern, spacing |
+| Block | Type (heading 1–6, paragraph, list item, code block, rule, directive), indent level, list depth and number, and its lines of runs |
+| Run | UTF-8 text plus its inline kind: plain, italic, bold, bold-italic or code |
+| Tile | One rendered word: width, height, baseline and a grid of cells |
+| Cell | One output character plus a style index for its color |
+| Row | One line of output cells; events such as a pause and its prompt travel between rows |
+
+## Implementation
+
+**Settled:** marcii is written in C.
+
+**Decided (OP-44) — tools and libraries:** each choice below was preferred over the alternatives listed, for the reason given.
+
+| Need | Choice | Alternatives considered | Why this choice |
+| --- | --- | --- | --- |
+| Markdown parsing | Hand-written parser (`markdown.c`, about 600–900 lines), with CommonMark's delimiter-run algorithm ported for `*` emphasis | md4c (MIT); cmark and cmark-gfm (BSD-2) | These parse all of CommonMark and discard the source characters of links, images, entities and HTML, which OP-16 says must print as typed. They also conflict with marcii's own rules: every newline breaks a line, there are no indented code blocks, and `---` is always a rule |
+| Option parsing | Hand-written, table-driven (`args.c`, about 300 lines) | `getopt_long`; glibc `argp`; small third-party parsers | `getopt_long` accepts `-tx` (OP-37), returns `=x` for `-t=x`, cannot express the `-e` rules (OP-33, OP-60), does not detect repeated options (OP-61), and reorders arguments differently on Linux and macOS. `argp` exists only in glibc |
+| YAML | libyaml (MIT), vendored, with a tree builder of about 200 lines (`yamltree.c`) | libcyaml (ISC); libfyaml (MIT); a hand-written YAML subset | libcyaml's fixed schemas handle open-ended keys like `h1.bold`, and font entries that are either a string or a map, poorly. libfyaml is larger and harder to build on macOS. A subset parser would reject valid YAML in confusing ways. Vendoring gives one self-contained binary; the cost is applying security fixes by hand |
+| Terminal | `termios` on `/dev/tty`, `ioctl(TIOCGWINSZ)`, `isatty`, raw ANSI escape codes | ncurses; terminfo; readline; linenoise | ncurses takes over the whole screen, but marcii streams output that must also work through pipes and into files. Live mode uses the terminal's own line editing (OP-41), so no readline is needed. terminfo cannot report 24-bit color; the `COLORTERM` and `TERM` checks are the de facto standard (OP-10) |
+| Smushing | Written fresh (`smush.c`), using FIGlet's source as a reference and its output as the test oracle | Copying `figlet.c` (BSD-3); TOIlet's renderer | `figlet.c` is one program built on global state that renders one font per line; it would need restructuring for per-font layouts (OP-04) and mixed-font lines (OP-25). TOIlet depends on libcaca |
+| Built-in data | Config defaults written as C in `defaults.c`; the Standard font turned into a byte array at build time by `tools/embed.c` | C23 `#embed`; `xxd -i`; `ld -r -b binary`; installing data to `/usr/share` | `#embed` is not yet widely supported, `xxd` needs vim's tools, and the linker trick differs on macOS. Installed data files would break the rule that the binary alone is enough (OP-05, OP-06, OP-13) |
+| Language | C11 with POSIX.1-2008, plus XSI `wcwidth` for display width | C99; C23 | C11 is fully supported by GCC, Clang and Apple Clang; C23 support is still patchy. POSIX.1-2008 provides `getline`, `glob`, `termios`, `isatty` and `strdup` |
+| Platforms | Linux and macOS for v1; the BSDs will likely work; Windows only through WSL | Native Windows | Windows has no `termios`, `/dev/tty` or `ioctl`, so pauses, prompts and width detection would need a separate console layer. That is a real port, left for later |
+| Build | Plain POSIX Makefile: `make`, `make test`, `make install PREFIX=…` | CMake; Meson; Autotools | Nothing extra to install on Linux or macOS for about 20 source files. CMake becomes worthwhile if a Windows port happens |
+| Testing | Golden-file tests plus parser tests (`tests/`) | Unit tests only | Golden files catch layout regressions: each test renders a Markdown file with a fixed theme, a fixed width and `--color=never`, and compares the result with saved output. Parser tests use the relevant cases from the CommonMark spec's suite |
+
+## Licensing
+
+Markdown is a syntax and carries no licensing constraint; only the parser library's license applies.
+
+Fonts are the only real concern:
+
+- FIGlet and the fonts distributed with it are under the New BSD (3-clause) license, so they can be bundled with the license text included ([Debian copyright file](https://sources.debian.org/src/figlet/2.2.5-3/debian/copyright)).
+- Contributed fonts found online have mixed or unstated licenses; some, for example, are under the SIL Open Font License.
+- **Decided (OP-05, OP-45):** marcii embeds the BSD-licensed Standard font as its last resort and bundles no other fonts. Users add fonts to their own font folders, so marcii never redistributes them.
+
+**Decided (OP-45):** marcii is released under the MIT license. A third-party notices file carries FIGlet's BSD-3-Clause notice (for the built-in Standard font) and libyaml's MIT notice. The README points users to FIGlet's font collection.
+
+## Open points register
+
+New points are added at the end as they come up. "Leaning" means a direction is favored but not agreed.
+
+| ID | Area | Question | Status |
+| --- | --- | --- | --- |
+| OP-01 | Fonts | Supported formats: `.flf` only, or also TOIlet `.tlf` and zipped fonts? | Decided |
+| OP-02 | Fonts | File name to font name: strip extension? case-sensitive? same name in two formats? | Decided |
+| OP-03 | Fonts | Missing glyph: try next font, print blank, or print the raw character? | Decided |
+| OP-04 | Fonts | Can theme or config override the font's smushing rules? | Decided |
+| OP-05 | Fonts | Last-resort font when nothing loads: built into the binary, or an error? | Decided |
+| OP-06 | Fonts | Extra font search paths, such as `/usr/share/figlet`? | Decided |
+| OP-07 | Themes | Theme file format and extension | Decided |
+| OP-08 | Themes | Complete list of themeable elements and key names | Decided |
+| OP-09 | Themes | Nested styles: bold inside a heading, bold plus italic | Decided |
+| OP-10 | Themes | Color model: 16 named colors, 256, 24-bit; background; attributes | Decided |
+| OP-11 | Themes | Can a theme extend another? | Decided |
+| OP-12 | Themes | Named theme missing or invalid | Decided |
+| OP-13 | Config | Config keys, types, defaults; missing or malformed file | Decided |
+| OP-14 | Config | Honor `$XDG_CONFIG_HOME`? Allow `--config`? | Decided |
+| OP-15 | Markdown | Parsing h7–h9, which CommonMark does not define | Decided |
+| OP-16 | Markdown | Unsupported syntax (links, images, tables, quotes, `_italic_`, HTML): strip, show, or error? | Decided |
+| OP-17 | Markdown | What indentation means, given CommonMark's 4-space code blocks | Decided |
+| OP-18 | Markdown | Code: drawn in a font or printed raw; language tags | Decided |
+| OP-19 | Markdown | Horizontal rule appearance | Decided |
+| OP-20 | Markdown | Soft line breaks, hard breaks, blank lines | Decided |
+| OP-21 | Markdown | Lists: nesting, numbering, marker per level | Decided |
+| OP-22 | Markdown | Input encoding; reading from stdin with `-` | Decided |
+| OP-23 | Directives | Directive grammar and unknown directives | Decided |
+| OP-24 | Directives | Pause prompt; pause when not a terminal or with `-o` | Decided |
+| OP-25 | Rendering | Several fonts on one line: baseline, cross-font smushing | Decided |
+| OP-26 | Rendering | Vertical spacing between blocks and wrapped lines | Decided |
+| OP-27 | Rendering | Horizontal alignment per element | Decided |
+| OP-28 | Wrapping | Default wrap mode; settable in config? | Decided |
+| OP-29 | Wrapping | Overlong words; invalid mode combinations | Decided |
+| OP-30 | Wrapping | Width when output is not a terminal | Decided |
+| OP-31 | Output | `-o` file: colors, overwrite or append, multiple inputs | Decided |
+| OP-32 | Output | Turning color off: `NO_COLOR`, non-terminal, `--color` | Decided |
+| OP-33 | CLI | How `-e` tells its text from the next option | Decided |
+| OP-34 | CLI | List arguments containing spaces | Decided |
+| OP-35 | CLI | Separator between consecutive input files | Decided |
+| OP-36 | CLI | Invalid combinations and repeated options | Decided |
+| OP-37 | CLI | Syntax forms: `--theme=x`, `-tx`, grouped flags | Decided |
+| OP-38 | CLI | Extra options: `--version`, `--config`, `--color` | Decided |
+| OP-39 | CLI | Exact `-l` output | Decided |
+| OP-40 | Interactive | Live-mode submit key | Decided |
+| OP-41 | Interactive | Live-mode editing, echo, and `-o` | Decided |
+| OP-42 | Interactive | Prompt order, invalid input, non-terminal stdin | Decided |
+| OP-43 | Errors | Exit codes and warning policy | Decided |
+| OP-44 | Build | Vendored or system libraries; build system; platforms; C standard | Decided |
+| OP-45 | Licensing | marcii's license; which fonts to bundle | Decided |
+| OP-46 | Fonts | Layout override syntax and value names, in themes and in -f | Decided |
+| OP-47 | Fonts | Override on the config default font; which override applies to the implicit default-font fallback | Decided |
+| OP-48 | Fonts | Layout value names (proposed: full, kern, smush, font) | Decided |
+| OP-49 | Fonts | Does a lower layer's layout apply to a different font chosen higher up? Meaning of default inside -f and the theme default list | Decided |
+| OP-50 | Fonts | Search paths: order, same font name in two paths, \~ and $VAR expansion, missing folders | Decided |
+| OP-51 | Markdown | Fenced code blocks: still parsed (styled as code) or dropped from v1? | Decided |
+| OP-52 | Themes | Theme key names and structure | Decided |
+| OP-53 | Fonts | Meaning of default inside the config's own default list | Decided |
+| OP-54 | Fonts | Search paths: \~ and $VAR expansion, relative paths, folders that do not exist | Decided |
+| OP-55 | Interactive | "Show more": applies to -l or only prompts; how it is chosen; how many entries each step adds | Decided |
+| OP-56 | Markdown | List markers: which character draws the "dot"; how + renders; whether ordered lists keep the source's start number | Decided |
+| OP-57 | Themes | Names for new theme keys: description, pad\_above/pad\_below, background and attributes, rule pattern/length/repeat, spacing | Decided |
+| OP-58 | Themes | Nested styles beyond two levels (h1.bold.italic) and inside list text | Decided |
+| OP-59 | Rendering | How style padding combines with the base gap | Decided |
+| OP-60 | CLI | Can -e=... give text that begins with -? | Decided |
+| OP-61 | CLI | Repeated options (-t a -t b): ill-formed or merged? | Decided |
+| OP-62 | Markdown | Backslash escapes for syntax characters | Decided |
+| OP-63 | Directives | Inline pause; alignment when width is unlimited; does alignment reset per input file? | Decided |
+| OP-64 | CLI | Option applying not-a-terminal directive rules on a terminal: name and short flag | Decided |
+| OP-65 | CLI | May -l be combined with --config and -p? | Decided |
+| OP-66 | Config | Create-config question: behavior with no terminal; how a user stops it recurring after answering no | Decided |
+| OP-67 | Architecture | Approve the module split, run sequence, design rules, source layout and data structures | Decided |
+
+## Decision log
+
+Each decision gets one row, newest first.
+
+| Date | ID | Decision |
+| --- | --- | --- |
+| 2026-12-09 | OP-67 | Architecture approved: block-by-block pipeline, module split, run sequence, design rules, source layout and data structures |
+| 2026-12-09 | OP-13, OP-57, OP-27, OP-66 | Key review done: `theme_when_omitted` becomes yes/no `ask_for_theme`; all other key names approved. `align default` returns to the config's alignment. `--init` may be combined with `-l`; `-h` stays alone |
+| 2026-12-09 | OP-13, OP-66 | Revised: a missing config is silent and uses built-in defaults; an invalid one warns. New `--init` creates the default folder, config and subfolders, reports anything that already exists, and runs before other options |
+| 2026-12-09 | OP-44 | Hand-written Markdown and option parsers; vendored libyaml; termios on /dev/tty; fresh smushing code; config defaults in C source and Standard font embedded; C11 + POSIX.1-2008; Linux and macOS; POSIX Makefile; golden-file tests |
+| 2026-12-09 | OP-54 | Expand `~` and `$VAR`; config-relative paths from the config folder, `-p` paths from the current directory; missing folders warned and skipped; no subfolder search |
+| 2026-12-09 | OP-45 | MIT license; third-party notices for the Standard font (BSD-3) and libyaml (MIT); no other bundled fonts |
+| 2026-12-09 | OP-35 | No visible separator between input files; the boundary uses the `paragraph` gap |
+| 2026-12-09 | OP-23 | `@marcii` and directive names case-insensitive; extra whitespace allowed |
+| 2026-12-09 | OP-56 | Revised: one marker list per level for all source characters; a marker is usable only in a font that has all its characters |
+| 2026-12-09 | OP-65 | `-l` may be combined with `--config` and `-p` |
+| 2026-12-09 | OP-64 | Add `--static` (no short flag): skip terminal-only directives such as `pause` |
+| 2026-12-09 | OP-63 | Inline `pause` is a line break; unlimited width forces `leading`; each file starts at the config's default alignment |
+| 2026-12-09 | OP-58 | Style keys nest at most two levels; `list_marker` has one entry per level, repeating when deeper |
+| 2026-12-09 | OP-56 | Revised: marker strings (any length, with fallbacks) set in the theme; config gives defaults; ordered lists numbered automatically as in CommonMark |
+| 2026-12-09 | OP-62 | Backslash escapes: `\*` prints an asterisk |
+| 2026-12-09 | OP-61 | An option given twice is an error: help message, then exit |
+| 2026-12-09 | OP-60 | `-e=…` accepts text that begins with `-` |
+| 2026-12-09 | OP-59 | Gap = base gap + padding below + padding above, floored at 0; config gaps may be negative |
+| 2026-12-09 | OP-58 | One list-text style shared by all list types and levels (`list.bold`) |
+| 2026-12-09 | OP-56 | Marker characters per source character (`*`, `-`, `+`) and level, with fallbacks |
+| 2026-12-09 | OP-42 | Prompt lists sorted case-insensitively; prompts read `/dev/tty`; `ask` skipped with a warning when there is no terminal |
+| 2026-12-09 | OP-41 | Terminal line editing; typed text stays on screen; `-o` gets rendered output only |
+| 2026-12-09 | OP-38 | Add `--config` and `--color` |
+| 2026-12-09 | OP-35 | Bare arguments are always input files; `-p` separates paths with `:` (chosen as the Unix search-path convention) |
+| 2026-12-09 | OP-32 | Color auto-detected; `NO_COLOR` respected; `--color` and config key override |
+| 2026-12-09 | OP-27 | Alignment via `align` directive (`leading`, `trailing`, `hcenter`, `justify`), not themes; inline directive acts as a line break |
+| 2026-12-09 | OP-24 | Pause applies unless output is piped or redirected; prompt text comes from the comment, trimmed by the newline rules, printed raw, erased afterwards |
+| 2026-12-09 | OP-22 | Input is UTF-8; BOM skipped; invalid bytes treated as missing glyphs; `-` reads stdin |
+| 2026-12-09 | OP-17 | No indented code blocks; leading spaces set indent levels (`indent.spaces`, `indent.columns`) |
+| 2026-12-09 | OP-14 | Honor `$XDG_CONFIG_HOME`; add `--config` |
+| 2026-12-09 | OP-55 | "Show more" only in prompts; Enter with no input adds a page of the same size |
+| 2026-12-09 | OP-43 | Standard conventions: diagnostics on stderr; failed fallbacks are warnings |
+| 2026-12-09 | OP-42 | Theme prompt before font prompt; invalid input repeats the prompt |
+| 2026-12-09 | OP-40 | Live mode submits with Ctrl+D |
+| 2026-12-09 | OP-39 | `-l`: number, name, description columns; chopped to width; never paged |
+| 2026-12-09 | OP-38 | Add `--version` |
+| 2026-12-09 | OP-37 | Grouped short flags allowed; value after whitespace or `=`; no `-tx` |
+| 2026-12-09 | OP-36 | Any ill-formed argument list prints the help message |
+| 2026-12-09 | OP-34 | No spaces in list arguments |
+| 2026-12-09 | OP-33 | `-e` text: not starting with `-`, separated by whitespace or `=` |
+| 2026-12-09 | OP-31 | `-o` file: overwritten, no colors, multiple inputs continuous |
+| 2026-12-09 | OP-30 | Width set separately for terminal (terminal width) and other output (128); unlimited if none applies |
+| 2026-12-09 | OP-29 | Invalid wrap combination warned and ignored; overlong words char-wrap with hyphen; sub-character width chops |
+| 2026-12-09 | OP-28 | Default wrap set in config; built-in default `word` at terminal width |
+| 2026-12-09 | OP-26 | Separate config spacing for wrapped lines |
+| 2026-12-09 | OP-25 | Always baseline alignment; no cross-font smushing |
+| 2026-12-09 | OP-24 | Pauses still apply with `-o` |
+| 2026-12-09 | OP-23 | Unknown directives ignored completely |
+| 2026-12-09 | OP-21 | Per-level list markers; marker follows source character or delimiter; only CommonMark forms |
+| 2026-12-09 | OP-20 | All breaks equal; config gaps 1 (newline) and 3 (blank line), theme-overridable; per-style padding, floored at 0 |
+| 2026-12-09 | OP-19 | Rule = theme pattern of strings, optional length and repeat |
+| 2026-12-09 | OP-18 | Code drawn in its mapped font; no language tags; pseudo-font `none` prints plain text |
+| 2026-12-09 | OP-16 | Unrecognized syntax, including tables and HTML, prints as literal text |
+| 2026-12-09 | OP-13 | Built-in defaults; create config if missing; warn and use defaults if broken; missing keys use defaults |
+| 2026-12-09 | OP-10 | All color forms; automatic downgrade |
+| 2026-12-09 | OP-09 | Nested styles are their own keys (`h1.bold`); undefined means the outer style; implied `default.` prefix |
+| 2026-12-09 | OP-53 | `default` in the config's default list = built-in Standard font |
+| 2026-12-09 | OP-52 | Theme example's key names and structure become the reference format |
+| 2026-12-09 | OP-50 | Search paths in listed order; first path wins on duplicates; font and theme lists cap at a configured length (default 32) with "show more" |
+| 2026-12-09 | OP-08, OP-51 | Revised: code blocks are themeable, separately from inline code |
+| 2026-12-09 | OP-12 | Missing or invalid theme: skip with a warning naming which; no `--quiet` option |
+| 2026-12-09 | OP-11 | No theme inheritance for now |
+| 2026-12-09 | OP-08, OP-15 | Themeable: default, h1–h6 (h7–h9 dropped), paragraph, italic, bold, bold-italic, inline code, list markers, list text, rule |
+| 2026-12-09 | OP-07 | Themes are YAML (`.yaml`) |
+| 2026-12-09 | OP-06 | Font search paths live in config (several allowed, none built in); `-p/--path` replaces them per run |
+| 2026-12-09 | OP-49 | Layout applies only to that font in that use; `default` refers one layer down; first layout from the top wins |
+| 2026-12-09 | OP-48 | Layout values: `full`, `kern`, `smush`, `default` |
+| 2026-12-09 | OP-05 | Last resort: built-in Standard font, with a warning |
+| 2026-12-09 | OP-47 | Layout belongs to the font entry; special font `default` allowed in lists |
+| 2026-12-09 | OP-46 | `-f` override as colon suffix (`Big:full`); theme entry as map (`{ name: Big, layout: full }`) or plain name |
+| 2026-12-09 | OP-04 | Layout mode overridable per font: optional field per font entry in themes, and per font in `-f` |
+| 2026-12-09 | OP-03 | Missing glyph: same font other case, then later fonts, then default font, then a space-width gap |
+| 2026-12-09 | OP-02 | Font name = file name minus `.flf`/`.tlf`, case-insensitive; `.tlf` wins a name clash, with a warning |
+| 2026-12-09 | OP-01 | Read `.flf` and `.tlf`; no zipped fonts |
