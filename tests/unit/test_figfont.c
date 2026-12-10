@@ -15,7 +15,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <unistd.h>
 
 #include "diag.h"
@@ -710,9 +709,6 @@ static void test_lookup(void)
 
 /* --- figfont_load ----------------------------------------------------------- */
 
-static char dir_path[64];
-static char file_path[96];
-
 static int load_file(void *arg)
 {
     struct figfont *f = figfont_load((const char *)arg, "Mine");
@@ -721,7 +717,7 @@ static int load_file(void *arg)
         printf("refused\n");
     } else {
         printf("name %s\n", f->name);
-        show_font(f, NULL);
+        show_font(f, "41");
     }
     figfont_free(f);
     fflush(stdout);
@@ -747,56 +743,42 @@ static void expect_load(const char *name, const char *path, const char *want,
     unit_child_free(&c);
 }
 
-static void test_load(void)
+/* standard_path is data/standard.flf, which test_embed checks is the
+ * built-in font's source. */
+static void test_load(const char *standard_path)
 {
-    const char *tmp = getenv("TMPDIR");
-    char missing[128];
-    char *want_warn;
-    size_t n;
-    FILE *fp;
+    size_t n = strlen(standard_path) + 160;
+    char *missing = malloc(n);
+    char *want_warn = malloc(n);
 
-    snprintf(dir_path, sizeof dir_path, "%s/marcii-figfont.XXXXXX",
-             tmp != NULL && *tmp != '\0' && strlen(tmp) < 32 ? tmp : "/tmp");
-    if (mkdtemp(dir_path) == NULL) {
-        perror("test_figfont: mkdtemp");
-        exit(2);
-    }
-    snprintf(file_path, sizeof file_path, "%s/mine.flf", dir_path);
-    fp = fopen(file_path, "wb");
-    if (fp == NULL || fputs("flf2a$ 1 1 4 0 1\nMine\n$@\n!@\n", fp) < 0
-        || fclose(fp) != 0) {
-        perror("test_figfont: writing a font");
-        exit(2);
-    }
-    expect_load("figfont_load reads a font file and keeps the name it is "
-                "given", file_path,
-                "name Mine\n"
-                FLF1("1", "0", "2")
-                "description \"Mine\"\n"
-                "U+0020 [$]\n"
-                "U+0021 [!]\n",
-                "");
-
-    snprintf(missing, sizeof missing, "%s/missing.flf", dir_path);
-    n = strlen(missing) + 128;
-    want_warn = malloc(n);
-    if (want_warn == NULL) {
+    if (missing == NULL || want_warn == NULL) {
         perror("test_figfont: malloc");
         exit(2);
     }
+    expect_load("figfont_load reads a font file and keeps the name it is "
+                "given", standard_path,
+                "name Mine\n"
+                "flf hardblank U+0024 height 6 baseline 5 max_length 16 "
+                "old_layout 15 print_direction 0 full_layout 24463 "
+                "codetag_count 229 codetags_read 229 glyphs 324\n"
+                "description \"Standard by Glenn Chappell & Ian Chai 3/93 -- "
+                "based on Frank's .sig\"\n"
+                "U+0041 [     _    ][    / \\   ][   / _ \\  ][  / ___ \\ ]"
+                "[ /_/   \\_\\][          ]\n",
+                "");
+
+    snprintf(missing, n, "%s.missing", standard_path);
     snprintf(want_warn, n, "marcii: warning: cannot read font file '%s': "
              "%s\n", missing, strerror(ENOENT));
     expect_load("OP-43: a missing font file is a warning", missing,
                 "refused\n", want_warn);
 
-    snprintf(want_warn, n, "marcii: warning: cannot read font file '%s': "
-             "it is not a regular file\n", dir_path);
-    expect_load("OP-75: a folder is not read as a font", dir_path,
-                "refused\n", want_warn);
+    snprintf(want_warn, n, "marcii: warning: cannot read font file '.': "
+             "it is not a regular file\n");
+    expect_load("OP-75: a folder is not read as a font", ".", "refused\n",
+                want_warn);
+    free(missing);
     free(want_warn);
-
-    remove(file_path);
-    rmdir(dir_path);
 }
 
 /* --- Malformed fonts produce a warning instead of a crash ----------------- */
@@ -981,8 +963,12 @@ static void test_damage(void)
     unit_child_free(&c);
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
+    if (argc != 2) {
+        fprintf(stderr, "usage: test_figfont data/standard.flf\n");
+        return 2;
+    }
     unit_begin(&u, "figfont");
     test_header();
     test_header_refused();
@@ -994,7 +980,7 @@ int main(void)
     test_description();
     test_standard();
     test_lookup();
-    test_load();
+    test_load(argv[1]);
     test_damage();
     return unit_end(&u);
 }

@@ -69,7 +69,7 @@ test:
 	build/debug/test_arena
 	build/debug/test_diag
 	build/debug/test_utf8
-	build/debug/test_figfont
+	build/debug/test_figfont data/standard.flf
 	sh tests/standard_font.sh data/standard.flf
 	sh tests/figlet_fonts.sh build/debug/figfont_dump
 	sh tests/exit_status.sh build/debug/marcii
