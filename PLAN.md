@@ -57,7 +57,7 @@ Spec references point to sections and open points (OP-NN) in `SPEC.md`.
   - Spec: Files and directories; Fonts; OP-02, OP-03, OP-06, OP-50, OP-54.
   - Done when: golden and unit tests cover each naming and fallback rule.
 
-- [ ] **M5 — Config and `--init`**
+- [x] **M5 — Config and `--init`**
   - Depends on: M1.
   - Build: `yamltree.c` over libyaml; `config.c` (finding the config through
     `$XDG_CONFIG_HOME`, `~/.config` and `--config`; overlaying it on the
