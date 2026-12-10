@@ -126,20 +126,23 @@ for font in $fonts; do
 done
 
 # Every other font in the folder: reading it must not crash. The slash
-# after $dir makes find follow it when it is a symbolic link.
-others=$(find "$dir/" -type f \( -name '*.flf' -o -name '*.tlf' \) \
-    | sort | while IFS= read -r file; do
-        name=$(basename "$file")
-        case " $(echo $fonts) " in
-            *" ${name%.flf} "*) ;;
-            *) echo "$file" ;;
-        esac
-    done)
-if [ -z "$others" ]; then
+# after $dir makes find follow it when it is a symbolic link. (The list is
+# built in a file: macOS's sh, bash 3.2, misreads a case statement inside
+# $(...).)
+find "$dir/" -type f \( -name '*.flf' -o -name '*.tlf' \) | sort > "$tmp/all"
+: > "$tmp/others"
+while IFS= read -r file; do
+    name=$(basename "$file")
+    case " $(echo $fonts) " in
+        *" ${name%.flf} "*) ;;
+        *) printf '%s\n' "$file" >> "$tmp/others" ;;
+    esac
+done < "$tmp/all"
+if [ ! -s "$tmp/others" ]; then
     echo "figlet fonts: no other fonts in $dir"
 else
-    total=$(printf '%s\n' "$others" | wc -l | tr -d ' ')
-    printf '%s\n' "$others" | tr '\n' '\0' \
+    total=$(wc -l < "$tmp/others" | tr -d ' ')
+    tr '\n' '\0' < "$tmp/others" \
         | xargs -0 "$dump" check > "$tmp/check" 2> "$tmp/err"
     status=$?
     loaded=$(grep -c ': loaded,' "$tmp/check")
