@@ -63,11 +63,13 @@ debug:
 
 test:
 	$(DEBUG_MAKE) build/debug/marcii build/debug/test_embed \
-		build/debug/test_arena build/debug/test_diag build/debug/test_utf8
+		build/debug/test_arena build/debug/test_diag build/debug/test_utf8 \
+		build/debug/test_figfont
 	build/debug/test_embed data/standard.flf
 	build/debug/test_arena
 	build/debug/test_diag
 	build/debug/test_utf8
+	build/debug/test_figfont
 	sh tests/standard_font.sh data/standard.flf
 	sh tests/exit_status.sh build/debug/marcii
 	sh tests/run.sh build/debug/marcii
@@ -179,5 +181,13 @@ $(B)/test_diag: tests/unit/test_diag.c $(B)/diag.o $(UNIT_DEPS)
 $(B)/test_utf8: tests/unit/test_utf8.c $(B)/utf8.o $(B)/diag.o $(UNIT_DEPS)
 	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_utf8.c $(B)/unit.o \
 		$(B)/utf8.o $(B)/diag.o $(LDLIBS)
+
+# The font parser and what it uses.
+FIGFONT_OBJS = $(B)/figfont.o $(B)/standard_flf.o $(B)/arena.o $(B)/diag.o \
+	$(B)/utf8.o
+
+$(B)/test_figfont: tests/unit/test_figfont.c $(FIGFONT_OBJS) $(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_figfont.c $(B)/unit.o \
+		$(FIGFONT_OBJS) $(LDLIBS)
 
 .PHONY: all debug test install clean FORCE
