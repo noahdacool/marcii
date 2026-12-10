@@ -19,7 +19,7 @@ Use this format for each entry:
 
 ## OP-68 — The version number and the `--version` line
 
-- Raised by: M0 (Skeleton and CI), PR_PLACEHOLDER
+- Raised by: M0 (Skeleton and CI), PR #2
 - Question: OP-38 adds `--version`, but the spec gives neither marcii's version
   number nor the exact text that `--version` prints.
 - Options:
@@ -39,7 +39,7 @@ Use this format for each entry:
 
 ## OP-69 — `--version` with other arguments
 
-- Raised by: M0 (Skeleton and CI), PR_PLACEHOLDER
+- Raised by: M0 (Skeleton and CI), PR #2
 - Question: the spec says `-h` takes no other arguments and lists what `-l`
   may be combined with, but says nothing about `--version`. The rule "an input
   file is required unless --init or -h, -l or -e is used" also leaves out
