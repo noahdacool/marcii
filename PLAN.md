@@ -39,7 +39,7 @@ Spec references point to sections and open points (OP-NN) in `SPEC.md`.
   - Done when: every font in the FIGlet 2.2.5 distribution parses without
     error, and malformed fonts produce a warning instead of a crash.
 
-- [ ] **M3 — Smushing and single-font rendering**
+- [x] **M3 — Smushing and single-font rendering**
   - Depends on: M2.
   - Build: `smush.c` (layouts `full`, `kern`, `smush` and `default`; the six
     controlled smushing rules and universal smushing); rendering one string in
