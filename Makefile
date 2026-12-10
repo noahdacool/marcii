@@ -74,6 +74,7 @@ test:
 	build/debug/test_config SPEC.md
 	sh tests/standard_font.sh data/standard.flf
 	sh tests/exit_status.sh build/debug/marcii
+	sh tests/config.sh build/debug/marcii SPEC.md
 	sh tests/run.sh build/debug/marcii
 
 install: marcii

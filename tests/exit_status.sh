@@ -85,7 +85,7 @@ check "OP-68: --version exits with 0 and prints nothing on stderr" 0 ''
 run notes.md
 check "a usage error exits with 2 and prints \"marcii: <text>\" (OP-73);\
  the M0 placeholder until args.c (M6)" 2 \
-    'marcii: only `marcii --version` is available in this build'
+    'marcii: only `marcii --version` and `marcii --init` are available in this build'
 
 CLOSED_STDOUT=1 run --version
 check "a write error on stdout exits with 1, a runtime error, and prints\
