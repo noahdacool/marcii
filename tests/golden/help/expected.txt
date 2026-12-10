@@ -5,12 +5,12 @@ of - reads standard input.
   -r, --render FILES    input files, rendered back to back, like FILE
   -e, --example [TEXT]  render TEXT instead of a file; with no TEXT,
                         type text: Ctrl+D renders it, Ctrl+C quits
-  -t, --theme THEMES    themes, in fallback order; may name ask, default
-                        or none
+  -t, --theme THEMES    themes, in fallback order; may name ask,
+                        default or none
   -a, --ask             ask for a theme, after any -t themes
   -f, --font FONTS      the default font, then its fallbacks; may name
-                        ask or default; NAME:LAYOUT sets a layout: full,
-                        kern, smush or default
+                        ask or default; NAME:LAYOUT sets a layout:
+                        full, kern, smush or default
   -p, --path DIRS       font folders to search instead of the config's,
                         separated by ':'
   -w, --wrap MODES      word, char, chop or none, or a combination such
