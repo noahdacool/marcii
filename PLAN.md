@@ -67,7 +67,7 @@ Spec references point to sections and open points (OP-NN) in `SPEC.md`.
     `SPEC.md`, running `--init` twice reports what already exists, and a
     missing config is silent while an invalid one warns.
 
-- [ ] **M6 — Command line**
+- [x] **M6 — Command line**
   - Depends on: M1.
   - Build: `args.c` with every option and rule, and the help text.
   - Spec: Command-line interface; OP-33 to OP-38, OP-60, OP-61, OP-64 to OP-66.
