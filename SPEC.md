@@ -4,7 +4,7 @@ Dec 9, 2026 · @Noah
 
 ## How this document tracks decisions
 
-Every open point (OP-01 to OP-74 and OP-80 to OP-86) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
+Every open point (OP-01 to OP-77 and OP-80 to OP-86) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
 
 - **Settled** — stated by the project owner, with no known conflict.
 - **Proposed** — a recommendation that has not been agreed yet.
@@ -50,6 +50,14 @@ All user data lives in one directory tree (Settled):
 ## Fonts
 
 **Decided (OP-01):** marcii reads FIGfont version 2 files (`.flf`) and TOIlet font files (`.tlf`), a UTF-8 superset that allows Unicode glyphs. Zipped fonts are not supported. A FIGfont is plain text: a header giving the glyph height, the baseline, a hardblank character and the layout (smushing) rules, followed by each glyph drawn row by row. The reference is the *FIGfont Version 2 FIGfont and FIGdriver Standard*.
+
+**Decided (OP-75) — malformed fonts:** a broken font never crashes marcii. What is wrong with it decides what happens:
+
+- A font that cannot be used is refused with a warning, so the next font in its list is used: a file that cannot be read, a zipped font, a file that does not start with `flf2` or `tlf2` (as in FIGlet, the `a` that follows is not checked), a header without its hardblank or one of its five required numbers, a header value outside the range the FIGfont standard gives, a file that ends inside its comments, or one with no complete character.
+- A font that loses part of its file, or needs a value changed, loads with a warning that names the line: a Baseline outside the glyph is moved to the nearest row, a character the file cuts short is left out, and a line that is not a code tag where one should be ends the font, as it does in FIGlet.
+- A defect that loses nothing loads silently. A font may end after any complete character, even before the seven Deutsch characters, as in FIGlet; those it lacks are left out, so OP-03's fallback draws them. Max_Length and Codetag_Count are not used, and the rows of one character may differ in width. Blank lines between code-tagged characters are skipped, as TOIlet does (FIGlet stops reading there). A code tag whose code no character can have (negative, a surrogate, or above U+10FFFF) is read, and its character dropped.
+
+**Decided (OP-76) — bytes outside UTF-8:** a font file is read as UTF-8, and a byte that is not part of a well-formed sequence is the Latin-1 character with its value. A font written in Latin-1, such as FIGlet's `term.flf`, then draws what its author drew.
 
 **Settled:** wherever a font is named (theme, config, `-f`), a list of fonts may be given; the first one that loads is used.
 
@@ -415,7 +423,7 @@ Rules:
 - **Decided (OP-37):** short flags may be grouped (`-al`). A value follows its flag after whitespace or `=`: `--theme x`, `--theme=x`, `-t x` and `-t=x` are valid; `-tx` is not.
 - **Decided (OP-33, OP-60):** after whitespace, the next argument is `-e`'s text only if it does not begin with `-`. Joined by `=` (`-e=-hello`, `--example=-hello`), any text is accepted. Otherwise `-e` has no text and starts live mode.
 - **Decided (OP-36, OP-61):** an ill-formed argument list, including any option given twice, prints the help message and exits with an error.
-- **Decided (OP-39):** `-l` prints three columns: a number starting at 1, the name, and the description (from the theme file), chopped at the terminal width or the `-w` width. It is never paged. Fonts have no description column unless the font format has an equivalent. **Proposed:** FIGfont and TOIlet files carry comment lines after their header, so the first comment line serves as a font's description.
+- **Decided (OP-39):** `-l` prints three columns: a number starting at 1, the name, and the description (from the theme file), chopped at the terminal width or the `-w` width. It is never paged. Fonts have no description column unless the font format has an equivalent. **Decided (OP-77):** FIGfont and TOIlet files carry comment lines after their header, and a font's description is the first of them that has a letter or digit in it, in any script, without the whitespace around it. A blank line or a row of `=` is passed over, and a font with no such line has no description.
 - **Decided (OP-64, OP-65):** `--static` applies the not-a-terminal rules while on a terminal: directives that are skipped for piped output, such as `pause`, are skipped, while others, such as `align`, still apply. It has no short flag. `-l` may be combined with `--config`, `-p` and `--init`, since they change what it lists.
 - **Decided (OP-68):** `--version` prints one line on stdout, `marcii` followed by the version number, such as `marcii 0.1.0`, and exits with code 0. The number follows Semantic Versioning: `0.x` while v1 is being built, then `1.0.0` at its release.
 - **Decided (OP-69):** `--version` stands alone, like `-h`: given with any other argument, the argument list is ill-formed (OP-36).
@@ -467,7 +475,7 @@ Rules:
 | --- | --- | --- | --- |
 | CLI | `args.c` | Option syntax and every CLI rule (OP-33 to OP-37, OP-60, OP-61, OP-65, OP-66, OP-69) | `argv` → Options |
 | Config | `config.c`, `defaults.c`, `yamltree.c` | Finding the config (OP-14, OP-82, OP-83), built-in defaults (OP-85), `--init` (OP-84), overlaying `config.yaml` (OP-80) | Options → Config |
-| Fonts | `fontdb.c`, `figfont.c`, `smush.c` | Search paths and naming, `.flf`/`.tlf` parsing, the embedded Standard font, layout modes and smushing rules | Config, `-p` → font index |
+| Fonts | `fontdb.c`, `figfont.c`, `smush.c` | Search paths and naming, `.flf`/`.tlf` parsing (OP-01, OP-75, OP-76), the embedded Standard font, layout modes and smushing rules | Config, `-p` → font index |
 | Theme | `theme.c` | Theme search, fallbacks, `ask`/`default`/`none`, validation, the style table | Options, Config → Theme |
 | Parse | `markdown.c` | The Markdown subset, escapes, emphasis, literal passthrough of anything unrecognized, directives | UTF-8 text → one block at a time |
 | Style | `style.c` | Style-key lookup (`h1.bold`, else `h1`), font chains with `default` resolved one layer down, layouts | Block, Theme → styled runs |
@@ -647,6 +655,9 @@ New points are added at the end as they come up. "Leaning" means a direction is 
 | OP-72 | Markdown | How many gaps a run of invalid UTF-8 bytes makes | Decided |
 | OP-73 | Errors | The form of warnings and errors | Decided |
 | OP-74 | Errors | The exit code when Ctrl+C follows an error | Decided |
+| OP-75 | Fonts | What a malformed font does: which defects refuse it, which load with a warning, which load silently | Decided |
+| OP-76 | Fonts | How a byte outside UTF-8 in a font file is read | Decided |
+| OP-77 | CLI | A font's description when its first comment line is blank or decoration | Decided |
 | OP-80 | Config | Unknown keys and invalid values in a config file that parses; the values each key accepts | Decided |
 | OP-81 | Wrapping | A wrap setting that gives only a width | Decided |
 | OP-82 | Config | An empty or relative `XDG_CONFIG_HOME`, and no `HOME` | Decided |
@@ -668,6 +679,9 @@ Each decision gets one row, newest first.
 | 2026-12-09 | OP-82 | An empty or relative `XDG_CONFIG_HOME` is ignored; with no `HOME` either, there is no config folder, so no config is read and `--init` fails |
 | 2026-12-09 | OP-81 | A wrap setting with only a width keeps the mode of the layer below |
 | 2026-12-09 | OP-80 | In a config file that parses, an invalid value warns and keeps its default, an unknown key warns and is ignored, and the rest applies |
+| 2026-12-09 | OP-77 | A font's description is its first comment line with a letter or digit in it, without the whitespace around it; a font with none has no description |
+| 2026-12-09 | OP-76 | A byte outside well-formed UTF-8 in a font file is the Latin-1 character with its value |
+| 2026-12-09 | OP-75 | A broken font never crashes marcii: it is refused with a warning when it cannot be used, loads with a warning when part of the file is lost or a value is changed, and loads silently when nothing is lost |
 | 2026-12-09 | OP-74 | Ctrl+C ends the run at once with 130, even after an earlier error |
 | 2026-12-09 | OP-73 | Warnings read `marcii: warning: <text>` and errors `marcii: <text>`; always the name `marcii`; stdout flushed before each message |
 | 2026-12-09 | OP-72 | Invalid bytes make one gap per maximal subpart (Unicode § 3.9), so a character cut short is one gap |
