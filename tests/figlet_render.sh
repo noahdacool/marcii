@@ -195,19 +195,24 @@ for font in $fonts; do
     fi
     count=$(wc -l < "$tmp/lines" | tr -d ' ')
 
+    # The spec points each comparison checks.
+    case $font in
+        ivrit) points="OP-48, OP-110" ;;
+        *) points=OP-48 ;;
+    esac
     for layout in default full kern smush; do
-        compare "$file" "$font" "$font.flf" "$layout"
+        compare "$file" "$font" "$points: $font.flf" "$layout"
     done
 
     variant "$file" rules 63 191
     compare "$tmp/variant/rules.flf" "$tmp/variant/rules" \
-        "$font.flf with Full_Layout 191" default
+        "$points: $font.flf with Full_Layout 191" default
     variant "$file" universal 0 128
     compare "$tmp/variant/universal.flf" "$tmp/variant/universal" \
-        "$font.flf with Full_Layout 128" default
+        "$points: $font.flf with Full_Layout 128" default
     variant "$file" old 63 ""
     compare "$tmp/variant/old.flf" "$tmp/variant/old" \
-        "$font.flf with Old_Layout 63 only" default
+        "$points, OP-112: $font.flf with Old_Layout 63 only" default
 done
 
 echo "figlet render: $passed passed, $failed failed"
