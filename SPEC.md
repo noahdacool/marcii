@@ -506,9 +506,9 @@ Rules:
 ### Run sequence
 
 1. Parse the arguments. Any error prints the help message and exits with code 2.
-2. If `--init` is given, create the config folder and files, and exit (OP-97).
+2. If `--init` is given, create the config folder and files.
 3. Load the config: built-in defaults, overlaid by `config.yaml` when one is found.
-4. If `-h`, `--version` or `-l` is given, print and exit.
+4. If `-h`, `--version` or `-l` is given, print and exit. After `--init`, exit (OP-97).
 5. Index the font search paths. Only names are read here; a font is parsed the first time it is used, then cached for the run.
 6. Resolve the theme (prompting for `ask`), then the default font (prompting for `-f ask`).
 7. For each input: reset alignment to the config default, read and decode it, then parse, style, render, lay out and output it one block at a time. Consecutive inputs are separated by the `paragraph` gap.
