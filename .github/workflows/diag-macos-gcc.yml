@@ -1,0 +1,50 @@
+# TEMPORARY: find why sanitized GCC binaries hang on macOS. Removed before
+# the M0 pull request is ready for review.
+name: Diagnose macOS GCC sanitizers
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Try each GCC with each sanitizer
+        run: |
+          set +e
+          sw_vers
+          uname -m
+          prefix=$(brew --prefix)
+          ls "$prefix"/bin/gcc-[0-9]*
+          cat > "$RUNNER_TEMP/hello.c" <<'EOF'
+          #include <stdio.h>
+          int main(void) { puts("hello"); return 0; }
+          EOF
+          # Runs a command for at most 20 seconds.
+          limit() { perl -e 'alarm 20; exec @ARGV or die "exec: $!"' "$@"; }
+          for cc in "$prefix"/bin/gcc-[0-9]* clang; do
+            for san in none undefined address address,undefined; do
+              flags=
+              [ "$san" != none ] && flags="-fsanitize=$san"
+              out=$RUNNER_TEMP/hello-$(basename "$cc")-$san
+              if ! "$cc" -O0 -g $flags -o "$out" "$RUNNER_TEMP/hello.c" 2> "$out.log"; then
+                echo "$cc $san: compile/link FAILED: $(head -3 "$out.log")"
+                continue
+              fi
+              limit "$out" > /dev/null 2>&1
+              echo "$cc $san: run status $? (142 = killed after 20 s)"
+              limit env ASAN_OPTIONS=detect_leaks=0 "$out" > /dev/null 2>&1
+              echo "$cc $san detect_leaks=0: run status $?"
+            done
+          done
+          echo "== verbose ASan start-up, newest GCC"
+          cc=$(ls "$prefix"/bin/gcc-[0-9]* | sed 's/.*gcc-//' | sort -n | tail -n 1)
+          out=$RUNNER_TEMP/hello-gcc-$cc-address
+          otool -L "$out"
+          limit env ASAN_OPTIONS=verbosity=2 "$out" 2>&1 | tail -40
+          echo "status $?"
