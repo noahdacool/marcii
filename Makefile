@@ -43,9 +43,9 @@ COMPILE = $(CC) $(STD) $(WARN) $(CFLAGS) $(INCLUDES)
 # header to HDRS, and a rule below.
 OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/arena.o $(B)/args.o \
 	$(B)/config.o $(B)/defaults.o $(B)/diag.o $(B)/figfont.o \
-	$(B)/markdown.o $(B)/utf8.o $(B)/yamltree.o
+	$(B)/fontdb.o $(B)/markdown.o $(B)/utf8.o $(B)/yamltree.o
 HDRS = src/arena.h src/args.h src/config.h src/defaults.h src/diag.h \
-	src/figfont.h src/markdown.h src/utf8.h src/yamltree.h
+	src/figfont.h src/fontdb.h src/markdown.h src/utf8.h src/yamltree.h
 
 # Every object depends on every header, on this file, and on $(B)/flags,
 # which changes whenever the compiler or the flags do.
@@ -146,6 +146,10 @@ $(B)/markdown.o: src/markdown.c $(DEPS)
 $(B)/yamltree.o: src/yamltree.c $(DEPS)
 	@mkdir -p $(B)
 	$(COMPILE) -c src/yamltree.c -o $@
+
+$(B)/fontdb.o: src/fontdb.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/fontdb.c -o $@
 
 # The Standard font, built into the binary (OP-05): tools/embed turns
 # data/standard.flf into a C byte array in src/gen/.
