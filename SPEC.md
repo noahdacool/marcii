@@ -4,7 +4,7 @@ Dec 9, 2026 · @Noah
 
 ## How this document tracks decisions
 
-Every open point (OP-01 to OP-70) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
+Every open point (OP-01 to OP-74) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
 
 - **Settled** — stated by the project owner, with no known conflict.
 - **Proposed** — a recommendation that has not been agreed yet.
@@ -235,6 +235,8 @@ Ordered lists are numbered automatically, as in CommonMark: the first item's num
 
 **Decided (OP-22) — encoding:** input is UTF-8. A byte-order mark is skipped, and invalid bytes are treated as missing glyphs (a gap, with a warning).
 
+**Decided (OP-72) — invalid bytes:** a run of invalid bytes makes one gap per maximal subpart, as the Unicode Standard recommends (§ 3.9, "U+FFFD Substitution of Maximal Subparts") and as browsers and Python do. A character cut short, such as `E2 82` (the first two of the three bytes of `€`), is one gap, and a byte that can never start a character is a gap of its own.
+
 **Decided (OP-62):** a backslash makes the next syntax character literal, so `\*` prints an asterisk.
 
 ## Directives
@@ -405,6 +407,8 @@ Rules:
 
 **Decided (OP-43):** marcii follows standard conventions. Diagnostics go to stderr, so they never mix with rendered output, and a failed fallback (such as a listed font that is missing) is a warning, not an error.
 
+**Decided (OP-73) — message form:** a warning reads `marcii: warning: <text>` and an error `marcii: <text>`, the form of the GNU Coding Standards. The name is always `marcii`, not the path marcii was started by. Each message is one line, and stdout is flushed before it, so on a terminal a message appears after the output printed before it.
+
 **Proposed exit codes:**
 
 | Code | Meaning |
@@ -413,6 +417,8 @@ Rules:
 | 1 | Runtime error, such as an unreadable input file |
 | 2 | Usage error; the help message is printed |
 | 130 | Interrupted by Ctrl+C while rendering or paused |
+
+**Decided (OP-74):** Ctrl+C ends the run at once with code 130, even after an earlier error. Otherwise the run exits with the code of its first error, or 0 (§ Architecture, run sequence, step 8).
 
 **Decided (OP-12):** there is no `--quiet` option. Warnings go to stderr, and users silence them by redirecting it (`2>/dev/null`).
 
@@ -435,7 +441,7 @@ Rules:
 | Output | `output.c` | Terminal and `-o` sinks, color downgrade, the pause prompt and its erasure, `--static` | Rows and events → bytes |
 | Terminal | `term.c`, `prompt.c` | TTY detection, width, color capability, keys from `/dev/tty`, numbered prompts and show more | Used by Theme, Output, Live |
 | Live mode | `live.c` | Reading text until Ctrl+D; each batch becomes a new input | Keystrokes → text |
-| Support | `diag.c`, `arena.c`, `utf8.c` | Warnings (each printed once), errors and exit codes; per-input memory; UTF-8 decoding and display width | Used by every module |
+| Support | `diag.c`, `arena.c`, `utf8.c` | Warnings (each printed once), errors and exit codes (OP-43, OP-73, OP-74); per-input memory; UTF-8 decoding and display width (OP-22, OP-71, OP-72) | Used by every module |
 
 ### Run sequence
 
@@ -446,7 +452,7 @@ Rules:
 5. Index the font search paths. Only names are read here; a font is parsed the first time it is used, then cached for the run.
 6. Resolve the theme (prompting for `ask`), then the default font (prompting for `-f ask`).
 7. For each input: reset alignment to the config default, read and decode it, then parse, style, render, lay out and output it one block at a time. Consecutive inputs are separated by the `paragraph` gap.
-8. Exit with 0, or with the code of the first error.
+8. Exit with 0, or with the code of the first error. Ctrl+C while rendering or paused ends the run at once with 130 (OP-74).
 
 ### Design rules
 
@@ -511,6 +517,8 @@ marcii/
 | Testing | Golden-file tests plus parser tests (`tests/`) | Unit tests only | Golden files catch layout regressions: each test renders a Markdown file with a fixed theme, a fixed width and `--color=never`, and compares the result with saved output. Parser tests use the relevant cases from the CommonMark spec's suite |
 
 **Decided (OP-70) — sanitizers:** the tests run against a debug build with AddressSanitizer and UndefinedBehaviorSanitizer. GCC on macOS has no working AddressSanitizer: on Apple Silicon, Homebrew's GCC 13 and 14 ship none, and GCC 15's hangs at start-up. So CI tests GCC on macOS with UndefinedBehaviorSanitizer only, and every platform still runs AddressSanitizer through Clang.
+
+**Decided (OP-71) — display width:** `wcwidth` measures in the character set of the `LC_CTYPE` locale, and under the C locale, which programs get under `env -i` and in many cron jobs, glibc's rejects every non-ASCII character. So marcii sets `LC_CTYPE`, and only `LC_CTYPE`, to a UTF-8 locale: the user's own when it uses UTF-8, otherwise the first of `C.UTF-8`, `C.utf8`, `en_US.UTF-8` and `UTF-8` that exists. With no UTF-8 locale at all, a printable non-ASCII character counts as one column, and marcii warns once. glibc's and macOS's tables still differ for some characters, such as newer emoji, so golden tests use characters on which both agree.
 
 ## Licensing
 
@@ -600,6 +608,10 @@ New points are added at the end as they come up. "Leaning" means a direction is 
 | OP-68 | CLI | The version number and the text `--version` prints | Decided |
 | OP-69 | CLI | May `--version` be combined with other arguments? Does it need an input file? | Decided |
 | OP-70 | Build | AddressSanitizer with GCC on macOS, where it does not work | Decided |
+| OP-71 | Rendering | The locale display widths are measured in, when the user's is not UTF-8 or there is none | Decided |
+| OP-72 | Markdown | How many gaps a run of invalid UTF-8 bytes makes | Decided |
+| OP-73 | Errors | The form of warnings and errors | Decided |
+| OP-74 | Errors | The exit code when Ctrl+C follows an error | Decided |
 
 ## Decision log
 
@@ -607,6 +619,10 @@ Each decision gets one row, newest first.
 
 | Date | ID | Decision |
 | --- | --- | --- |
+| 2026-12-09 | OP-74 | Ctrl+C ends the run at once with 130, even after an earlier error |
+| 2026-12-09 | OP-73 | Warnings read `marcii: warning: <text>` and errors `marcii: <text>`; always the name `marcii`; stdout flushed before each message |
+| 2026-12-09 | OP-72 | Invalid bytes make one gap per maximal subpart (Unicode § 3.9), so a character cut short is one gap |
+| 2026-12-09 | OP-71 | Display widths measured in a UTF-8 `LC_CTYPE`: the user's own, else `C.UTF-8`, `C.utf8`, `en_US.UTF-8` or `UTF-8`; with none, non-ASCII counts one column, with a warning |
 | 2026-12-09 | OP-70 | GCC on macOS has no working AddressSanitizer: CI tests it with UndefinedBehaviorSanitizer only; Clang keeps both sanitizers on every platform |
 | 2026-12-09 | OP-69 | `--version` stands alone, like `-h`, and needs no input file |
 | 2026-12-09 | OP-68 | `--version` prints `marcii X.Y.Z`; Semantic Versioning, `0.x` until `1.0.0` at the v1 release |
