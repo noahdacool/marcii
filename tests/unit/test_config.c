@@ -1019,15 +1019,50 @@ static int remove_entry(const char *path, const struct stat *st, int flag,
     return remove(path);
 }
 
-int main(int argc, char **argv)
+/*
+ * Makes the temporary folder, tmp, in $TMPDIR or /tmp. mkdtemp is POSIX,
+ * but macOS declares it only outside strict POSIX mode, so this tries
+ * names made of the process ID and a counter: mkdir fails on a name that
+ * is taken. Returns 1, or 0 after saying why.
+ */
+static int make_tmp(void)
 {
     const char *base = getenv("TMPDIR");
+    size_t len;
+    unsigned n;
+    int w;
+
+    if (base == NULL || base[0] != '/') {
+        base = "/tmp";
+    }
+    /* macOS's $TMPDIR ends with a slash. */
+    len = strlen(base);
+    while (len > 1 && base[len - 1] == '/') {
+        len--;
+    }
+    for (n = 0; n < 100; n++) {
+        w = snprintf(tmp, sizeof tmp, "%.*s/marcii-config.%ld.%u", (int)len,
+                     base, (long)getpid(), n);
+        if (w < 0 || (size_t)w >= sizeof tmp) {
+            fprintf(stderr, "test_config: $TMPDIR is too long\n");
+            return 0;
+        }
+        if (mkdir(tmp, 0700) == 0) {
+            return 1;
+        }
+        if (errno != EEXIST) {
+            break;
+        }
+    }
+    perror(tmp);
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
     int status;
 
-    snprintf(tmp, sizeof tmp, "%s/marcii-config.XXXXXX",
-             base != NULL && base[0] == '/' ? base : "/tmp");
-    if (mkdtemp(tmp) == NULL) {
-        perror("mkdtemp");
+    if (!make_tmp()) {
         return 2;
     }
     snprintf(case_file, sizeof case_file, "%s/case.yaml", tmp);
