@@ -399,19 +399,15 @@ static const char *scan(struct parser *p)
 #define RENDERING                                                         \
     (BIT(OPT_THEME) | BIT(OPT_ASK) | BIT(OPT_FONT) | BIT(OPT_PATH)        \
      | BIT(OPT_OUT) | BIT(OPT_WRAP) | BIT(OPT_CONFIG) | BIT(OPT_COLOR)    \
-     | BIT(OPT_STATIC) | BIT(OPT_INIT))
+     | BIT(OPT_STATIC))
 
 /*
  * OP-90: which options go together is decided by the primary option, the
  * one that says what the run does. Each has a row here naming the options
  * it may be paired with; bare input files are an implied -r (OP-96). The
  * first row whose option was given is the run's primary option, so two
- * primary options together are reported against the earlier row.
- *
- * --init is not a primary option: it may be added to -r, -e and -l, and on
- * its own it needs no input file (OP-66, OP-69). Its row covers a run with
- * no other primary option, and lets it go with whatever -r may (OP-97).
- * With no primary option and no --init, there is no input file (OP-69).
+ * primary options together are reported against the earlier row. With no
+ * primary option, there is no input file (OP-69).
  */
 static const struct primary {
     enum opt id;
@@ -422,13 +418,14 @@ static const struct primary {
     {OPT_HELP, 0, NULL},
     /* OP-69: --version stands alone, like -h. */
     {OPT_VERSION, 0, NULL},
-    /* OP-65, OP-66, OP-90: -l with --config, -p, -w and --init only. */
-    {OPT_LIST, BIT(OPT_CONFIG) | BIT(OPT_PATH) | BIT(OPT_WRAP) | BIT(OPT_INIT),
-     "--config, -p/--path, -w/--wrap and --init"},
+    /* OP-97: so does --init. */
+    {OPT_INIT, 0, NULL},
+    /* OP-65, OP-90: -l with --config, -p and -w only. */
+    {OPT_LIST, BIT(OPT_CONFIG) | BIT(OPT_PATH) | BIT(OPT_WRAP),
+     "--config, -p/--path and -w/--wrap"},
     /* -e is not allowed with -r, so not with bare files either (OP-96). */
     {OPT_EXAMPLE, RENDERING, NULL},
     {OPT_RENDER, RENDERING, NULL},
-    {OPT_INIT, RENDERING & ~BIT(OPT_INIT), NULL},
 };
 
 /* How messages name option id; OPT_RENDER also stands for bare files. */
@@ -460,7 +457,7 @@ static const char *check_combinations(struct parser *p)
         if ((given & BIT(pr->id)) == 0) {
             continue;
         }
-        /* -h and --version allow no other arguments, "--" included. */
+        /* -h, --version and --init allow no other arguments, "--" too. */
         if (pr->pairs == 0) {
             if (others != 0 || p->options_ended) {
                 return fmt(p->a, "option %s must be used alone",
@@ -711,7 +708,7 @@ static const char help[] =
     "  or:  marcii --init\n"
     "  or:  marcii -h | --version\n"
     "Render Markdown as large ASCII-art text with FIGlet fonts. A FILE of -\n"
-    "reads standard input, and --init may be added to the first three forms.\n"
+    "reads standard input.\n"
     "\n"
     "  -r, --render FILES    input files, rendered back to back, like FILE\n"
     "  -e, --example [TEXT]  render TEXT instead of a file; with no TEXT,\n"

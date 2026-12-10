@@ -6,7 +6,7 @@
  * command line: the option forms and grouped flags (OP-37), the -e rules
  * (OP-33, OP-60), lists split and deduplicated (OP-34, OP-35), repeated
  * options (OP-61), and which options may go with each primary option, the
- * one that says what the run does (OP-36, OP-65, OP-66, OP-69, OP-90). It
+ * one that says what the run does (OP-36, OP-65, OP-69, OP-90, OP-97). It
  * prints nothing. For an ill-formed argument list it returns the reason,
  * and main prints the help message and the reason and exits with code 2
  * (§ Architecture, run sequence, step 1).
@@ -113,7 +113,7 @@ struct options {
     int help;        /* -h */
     int version;     /* --version */
     int static_mode; /* --static (OP-64) */
-    int init;        /* --init (OP-66) */
+    int init;        /* --init (OP-66), which stands alone (OP-97) */
 };
 
 /*

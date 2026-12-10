@@ -1,7 +1,7 @@
 /*
  * Unit tests for src/args.c: the command line (SPEC.md § Command-line
  * interface; OP-22, OP-33 to OP-37, OP-39, OP-46, OP-48, OP-60, OP-61,
- * OP-64 to OP-66, OP-69, and the open points OP-90 to OP-96).
+ * OP-64 to OP-66, OP-69, OP-90 to OP-97).
  *
  * Two tables drive the tests. Each accepted argument list is checked
  * against a dump of the options it gives, and each rejected one against
@@ -143,13 +143,11 @@ static const struct accept_case accepted[] = {
     {"OP-65: -l may be combined with --config and -p",
      ARGS("-l", "fonts", "--config", "c.yaml", "-p", "a:b"),
      "paths=[a|b] config=[c.yaml] list=fonts"},
-    {"OP-66: -l may be combined with --init", ARGS("--init", "-l", "themes"),
-     "list=themes init"},
     {"OP-90: -l may be combined with -w", ARGS("-l", "fonts", "-w", "60"),
      "wrap=[60] list=fonts"},
     {"OP-90: -l with every option it may be paired with",
-     ARGS("-l", "all", "--config", "c.yaml", "-p", "a", "-w", "60", "--init"),
-     "paths=[a] config=[c.yaml] wrap=[60] list=fonts+themes init"},
+     ARGS("-l", "all", "--config", "c.yaml", "-p", "a", "-w", "60"),
+     "paths=[a] config=[c.yaml] wrap=[60] list=fonts+themes"},
 
     /* -e. */
     {"OP-33: after whitespace, -e's text is the next argument",
@@ -208,29 +206,19 @@ static const struct accept_case accepted[] = {
      ARGS("-t", "dark", "--", "-a", "--static"),
      "themes=[dark] inputs=[-a|--static]"},
     {"OP-91: -- may end an argument list that needs no file",
-     ARGS("--init", "--"), "init"},
+     ARGS("-l", "fonts", "--"), "list=fonts"},
     {"Settled: -h prints usage", ARGS("-h"), "help"},
     {"Settled: --help prints usage", ARGS("--help"), "help"},
     {"OP-38, OP-69: --version needs no input file", ARGS("--version"),
      "version"},
     {"OP-66, OP-69: --init needs no input file", ARGS("--init"), "init"},
-    {"OP-66: --init may be combined with other options",
-     ARGS("--init", "-t", "dark", "x.md"),
-     "themes=[dark] inputs=[x.md] init"},
-    {"OP-66: --init may be combined with -e", ARGS("-e", "hi", "--init"),
-     "example=[hi] init"},
-    {"OP-69: with --init, no input file is required",
-     ARGS("--init", "-t", "dark"), "themes=[dark] init"},
-    {"OP-66, OP-69: --init on its own may go with what -r may (OP-97)",
-     ARGS("--init", "-o", "out.txt", "--static", "--color=never"),
-     "out=[out.txt] color=never static init"},
     {"OP-90: -r may be paired with -w", ARGS("-r", "x.md", "-w", "word,60"),
      "inputs=[x.md] wrap=[word|60]"},
     {"OP-90: -e may be paired with every option that shapes rendering",
      ARGS("-e", "hi", "-t", "a", "-a", "-f", "b", "-p", "c", "-o", "d", "-w",
-          "e", "--config", "f", "--color=always", "--static", "--init"),
+          "e", "--config", "f", "--color=always", "--static"),
      "themes=[a|ask] ask fonts=[b] paths=[c] out=[d] config=[f] color=always "
-     "wrap=[e] static example=[hi] init"},
+     "wrap=[e] static example=[hi]"},
 
     /* Everything at once. */
     {"Command-line interface: every option that renders, together",
@@ -312,27 +300,39 @@ static const struct reject_case rejected[] = {
      "option --version must be used alone"},
     {"OP-69: --version allows no other option",
      ARGS("--version", "--init"), "option --version must be used alone"},
+    {"OP-97: --init allows no input file", ARGS("--init", "x.md"),
+     "option --init must be used alone"},
+    {"OP-97: --init allows no option that shapes rendering",
+     ARGS("--init", "-t", "dark"), "option --init must be used alone"},
+    {"OP-97: --init allows no --config", ARGS("--init", "--config", "c.yaml"),
+     "option --init must be used alone"},
+    {"OP-97: --init cannot be combined with -l",
+     ARGS("--init", "-l", "themes"), "option --init must be used alone"},
+    {"OP-97: --init cannot be combined with -e", ARGS("-e", "hi", "--init"),
+     "option --init must be used alone"},
+    {"OP-97: --init allows no --", ARGS("--init", "--"),
+     "option --init must be used alone"},
     {"OP-65: -l cannot be combined with -t", ARGS("-l", "fonts", "-t", "x"),
      "option -l/--list cannot be combined with -t/--theme, only with "
-     "--config, -p/--path, -w/--wrap and --init"},
+     "--config, -p/--path and -w/--wrap"},
     {"OP-65: -l cannot be combined with -a in a group",
      ARGS("-al", "fonts"),
      "option -l/--list cannot be combined with -a/--ask, only with "
-     "--config, -p/--path, -w/--wrap and --init"},
+     "--config, -p/--path and -w/--wrap"},
     {"OP-65: -l cannot be combined with -e", ARGS("-e", "-l", "fonts"),
      "option -l/--list cannot be combined with -e/--example, only with "
-     "--config, -p/--path, -w/--wrap and --init"},
+     "--config, -p/--path and -w/--wrap"},
     {"OP-65: -l cannot be combined with --static",
      ARGS("-l", "fonts", "--static"),
      "option -l/--list cannot be combined with --static, only with "
-     "--config, -p/--path, -w/--wrap and --init"},
+     "--config, -p/--path and -w/--wrap"},
     {"OP-90: -l cannot be combined with input files",
      ARGS("-l", "fonts", "x.md"),
      "option -l/--list cannot be combined with input files, only with "
-     "--config, -p/--path, -w/--wrap and --init"},
+     "--config, -p/--path and -w/--wrap"},
     {"OP-90: -l cannot be combined with -r", ARGS("-l", "fonts", "-r", "x.md"),
      "option -l/--list cannot be combined with input files, only with "
-     "--config, -p/--path, -w/--wrap and --init"},
+     "--config, -p/--path and -w/--wrap"},
     {"Settled: -e is not allowed with -r", ARGS("-e", "hi", "-r", "x.md"),
      "option -e/--example cannot be combined with input files"},
     {"OP-96: -e is not allowed with a bare input file",

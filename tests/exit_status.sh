@@ -124,6 +124,15 @@ run --version --init
 check_usage "OP-69: --version with another argument is a usage error" \
     'option --version must be used alone'
 
+run --init notes.md
+check_usage "OP-97: --init with another argument is a usage error" \
+    'option --init must be used alone'
+if [ -e "$tmp/.config" ]; then
+    echo "not ok - exit status: OP-97: --init ran although the argument list\
+ was ill-formed"
+    failed=$((failed + 1))
+fi
+
 run notes.md
 check "a valid argument list this build cannot run yet exits with 1, a\
  runtime error; a placeholder until the run sequence is built" 1 \

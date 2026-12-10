@@ -4,7 +4,7 @@ Usage: marcii [OPTION]... FILE...
   or:  marcii --init
   or:  marcii -h | --version
 Render Markdown as large ASCII-art text with FIGlet fonts. A FILE of -
-reads standard input, and --init may be added to the first three forms.
+reads standard input.
 
   -r, --render FILES    input files, rendered back to back, like FILE
   -e, --example [TEXT]  render TEXT instead of a file; with no TEXT,

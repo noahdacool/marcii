@@ -64,7 +64,8 @@ int main(int argc, char **argv)
 
     /*
      * Step 2. OP-66: --init creates the config folder and files at the
-     * default location, then the run goes on.
+     * default location. It stands alone (OP-97), so the run then only
+     * loads the config, which reports a config.yaml that is invalid.
      */
     if (opts.init) {
         config_init();
@@ -78,8 +79,9 @@ int main(int argc, char **argv)
     config_load(&cfg, opts.config);
 
     /*
-     * Step 4: -h, --version or -l prints and exits. -h and --version stand
-     * alone (OP-69), so nothing else was given with them.
+     * Step 4: -h, --version or -l prints and exits, and a run with --init
+     * just ends. -h, --version and --init stand alone (OP-69, OP-97), so
+     * nothing else was given with them.
      */
     if (opts.help) {
         print(args_help());
