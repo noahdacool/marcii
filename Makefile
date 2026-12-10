@@ -1,0 +1,139 @@
+# marcii: plain POSIX Makefile (SPEC.md § Implementation, OP-44).
+#
+#   make            release build, producing ./marcii
+#   make debug      -O0 -g with AddressSanitizer and UndefinedBehaviorSanitizer,
+#                   producing build/debug/marcii
+#   make test       every test, run against the debug build
+#   make install    copy ./marcii to $(DESTDIR)$(PREFIX)/bin
+#   make clean      remove build output
+#
+# Pick the compiler with CC, for example `make CC=clang`. PREFIX defaults to
+# /usr/local, as in `make install PREFIX=$HOME/.local`.
+
+.POSIX:
+.SUFFIXES:
+
+CC = cc
+AR = ar
+CFLAGS = -O2
+LDFLAGS =
+LDLIBS =
+PREFIX = /usr/local
+DESTDIR =
+
+# Flags that every build of marcii's own code uses (CLAUDE.md).
+STD = -std=c11 -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700
+WARN = -Wall -Wextra -Wpedantic -Werror
+INCLUDES = -Isrc -Ivendor/libyaml/include
+
+# make debug and make test use these in place of CFLAGS and LDFLAGS.
+# OP-70 (open): GCC on macOS has no working AddressSanitizer, so there use
+#   make test SANITIZE="-fsanitize=undefined -fno-sanitize-recover=all"
+SANITIZE = -fsanitize=address,undefined -fno-sanitize-recover=all
+DEBUG_CFLAGS = -O0 -g -fno-omit-frame-pointer $(SANITIZE)
+DEBUG_LDFLAGS = $(SANITIZE)
+
+# The object directory and the program. make debug sets both.
+B = build/release
+PROG = marcii
+
+COMPILE = $(CC) $(STD) $(WARN) $(CFLAGS) $(INCLUDES)
+
+# marcii's objects. A new module adds its object here and a rule below.
+OBJS = $(B)/main.o $(B)/standard_flf.o
+
+# Every object depends on every header, on this file, and on $(B)/flags,
+# which changes whenever the compiler or the flags do.
+DEPS = Makefile $(B)/flags src/gen/standard_flf.h
+
+# CC, AR and LDLIBS are passed on explicitly: GNU make 3.81, the make that
+# macOS ships, drops the caller's command-line macros when a sub-make gets
+# macros of its own.
+DEBUG_MAKE = $(MAKE) CC="$(CC)" AR="$(AR)" LDLIBS="$(LDLIBS)" \
+	B=build/debug PROG=build/debug/marcii \
+	CFLAGS="$(DEBUG_CFLAGS)" LDFLAGS="$(DEBUG_LDFLAGS)"
+
+all: $(PROG)
+
+debug:
+	$(DEBUG_MAKE) build/debug/marcii
+
+test:
+	$(DEBUG_MAKE) build/debug/marcii build/debug/test_embed
+	build/debug/test_embed data/standard.flf
+	sh tests/standard_font.sh data/standard.flf
+	sh tests/run.sh build/debug/marcii
+
+install: marcii
+	mkdir -p "$(DESTDIR)$(PREFIX)/bin"
+	cp marcii "$(DESTDIR)$(PREFIX)/bin/marcii.tmp"
+	chmod 755 "$(DESTDIR)$(PREFIX)/bin/marcii.tmp"
+	mv -f "$(DESTDIR)$(PREFIX)/bin/marcii.tmp" "$(DESTDIR)$(PREFIX)/bin/marcii"
+
+clean:
+	rm -rf build src/gen tests/out marcii
+
+# Rewritten only when its text changes, so that switching CC, CFLAGS or
+# SANITIZE rebuilds everything instead of mixing old and new objects.
+$(B)/flags: FORCE
+	@mkdir -p $(B)
+	@echo '$(CC) $(STD) $(WARN) $(CFLAGS) $(LDFLAGS) $(LDLIBS)' > $@.new; \
+	if cmp -s $@.new $@; then rm -f $@.new; else mv -f $@.new $@; fi
+
+FORCE:
+
+$(PROG): $(OBJS) $(B)/libyaml.a
+	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(B)/libyaml.a $(LDLIBS)
+
+# marcii's own modules.
+
+$(B)/main.o: src/main.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/main.c -o $@
+
+# The Standard font, built into the binary (OP-05): tools/embed turns
+# data/standard.flf into a C byte array in src/gen/.
+
+$(B)/standard_flf.o: src/gen/standard_flf.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/gen/standard_flf.c -o $@
+
+src/gen/standard_flf.h: data/standard.flf tools/embed.c Makefile
+	@mkdir -p $(B) src/gen
+	$(CC) $(STD) $(WARN) $(CFLAGS) $(LDFLAGS) -o $(B)/embed tools/embed.c
+	$(B)/embed standard_flf data/standard.flf \
+		src/gen/standard_flf.c src/gen/standard_flf.h
+
+src/gen/standard_flf.c: src/gen/standard_flf.h
+
+# libyaml, vendored unmodified (vendor/libyaml/VERSION). Its warnings are not
+# ours to fix, so it builds without marcii's warning flags.
+
+YAML_DEFS = -DYAML_VERSION_MAJOR=0 -DYAML_VERSION_MINOR=2 \
+	-DYAML_VERSION_PATCH=5 -DYAML_VERSION_STRING='"0.2.5"'
+YAML_NAMES = api dumper emitter loader parser reader scanner writer
+YAML_SRCS = vendor/libyaml/src/api.c vendor/libyaml/src/dumper.c \
+	vendor/libyaml/src/emitter.c vendor/libyaml/src/loader.c \
+	vendor/libyaml/src/parser.c vendor/libyaml/src/reader.c \
+	vendor/libyaml/src/scanner.c vendor/libyaml/src/writer.c
+YAML_OBJS = $(B)/libyaml/api.o $(B)/libyaml/dumper.o \
+	$(B)/libyaml/emitter.o $(B)/libyaml/loader.o \
+	$(B)/libyaml/parser.o $(B)/libyaml/reader.o \
+	$(B)/libyaml/scanner.o $(B)/libyaml/writer.o
+
+$(B)/libyaml.a: $(YAML_SRCS) vendor/libyaml/src/yaml_private.h \
+		vendor/libyaml/include/yaml.h Makefile $(B)/flags
+	@mkdir -p $(B)/libyaml
+	for f in $(YAML_NAMES); do \
+		$(CC) $(STD) $(CFLAGS) $(YAML_DEFS) -Ivendor/libyaml/include \
+			-c vendor/libyaml/src/$$f.c -o $(B)/libyaml/$$f.o || exit 1; \
+	done
+	rm -f $@
+	$(AR) -rcs $@ $(YAML_OBJS)
+
+# Tests.
+
+$(B)/test_embed: tests/unit/test_embed.c $(B)/standard_flf.o $(DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_embed.c $(B)/standard_flf.o
+
+.PHONY: all debug test install clean FORCE

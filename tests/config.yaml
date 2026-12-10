@@ -1,0 +1,11 @@
+# Fixed config for the golden tests. tests/run.sh installs a fresh copy of it
+# as $XDG_CONFIG_HOME/marcii/config.yaml for every case, so the user's own
+# files never change the results. A key not set here takes its built-in
+# default (SPEC.md § Configuration file).
+
+font_paths: []                 # only the built-in Standard font (OP-06)
+theme_paths: []
+
+width:                         # a fixed width, the same as figlet's default
+  terminal: 80
+  other: 80

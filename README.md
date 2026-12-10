@@ -9,5 +9,6 @@ order of work is in [`PLAN.md`](PLAN.md).
 
 ## License
 
-MIT; see [`LICENSE`](LICENSE). Third-party notices (FIGlet's Standard font and
-libyaml) are added in `THIRD_PARTY_NOTICES` with the code that uses them.
+MIT; see [`LICENSE`](LICENSE). FIGlet's Standard font and libyaml, which marcii
+bundles, keep their own licenses; see
+[`THIRD_PARTY_NOTICES`](THIRD_PARTY_NOTICES).

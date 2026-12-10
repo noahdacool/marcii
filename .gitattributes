@@ -1,0 +1,3 @@
+# Third-party files are kept byte for byte as released.
+data/*.flf -text
+vendor/** -text
