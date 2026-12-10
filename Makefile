@@ -41,8 +41,8 @@ COMPILE = $(CC) $(STD) $(WARN) $(CFLAGS) $(INCLUDES)
 
 # marcii's objects and headers. A new module adds its object to OBJS, its
 # header to HDRS, and a rule below.
-OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/diag.o $(B)/utf8.o
-HDRS = src/diag.h src/utf8.h
+OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/arena.o $(B)/diag.o $(B)/utf8.o
+HDRS = src/arena.h src/diag.h src/utf8.h
 
 # Every object depends on every header, on this file, and on $(B)/flags,
 # which changes whenever the compiler or the flags do.
@@ -62,8 +62,9 @@ debug:
 
 test:
 	$(DEBUG_MAKE) build/debug/marcii build/debug/test_embed \
-		build/debug/test_diag build/debug/test_utf8
+		build/debug/test_arena build/debug/test_diag build/debug/test_utf8
 	build/debug/test_embed data/standard.flf
+	build/debug/test_arena
 	build/debug/test_diag
 	build/debug/test_utf8
 	sh tests/standard_font.sh data/standard.flf
@@ -95,6 +96,10 @@ $(PROG): $(OBJS) $(B)/libyaml.a
 $(B)/main.o: src/main.c $(DEPS)
 	@mkdir -p $(B)
 	$(COMPILE) -c src/main.c -o $@
+
+$(B)/arena.o: src/arena.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/arena.c -o $@
 
 $(B)/diag.o: src/diag.c $(DEPS)
 	@mkdir -p $(B)
@@ -155,6 +160,11 @@ $(B)/test_embed: tests/unit/test_embed.c $(B)/standard_flf.o $(DEPS)
 $(B)/unit.o: tests/unit/unit.c tests/unit/unit.h $(DEPS)
 	@mkdir -p $(B)
 	$(COMPILE) -c tests/unit/unit.c -o $@
+
+$(B)/test_arena: tests/unit/test_arena.c $(B)/arena.o $(B)/diag.o \
+		$(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_arena.c $(B)/unit.o \
+		$(B)/arena.o $(B)/diag.o $(LDLIBS)
 
 $(B)/test_diag: tests/unit/test_diag.c $(B)/diag.o $(UNIT_DEPS)
 	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_diag.c $(B)/unit.o \
