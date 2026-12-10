@@ -55,10 +55,16 @@ all: $(PROG)
 debug:
 	$(DEBUG_MAKE) build/debug/marcii
 
+# LeakSanitizer does not work on macOS: Apple Clang leaves it off, and with
+# GCC it hangs at exit. So on macOS the tests turn it off, unless
+# ASAN_OPTIONS is already set; Linux runs keep the leak checks.
 test:
 	$(DEBUG_MAKE) build/debug/marcii build/debug/test_embed
-	build/debug/test_embed data/standard.flf
-	sh tests/standard_font.sh data/standard.flf
+	if [ "$$(uname)" = Darwin ] && [ -z "$${ASAN_OPTIONS+set}" ]; then \
+		ASAN_OPTIONS=detect_leaks=0; export ASAN_OPTIONS; \
+	fi; \
+	build/debug/test_embed data/standard.flf && \
+	sh tests/standard_font.sh data/standard.flf && \
 	sh tests/run.sh build/debug/marcii
 
 install: marcii
