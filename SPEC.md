@@ -4,7 +4,7 @@ Dec 9, 2026 · @Noah
 
 ## How this document tracks decisions
 
-Every open point (OP-01 to OP-74 and OP-80 to OP-85) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
+Every open point (OP-01 to OP-74 and OP-80 to OP-86) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
 
 - **Settled** — stated by the project owner, with no known conflict.
 - **Proposed** — a recommendation that has not been agreed yet.
@@ -45,6 +45,7 @@ All user data lives in one directory tree (Settled):
 - **Decided (OP-82):** an empty or relative `XDG_CONFIG_HOME` is ignored, as the XDG Base Directory Specification requires. When `HOME` is unset or empty too, there is no config folder: no config is read, silently, as for a missing file, and `--init` fails with an error.
 - **Settled:** the input Markdown file has no extension check. **Decided (OP-22):** `-` as an input file name means standard input.
 - **Decided (OP-54):** expand a leading `~` and `$VAR` or `${VAR}` in paths. Relative paths in `config.yaml` are resolved from the config file's folder, and those of the built-in defaults from the config folder (OP-85); relative paths given to `-p` are resolved from the current directory. A missing or unreadable folder is skipped with a warning. Only the top level of each folder is searched, not subfolders.
+- **Decided (OP-86):** a built-in search folder, `fonts/` or `themes/` in the config folder (OP-85), that does not exist is skipped silently, so a run with no files at all prints no warning. A folder the user named, in `config.yaml` or with `-p`, still warns when it is missing, and so does a built-in folder that exists but cannot be read.
 
 ## Fonts
 
@@ -652,6 +653,7 @@ New points are added at the end as they come up. "Leaning" means a direction is 
 | OP-83 | Config | A `--config` file that does not exist | Decided |
 | OP-84 | Config | What `--init` prints, where, and how it fails | Decided |
 | OP-85 | Config | The default font and theme paths, and the review notes in the example config | Decided |
+| OP-86 | Fonts | A built-in search folder that does not exist yet | Decided |
 
 ## Decision log
 
@@ -659,6 +661,7 @@ Each decision gets one row, newest first.
 
 | Date | ID | Decision |
 | --- | --- | --- |
+| 2026-12-09 | OP-86 | A built-in search folder that does not exist is skipped silently; a folder the user named, or a built-in one that exists but cannot be read, still warns |
 | 2026-12-09 | OP-85 | With no config file, marcii searches `fonts/` and `themes/` in the config folder; the default `config.yaml` lists them as the relative entries `fonts` and `themes`; review notes dropped; the YAML files in this spec are examples, not the source of truth for default values |
 | 2026-12-09 | OP-84 | `--init` prints one line per item on stderr, `created` or `already exists; left alone`; folders above are made with mode 700; `config.yaml` is never overwritten; a failure is an error with exit code 1 that stops `--init` |
 | 2026-12-09 | OP-83 | A `--config` file that does not exist gives a warning, then the built-in defaults |
