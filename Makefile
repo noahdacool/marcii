@@ -43,7 +43,11 @@ OBJS = $(B)/main.o $(B)/standard_flf.o
 # Every object depends on every header, and on this file for its flags.
 DEPS = Makefile src/gen/standard_flf.h
 
-DEBUG_MAKE = $(MAKE) B=build/debug PROG=build/debug/marcii \
+# CC, AR and LDLIBS are passed on explicitly: GNU make 3.81, the make that
+# macOS ships, drops the caller's command-line macros when a sub-make gets
+# macros of its own.
+DEBUG_MAKE = $(MAKE) CC="$(CC)" AR="$(AR)" LDLIBS="$(LDLIBS)" \
+	B=build/debug PROG=build/debug/marcii \
 	CFLAGS="$(DEBUG_CFLAGS)" LDFLAGS="$(DEBUG_LDFLAGS)"
 
 all: $(PROG)
