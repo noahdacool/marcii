@@ -39,7 +39,7 @@ pause "    Press Enter...\n"
 pause "Press   Enter"
 %%%
 
-%%% OP-24: a prompt may hold blank lines, and the directive interrupts a paragraph
+%%% OP-24, OP-106: a prompt may hold blank lines, and the paragraph goes on after the directive
 text
 <!-- @marcii pause
 
@@ -50,7 +50,7 @@ more
 paragraph
   | "text"
 pause "\nNext slide"
-paragraph
+paragraph continued
   | "more"
 %%%
 
@@ -167,14 +167,14 @@ paragraph continued
   | "two"
 %%%
 
-%%% OP-63: a directive at the start of a line ends the paragraph, and its text starts a new one
+%%% OP-63, OP-106: a directive at the start of a line splits the paragraph, and the text after it goes on with it
 one
 <!-- @marcii pause -->two
 %%%
 paragraph
   | "one"
 pause
-paragraph
+paragraph continued
   | "two"
 %%%
 
@@ -241,7 +241,7 @@ paragraph continued
   | italic"b"
 %%%
 
-%%% OP-21, OP-63: a directive inside an item's text belongs to the item
+%%% OP-21, OP-63, OP-106: a directive inside an item's text, or on a line of its own between its lines, belongs to the item
 - one <!-- @marcii pause --> two
 - three
   <!-- @marcii align hcenter -->
@@ -255,17 +255,17 @@ item - continued
 item -
   | "three"
 align hcenter depth=1
-paragraph depth=1
+item - continued
   | "four"
 %%%
 
-%%% OP-21, OP-63: a directive on an item's marker line comes after the marker's empty line
+%%% OP-21, OP-63, OP-106: a directive on an item's marker line comes after the marker's empty line, and the text after it goes on with the item
 - <!-- @marcii pause --> text
 %%%
 item -
   |
 pause depth=1
-paragraph depth=1
+item - continued
   | "text"
 %%%
 
@@ -351,4 +351,254 @@ paragraph
 pause
 paragraph continued
   | "more"
+%%%
+
+# OP-106: a directive on a line of its own is not content. Paragraphs,
+# items and lists go on across it as they would without it: the text it
+# interrupts is split there, as a directive inside a line splits the line,
+# and goes on after it as a continued block.
+
+%%% OP-56, OP-106: a pause between ordered items keeps their numbering
+1. one
+<!-- @marcii pause -->
+1. two
+%%%
+item 1.
+  | "one"
+pause
+item 2.
+  | "two"
+%%%
+
+%%% OP-56, OP-106: so does a pause with blank lines around it
+3. one
+
+<!-- @marcii pause -->
+
+1. two
+%%%
+item 3.
+  | "one"
+pause blank
+item 4. blank
+  | "two"
+%%%
+
+%%% OP-21, OP-106: a directive between nested items keeps the nesting
+- a
+  - b
+
+<!-- @marcii pause -->
+  - c
+%%%
+item -
+  | "a"
+item - depth=1
+  | "b"
+pause blank
+item - depth=1 blank
+  | "c"
+%%%
+
+%%% OP-21, OP-106: a line after a directive continues an item's text lazily, as it would without the directive
+- a
+<!-- @marcii pause -->
+b
+%%%
+item -
+  | "a"
+pause
+item - continued
+  | "b"
+%%%
+
+%%% OP-21, OP-106: a nested item's text continues lazily across a directive
+- a
+  - b
+<!-- @marcii pause -->
+  c
+%%%
+item -
+  | "a"
+item - depth=1
+  | "b"
+pause
+item - depth=1 continued
+  | "c"
+%%%
+
+%%% OP-20, OP-106: an empty item's marker line goes out before a directive, and its text follows after
+-
+  <!-- @marcii pause -->
+  text
+%%%
+item -
+  |
+pause depth=1
+item - continued
+  | "text"
+%%%
+
+%%% OP-21, OP-106: an empty item takes no lazy line, after a directive or not
+-
+<!-- @marcii pause -->
+text
+%%%
+item -
+  |
+pause
+paragraph
+  | "text"
+%%%
+
+%%% OP-21, OP-106: a blank line after a directive on an item's marker line ends the item's text
+- <!-- @marcii pause -->
+
+text
+%%%
+item -
+  |
+pause depth=1
+paragraph blank
+  | "text"
+%%%
+
+%%% OP-26, OP-106: blank lines before a directive count for the block after it too
+one
+
+<!-- @marcii pause -->
+two
+%%%
+paragraph
+  | "one"
+pause blank
+paragraph blank
+  | "two"
+%%%
+
+%%% OP-26, OP-106: a blank line after a directive ends the paragraph it split
+one
+<!-- @marcii pause -->
+
+two
+%%%
+paragraph
+  | "one"
+pause
+paragraph blank
+  | "two"
+%%%
+
+%%% OP-106: directives one after another split the text once
+one
+<!-- @marcii pause -->
+<!-- @marcii align hcenter -->
+two
+%%%
+paragraph
+  | "one"
+pause
+align hcenter
+paragraph continued
+  | "two"
+%%%
+
+%%% OP-106: text that does not go on after a directive leaves no empty block
+one
+<!-- @marcii pause -->
+%%%
+paragraph
+  | "one"
+pause
+%%%
+
+%%% OP-106: a block that would end the text without the directive ends it after the directive
+one
+<!-- @marcii pause -->
+# two
+- three
+<!-- @marcii pause -->
+---
+%%%
+paragraph
+  | "one"
+pause
+heading 1
+  | "two"
+item -
+  | "three"
+pause
+rule
+%%%
+
+%%% OP-15, OP-106: a heading is one line, so text after a directive below it is a new paragraph
+# one
+<!-- @marcii pause -->
+two
+%%%
+heading 1
+  | "one"
+pause
+paragraph
+  | "two"
+%%%
+
+%%% OP-44, OP-106: the split is in the block structure, so emphasis and inline code do not reach across a directive's line
+*a
+<!-- @marcii pause -->
+b* `c
+<!-- @marcii pause -->
+d`
+%%%
+paragraph
+  | "*a"
+pause
+paragraph continued
+  | "b* `c"
+pause
+paragraph continued
+  | "d`"
+%%%
+
+%%% OP-18, OP-106: a code block in an item has no lazy lines, so a directive line outside the item ends it
+- a
+  ```
+  x
+<!-- @marcii pause -->
+  y
+%%%
+item -
+  | "a"
+code depth=1
+  | code"x"
+pause
+paragraph depth=1
+  | "y"
+%%%
+
+%%% OP-21, OP-106: a heading on an item's marker line keeps an empty first line for the marker before a directive
+- # <!-- @marcii pause --> x
+%%%
+item -
+heading 1 depth=1
+  |
+pause depth=1
+heading 1 depth=1 continued
+  | "x"
+%%%
+
+%%% OP-26, OP-106: text that is only directives so far is not continued after a directive line, and keeps the blank lines before it
+one
+
+<!-- @marcii pause --> <!-- @marcii align hcenter -->
+<!-- @marcii pause -->
+two
+%%%
+paragraph
+  | "one"
+pause blank
+align hcenter blank
+pause blank
+paragraph blank
+  | "two"
 %%%

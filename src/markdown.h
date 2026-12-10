@@ -13,7 +13,9 @@
  * are that every newline starts a new rendered line (OP-20), that there are
  * no indented code blocks, so leading spaces only set the indent level of
  * each line (OP-17, OP-102) and a block may start at any indentation
- * (OP-103), and that `---` is always a rule.
+ * (OP-103), and that `---` is always a rule. A directive is never content:
+ * inside a line it is a line break (OP-27, OP-63), and on a line of its own
+ * the blocks around it go on as they would without it (OP-106).
  *
  * The input is UTF-8 (OP-22): a byte-order mark is skipped, invalid bytes
  * pass through as text for the renderer to draw as gaps, and NUL becomes
@@ -114,14 +116,17 @@ struct md_block {
     int indent;
 
     /*
-     * One or more blank lines come right before the block, so the gap
-     * above it is the paragraph gap rather than the line gap (OP-20, OP-26).
+     * One or more blank lines come before the block, so the gap above it is
+     * the paragraph gap rather than the line gap (OP-20, OP-26). Directives
+     * on lines of their own between those lines and the block do not count
+     * as lines (OP-106): each of them, and the block, has the flag.
      */
     int blank_before;
 
     /*
-     * The block is the rest of the previous paragraph, heading or item
-     * after a directive inside its text (OP-27, OP-63): its first line
+     * The block is the rest of a paragraph, heading or item that the
+     * directives right before it split: one inside its text (OP-27, OP-63)
+     * or on a line of its own between its lines (OP-106). Its first line
      * follows on the next line, with no new list marker and no new padding.
      */
     int continued;

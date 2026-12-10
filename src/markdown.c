@@ -4,11 +4,13 @@
  * Parsing has CommonMark's two phases. Block structure is found line by
  * line: list items are containers whose content starts at a content
  * column, and a line stays in an item when it is indented to that column,
- * is blank, or lazily continues a paragraph. Then the text of each
- * paragraph, heading and item is parsed for inlines: backslash escapes,
- * code spans, directives, and `*` emphasis by CommonMark's delimiter-run
- * algorithm (OP-44). Blocks are queued as they close and handed out one at
- * a time (§ Architecture, design rules).
+ * is blank, or lazily continues a paragraph. A directive at a line's start
+ * is found here: it splits the text open around it, which goes on after
+ * it (OP-106). Then the text of each paragraph, heading and item is parsed
+ * for inlines: backslash escapes, code spans, directives inside lines, and
+ * `*` emphasis by CommonMark's delimiter-run algorithm (OP-44). Blocks are
+ * queued as they close and handed out one at a time (§ Architecture,
+ * design rules).
  *
  * Nothing else is recognized (OP-16): links, HTML, tables and the rest are
  * plain text, so their characters print as typed, and the syntax above
@@ -586,14 +588,15 @@ static size_t open_items(const struct md_parser *p)
                                                : p->nlevels - 1;
 }
 
-static void inline_blocks(struct md_parser *p, struct md_block *proto,
-                          const struct src_line *lines, size_t n);
+static size_t inline_blocks(struct md_parser *p, struct md_block *proto,
+                            const struct src_line *lines, size_t n,
+                            int on_marker);
 
 /* Ends the open paragraph, code block or empty item, queueing it. */
 static void close_leaf(struct md_parser *p)
 {
     if (p->leaf == LEAF_PARA) {
-        inline_blocks(p, p->proto, p->plines, p->nplines);
+        inline_blocks(p, p->proto, p->plines, p->nplines, 0);
     } else if (p->leaf == LEAF_CODE) {
         p->proto->nlines = p->nclines;
         p->proto->lines = p->nclines == 0
@@ -601,7 +604,7 @@ static void close_leaf(struct md_parser *p)
             : arena_memdup(p->arena, p->clines,
                            p->nclines * sizeof *p->clines);
         queue_block(p, p->proto);
-    } else if (p->leaf == LEAF_EMPTY_ITEM) {
+    } else if (p->leaf == LEAF_EMPTY_ITEM && !p->proto->continued) {
         set_empty_line(p, p->proto);
         queue_block(p, p->proto);
     }
@@ -628,17 +631,14 @@ static void close_items(struct md_parser *p, size_t m)
 /*
  * Prepares for a block that is not a list item, starting at depth m. When
  * it starts on the marker line of *item, an item opened on this same line,
- * the item is queued first: with no lines, or with one empty line when
- * empty_line is set. Otherwise the open leaf and the items from depth m on
- * close, and so does the list at depth m: a block between items ends it.
+ * the item is queued first, with no lines. Otherwise the open leaf and the
+ * items from depth m on close, and so does the list at depth m: a block
+ * between items ends it.
  */
 static void start_block(struct md_parser *p, size_t m,
-                        struct md_block **item, int empty_line)
+                        struct md_block **item)
 {
     if (*item != NULL) {
-        if (empty_line) {
-            set_empty_line(p, *item);
-        }
         queue_block(p, *item);
         *item = NULL;
     } else {
@@ -1066,30 +1066,87 @@ static void text_line(struct md_parser *p, size_t m, struct md_block **item,
 {
     if (*item != NULL) {
         open_para(p, *item, p->levels[m - 1].content_col);
-        p->levels[m - 1].has_content = 1;
         *item = NULL;
     } else if (cont) {
         if (p->leaf == LEAF_EMPTY_ITEM) {
-            /* The marker line is the item's first, empty, line. */
+            /* The marker line is the item's first, empty, line, unless it
+               was given out before a directive (OP-106). */
             open_para(p, p->proto, p->leaf_col);
-            para_line(p, "", 0, p->leaf_col);
-            p->levels[m - 1].has_content = 1;
+            if (!p->proto->continued) {
+                para_line(p, "", 0, p->leaf_col);
+            }
         }
     } else {
-        start_block(p, m, item, 0);
+        start_block(p, m, item);
         open_para(p, new_block(p, MD_PARAGRAPH, m, 0), container_col);
+    }
+    if (p->proto->type == MD_ITEM) {
+        p->levels[p->proto->depth].has_content = 1;
     }
     para_line(p, s, len, col);
 }
 
 /*
+ * OP-106: a directive on a line of its own is not content, so the blocks
+ * around it are what they would be without it. When text is open, a
+ * paragraph's, an item's or an item's empty marker line, it is given out
+ * up to the directive, and its continuation stays open for the lines
+ * after it, as a directive inside a line splits it (OP-27, OP-63). An item
+ * opened on this line goes out with its empty marker line. Returns 1 when
+ * an item was opened on this line, whose text may follow on it.
+ */
+static int split_text(struct md_parser *p, size_t m, struct md_block **item)
+{
+    struct md_block *proto;
+    struct md_block *rest;
+    enum leaf leaf = p->leaf;
+    long col = p->leaf_col;
+    int opened = *item != NULL;
+    int given = 0; /* text went out */
+
+    if (opened) {
+        proto = *item;
+        leaf = LEAF_EMPTY_ITEM;
+        col = p->levels[m - 1].content_col;
+        set_empty_line(p, proto);
+        queue_block(p, proto);
+        given = 1;
+        *item = NULL;
+    } else if (leaf == LEAF_PARA || leaf == LEAF_EMPTY_ITEM) {
+        proto = p->proto;
+        if (leaf == LEAF_EMPTY_ITEM && !proto->continued) {
+            set_empty_line(p, proto);
+            queue_block(p, proto);
+            given = 1;
+        } else if (leaf == LEAF_PARA) {
+            given = inline_blocks(p, proto, p->plines, p->nplines, 0) > 0;
+        }
+    } else {
+        return 0;
+    }
+    /* The rest continues the text only once some of it went out; before
+       that, it is the text itself, blank lines before it and all. */
+    rest = arena_memdup(p->arena, proto, sizeof *rest);
+    rest->continued = proto->continued || given;
+    rest->blank_before = given ? 0 : proto->blank_before;
+    rest->lines = NULL;
+    rest->nlines = 0;
+    p->leaf = leaf;
+    p->proto = rest;
+    p->leaf_col = col;
+    p->nplines = 0;
+    return opened;
+}
+
+/*
  * A comment at a line's start whose text begins with @marcii (OP-23). Like
  * a CommonMark HTML block, it may run over several lines, blank ones too,
- * up to the first `-->` (OP-24's examples). A known directive ends the
- * paragraph before it; text after the `-->` starts a new paragraph. An
- * unknown one is ignored completely (OP-23): its lines go as if they had
- * never been typed, and text after it is text of the line it was on.
- * Returns 0, doing nothing, when the comment is not a directive.
+ * up to the first `-->` (OP-24's examples). A known directive splits the
+ * text open before it, which goes on after it (OP-106); text after the
+ * `-->` on its last line is a line of text. An unknown one is ignored
+ * completely (OP-23): its lines go as if they had never been typed, and
+ * text after it is text of the line it was on. Returns 0, doing nothing,
+ * when the comment is not a directive.
  */
 static int block_directive(struct md_parser *p, const struct cursor *t,
                            size_t m, struct md_block **item, int cont,
@@ -1155,13 +1212,19 @@ static int block_directive(struct md_parser *p, const struct cursor *t,
     }
 
     if (kind == DIR_KNOWN) {
-        start_block(p, m, item, 1);
+        if (split_text(p, m, item)) {
+            cont = 1;
+        }
         dir->depth = m > INT_MAX ? INT_MAX : (int)m;
         dir->indent = indent;
-        dir->blank_before = p->blank;
-        p->blank = 0;
+        /* Blank lines before it, with only directives between, count for
+           it and for the next block too (OP-106): they are in p->blank,
+           or, when text that was only directives took them, in that
+           text's rest. */
+        dir->blank_before = p->blank
+                            || (p->leaf == LEAF_PARA && !p->proto->continued
+                                && p->proto->blank_before);
         queue_block(p, dir);
-        cont = 0;
     }
     if (ws_bytes(p->text + end, line_end - end) < line_end - end) {
         text_line(p, m, item, cont, p->text + end, line_end - end, col,
@@ -1208,22 +1271,23 @@ static void new_blocks(struct md_parser *p, struct cursor *c, size_t m,
 
         skip_ws(&t);
         if (atx_heading(&t, &level, &text, &len)) {
+            int on_marker = item != NULL;
             struct md_block *b;
             struct src_line l;
 
-            start_block(p, m, &item, 0);
+            start_block(p, m, &item);
             b = new_block(p, MD_HEADING, m, indent);
             b->level = level;
             l.s = text;
             l.len = len;
             l.ws = 0;
             l.indent = indent;
-            inline_blocks(p, b, &l, 1);
+            inline_blocks(p, b, &l, 1, on_marker);
             return;
         }
         fence = fence_open(&t);
         if (fence > 0) {
-            start_block(p, m, &item, 0);
+            start_block(p, m, &item);
             p->leaf = LEAF_CODE;
             p->proto = new_block(p, MD_CODE_BLOCK, m, indent);
             p->fence_len = fence;
@@ -1232,7 +1296,7 @@ static void new_blocks(struct md_parser *p, struct cursor *c, size_t m,
             return;
         }
         if (is_rule(&t)) {
-            start_block(p, m, &item, 0);
+            start_block(p, m, &item);
             queue_block(p, new_block(p, MD_RULE, m, indent));
             return;
         }
@@ -1355,7 +1419,8 @@ static void process_line(struct md_parser *p, const char *s, size_t len)
             code_line(p, &c);
             return;
         }
-        /* A code block ends with its container. */
+        /* A code block ends with its container: it has no lazy lines, so
+           even a directive line ends it here (OP-106). */
         close_leaf(p);
     }
     if (blank) {
@@ -1463,6 +1528,7 @@ struct inliner {
     long last_delim;   /* its top */
     struct sbuf text;  /* text not yet made a token */
     struct close_memo memo;
+    int on_marker;     /* a list marker shows on the first line */
 };
 
 static struct tok *push_tok(struct inliner *in, enum tok_type type)
@@ -1803,8 +1869,7 @@ struct builder {
     size_t npieces;
     size_t cap_pieces;
     int indent;             /* that line's indent level */
-    size_t parts;           /* blocks queued from this text */
-    int queued;             /* anything queued yet */
+    size_t parts;           /* blocks of text queued from this text */
     int directives;         /* directives met */
 };
 
@@ -1878,11 +1943,11 @@ static void end_part(struct builder *bd)
 
     /*
      * A directive at the start or end of the text leaves an empty part,
-     * which is dropped, except for an item's first: its marker still
-     * shows.
+     * which is dropped, except for a first part that a list marker shows
+     * on (OP-106).
      */
     if (bd->directives > 0 && bd->nlines == 0 && bd->npieces == 0
-        && !(bd->proto->type == MD_ITEM && bd->parts == 0)) {
+        && !(bd->in->on_marker && bd->parts == 0)) {
         return;
     }
     end_line(bd);
@@ -1890,18 +1955,20 @@ static void end_part(struct builder *bd)
     b->lines = arena_memdup(p->arena, bd->lines,
                             bd->nlines * sizeof *bd->lines);
     b->nlines = bd->nlines;
-    b->continued = bd->parts > 0;
-    b->blank_before = bd->queued ? 0 : bd->proto->blank_before;
+    b->continued = bd->proto->continued || bd->parts > 0;
+    /* Blank lines before the text count for its first part, even after a
+       directive (OP-26). */
+    b->blank_before = bd->parts > 0 ? 0 : bd->proto->blank_before;
     if (b->type != MD_ITEM) {
         b->indent = b->lines[0].indent;
     }
     queue_block(p, b);
     bd->nlines = 0;
     bd->parts++;
-    bd->queued = 1;
 }
 
-static void build_blocks(struct inliner *in, struct md_block *proto)
+/* Queues the blocks of the text's tokens; returns how many hold text. */
+static size_t build_blocks(struct inliner *in, struct md_block *proto)
 {
     static const enum md_run_kind kinds[2][2] = {
         { MD_PLAIN, MD_BOLD },
@@ -1957,9 +2024,8 @@ static void build_blocks(struct inliner *in, struct md_block *proto)
             end_part(&bd);
             d->depth = proto->depth + (proto->type == MD_ITEM);
             d->indent = bd.indent;
-            d->blank_before = bd.queued ? 0 : proto->blank_before;
+            d->blank_before = bd.parts > 0 ? 0 : proto->blank_before;
             queue_block(in->p, d);
-            bd.queued = 1;
             bd.nlines = 0;
             bd.npieces = 0;
             bd.indent = in->indent[t->line];
@@ -1972,15 +2038,20 @@ static void build_blocks(struct inliner *in, struct md_block *proto)
         }
     }
     end_part(&bd);
+    return bd.parts;
 }
 
 /*
  * Parses the inline content of lines, the text of proto, and queues the
  * blocks it makes: proto with its lines, split into continued blocks at
- * each directive, and the directives between them.
+ * each directive, and the directives between them. on_marker is set for
+ * a heading on its list item's marker line, whose marker shows on the
+ * heading's first line, as an item's own does on its first. Returns how
+ * many of the blocks hold text: none when the text was only directives.
  */
-static void inline_blocks(struct md_parser *p, struct md_block *proto,
-                          const struct src_line *lines, size_t n)
+static size_t inline_blocks(struct md_parser *p, struct md_block *proto,
+                            const struct src_line *lines, size_t n,
+                            int on_marker)
 {
     struct inliner in;
     struct sbuf b = { NULL, 0, 0 };
@@ -1988,12 +2059,14 @@ static void inline_blocks(struct md_parser *p, struct md_block *proto,
     size_t pos;
 
     if (n == 0) {
-        return;
+        return 0;
     }
     memset(&in, 0, sizeof in);
     in.p = p;
     in.a = p->arena;
     in.nlines = n;
+    in.on_marker = on_marker
+                   || (proto->type == MD_ITEM && !proto->continued);
     in.start = arena_calloc(in.a, n, sizeof *in.start);
     in.ws = arena_calloc(in.a, n, sizeof *in.ws);
     in.indent = arena_calloc(in.a, n, sizeof *in.indent);
@@ -2052,5 +2125,5 @@ static void inline_blocks(struct md_parser *p, struct md_block *proto,
     }
     flush_text(&in, 1);
     process_emphasis(&in);
-    build_blocks(&in, proto);
+    return build_blocks(&in, proto);
 }
