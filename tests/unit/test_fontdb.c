@@ -643,6 +643,20 @@ static void test_order(void)
            "find big: big, read from b/big.tlf\n",
            NO_WARNINGS);
 
+    /*
+     * OP-121 settles a clash of names inside one folder only; across
+     * folders the first folder wins, whatever the case (OP-50).
+     */
+    expect("OP-50, OP-121: names that differ only in case in different "
+           "folders: the first folder wins, silently",
+           &(struct fcase){
+               .files = LIST("a/big.flf", "b/BIG.flf", "b/Big.tlf"),
+               .list = LIST("a", "b"), .dir = "@", .find = LIST("Big") },
+           "big: @/a/big.flf\n"
+           "Standard: (built in)\n"
+           "find Big: big, read from a/big.flf\n",
+           NO_WARNINGS);
+
     expect("OP-50: a folder listed twice gives no warning about its own "
            "fonts",
            &(struct fcase){
