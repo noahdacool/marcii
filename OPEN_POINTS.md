@@ -19,7 +19,7 @@ Use this format for each entry:
 
 ## OP-80 — Problems inside a config file that parses
 
-- Raised by: M5, PR #PRNUM
+- Raised by: M5, PR #7
 - Question: OP-13 says a config file that cannot be parsed gives a warning
   and the run uses the built-in defaults, and that a key missing from a
   valid file takes its default. It does not say what a valid YAML file with
@@ -64,7 +64,7 @@ Use this format for each entry:
 
 ## OP-81 — A wrap setting that gives only a width
 
-- Raised by: M5, PR #PRNUM
+- Raised by: M5, PR #7
 - Question: § Wrapping says a positive integer combined with any mode except
   `none` replaces the terminal width. Is a width on its own (`-w 60`,
   `wrap: 60`) valid, and which mode does it wrap with?
@@ -80,7 +80,7 @@ Use this format for each entry:
 
 ## OP-82 — An unusable XDG_CONFIG_HOME or HOME
 
-- Raised by: M5, PR #PRNUM
+- Raised by: M5, PR #7
 - Question: OP-14 uses `$XDG_CONFIG_HOME/marcii` "when that variable is
   set", otherwise `~/.config/marcii`. What does an empty or relative
   `XDG_CONFIG_HOME` mean, and what happens when `HOME` is unset or empty
@@ -99,7 +99,7 @@ Use this format for each entry:
 
 ## OP-83 — A `--config` file that does not exist
 
-- Raised by: M5, PR #PRNUM
+- Raised by: M5, PR #7
 - Question: OP-13 says a missing config file produces no warning. Does that
   hold for a file the user named with `--config`?
 - Options: (a) Silent, as for the default location. (b) A warning, then the
@@ -112,7 +112,7 @@ Use this format for each entry:
 
 ## OP-84 — What `--init` prints, where, and how it fails
 
-- Raised by: M5, PR #PRNUM
+- Raised by: M5, PR #7
 - Question: OP-66 says `--init` "prints the path", with "a short message"
   for anything that already exists. It does not give the text, whether it
   goes to stdout or stderr, how missing folders above the config folder are
@@ -145,7 +145,7 @@ Use this format for each entry:
 
 ## OP-85 — The default font and theme paths
 
-- Raised by: M5, PR #PRNUM
+- Raised by: M5, PR #7
 - Question: three parts, all about the reference config in § Configuration
   file.
   1. OP-06 says `~/.config/marcii/fonts/` "is only the default entry written
