@@ -16,8 +16,9 @@
  *
  * Syntax, in short:
  *
- *   - A short option is "-t", a long one "--theme". Short options that take
- *     no value may be grouped, "-a" and "-e" in "-ae" (OP-37).
+ *   - A short option is "-t", a long one "--theme". Short options may be
+ *     grouped, as in "-ae" (OP-37); one that takes a value can only end a
+ *     group, as in "-at dark".
  *   - A value follows its option after whitespace or '=': "-t x", "-t=x",
  *     "--theme x" and "--theme=x". "-tx" is ill-formed (OP-37). After
  *     whitespace, the next argument is the value whatever it begins with,

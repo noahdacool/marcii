@@ -124,7 +124,8 @@ static const char *shown(struct arena *a, const char *s)
     w = copy;
     for (q = (const unsigned char *)s; *q != '\0'; q++) {
         if (*q < 0x20 || *q == 0x7F) {
-            w += sprintf(w, "\\x%02X", (unsigned)*q);
+            snprintf(w, 5, "\\x%02X", (unsigned)*q);
+            w += 4;
         } else {
             *w++ = (char)*q;
         }
@@ -336,10 +337,11 @@ static const char *scan_short(struct parser *p)
         const char *reason;
 
         if (id < 0) {
-            unsigned char c = (unsigned char)arg[j];
+            char c = arg[j];
 
-            if (c > 0x20 && c < 0x7F) {
-                return fmt(p->a, "unknown option '-%c'", arg[j]);
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                || (c >= '0' && c <= '9')) {
+                return fmt(p->a, "unknown option '-%c'", c);
             }
             return fmt(p->a, "unknown option in '%s'", shown(p->a, arg));
         }
@@ -673,15 +675,16 @@ static const char help[] =
     "  -r, --render FILES    input files, rendered back to back, like FILE\n"
     "  -e, --example [TEXT]  render TEXT instead of a file; with no TEXT,\n"
     "                        type text: Ctrl+D renders it, Ctrl+C quits\n"
-    "  -t, --theme THEMES    themes, the first one available wins; may name\n"
-    "                        ask, default or none\n"
+    "  -t, --theme THEMES    themes, in fallback order; may name ask, default\n"
+    "                        or none\n"
     "  -a, --ask             ask for a theme, after any -t themes\n"
-    "  -f, --font FONTS      default fonts, the first one that loads wins;\n"
-    "                        may name ask or default; NAME:LAYOUT sets the\n"
-    "                        layout: full, kern, smush or default\n"
-    "  -p, --path DIRS       font folders for this run, separated by ':'\n"
+    "  -f, --font FONTS      the default font, then its fallbacks; may name\n"
+    "                        ask or default; NAME:LAYOUT sets a layout: full,\n"
+    "                        kern, smush or default\n"
+    "  -p, --path DIRS       font folders to search instead of the config's,\n"
+    "                        separated by ':'\n"
     "  -w, --wrap MODES      word, char, chop or none, or a combination such\n"
-    "                        as chop,word; a number sets the width\n"
+    "                        as chop,word,60, where a number sets the width\n"
     "  -o, --out FILE        also write the output to FILE, without color\n"
     "      --color WHEN      auto, always or never\n"
     "      --static          skip pauses, as when the output is not a\n"
@@ -693,9 +696,10 @@ static const char help[] =
     "  -h, --help            print this help\n"
     "      --version         print the version\n"
     "\n"
-    "Lists are separated by commas, with no spaces. A value follows its\n"
-    "option after a space or '=', as in -t dark or -t=dark; -e takes the next\n"
-    "argument as its TEXT only if it does not begin with '-'.\n"
+    "Commas alone separate the entries of a list, as in -t dark,light. A\n"
+    "value follows its option after a space or '=', as in -t dark or\n"
+    "-t=dark; -e takes the next argument as its TEXT only if it does not\n"
+    "begin with '-'.\n"
     "\n"
     "Settings are read from $XDG_CONFIG_HOME/marcii/config.yaml, or\n"
     "~/.config/marcii/config.yaml.\n";

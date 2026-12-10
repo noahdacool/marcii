@@ -255,6 +255,8 @@ static const struct reject_case rejected[] = {
      ARGS("-\xC3\xA9", "x.md"), "unknown option in '-\xC3\xA9'"},
     {"OP-37: --static has no short form (OP-64)", ARGS("-s", "x.md"),
      "unknown option '-s'"},
+    {"OP-37: a - inside a group is named by its argument",
+     ARGS("-a-t", "x", "x.md"), "unknown option in '-a-t'"},
 
     /* Repeated options (OP-61). */
     {"OP-61: an option given twice is ill-formed",
