@@ -132,6 +132,10 @@ struct smush_figure {
     uint32_t *cells;   /* height rows of cap cells, row after row */
     size_t cap;        /* cells in each row */
     size_t start;      /* where the figure's first column is in a row */
+    size_t *edges;     /* for each row, where its visible part ends: one
+                          past its last visible sub-character (0 when it
+                          has none), or in a right-to-left figure its
+                          first one (width when it has none) */
     size_t last_width; /* the width of the glyph added last; 0 at first */
 };
 

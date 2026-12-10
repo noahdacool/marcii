@@ -298,9 +298,7 @@ static size_t overlap(const struct smush_figure *fig,
             while (end > 0 && glyph_at(g, r, end - 1) == ' ') {
                 end--;
             }
-            while (first < right_width && row[first] == ' ') {
-                first++;
-            }
+            first = fig->edges[r];
             if (end > 0) {
                 left = glyph_at(g, r, end - 1);
             }
@@ -308,9 +306,7 @@ static size_t overlap(const struct smush_figure *fig,
                 right = row[first];
             }
         } else {
-            while (end > 0 && row[end - 1] == ' ') {
-                end--;
-            }
+            end = fig->edges[r];
             while (first < right_width && glyph_at(g, r, first) == ' ') {
                 first++;
             }
@@ -389,6 +385,8 @@ void smush_begin(struct smush_figure *fig, const struct figfont *f,
     fig->cap = FIRST_CAP;
     fig->cells = arena_alloc(a, (size_t)f->height * FIRST_CAP
                                     * sizeof *fig->cells);
+    /* Every row of an empty figure is blank: 0 either way. */
+    fig->edges = arena_calloc(a, (size_t)f->height, sizeof *fig->edges);
     /* A right-to-left figure grows to the left. */
     fig->start = fig->mode.right_to_left ? FIRST_CAP : 0;
 }
@@ -404,23 +402,31 @@ void smush_add(struct smush_figure *fig, const struct figfont_glyph *g)
     /*
      * The glyph covers the figure's last moved columns (its first, right to
      * left). Where it moves past the figure's edge, its columns are blank
-     * (see overlap) and are dropped, as FIGlet drops them.
+     * (see overlap) and are dropped, as FIGlet drops them on the left.
+     * OP-110: on the right, in a right-to-left font, FIGlet reads past the
+     * end of its line instead, so what it prints there is undefined; marcii
+     * drops them too. No FIGlet font has a glyph that gets there.
      */
     if (fig->mode.right_to_left) {
         reserve(fig, added, 0);
         for (r = 0; r < fig->height; r++) {
             uint32_t *row = row_at(fig, r);
             uint32_t *out = row - added;
+            size_t first = fig->edges[r] + added;
 
             for (k = 0; k < width; k++) {
                 uint32_t c = glyph_at(g, r, k);
 
+                if (c != ' ' && k < first) {
+                    first = k;
+                }
                 if (k < added) {
                     out[k] = c;
                 } else if (k - added < fig->width) {
                     row[k - added] = overlay(fig, c, row[k - added], width);
                 }
             }
+            fig->edges[r] = first;
         }
         fig->start -= added;
     } else {
@@ -439,6 +445,9 @@ void smush_add(struct smush_figure *fig, const struct figfont_glyph *g)
                 row[col] = col < fig->width
                                ? overlay(fig, row[col], c, width)
                                : c;
+                if (c != ' ' && col + 1 > fig->edges[r]) {
+                    fig->edges[r] = col + 1;
+                }
             }
         }
     }
