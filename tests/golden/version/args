@@ -1,0 +1,3 @@
+# OP-38: --version prints the version.
+# OP-68 (open): the version number and the format of the line.
+--version
