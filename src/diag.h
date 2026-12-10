@@ -12,6 +12,8 @@
  * - An error is printed every time and records an exit code. The run ends
  *   with the code of the first error, or 0 (§ Architecture, run sequence,
  *   step 8); see OP-74 for Ctrl+C.
+ * - A note, such as what --init created, is printed every time and leaves
+ *   the exit code alone.
  *
  * Messages look like this (OP-73):
  *
@@ -58,6 +60,13 @@ void diag_warn(const char *fmt, ...) DIAG_PRINTF(1, 2);
  * The caller decides whether the run goes on.
  */
 void diag_error(int code, const char *fmt, ...) DIAG_PRINTF(2, 3);
+
+/*
+ * Prints "marcii: <text>" for news that is neither a warning nor an error,
+ * such as a folder --init created (OP-66, OP-84). Printed every time; does
+ * not change the exit code.
+ */
+void diag_note(const char *fmt, ...) DIAG_PRINTF(1, 2);
 
 /*
  * Records code, as diag_error does, without printing anything: for an exit

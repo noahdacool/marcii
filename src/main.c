@@ -1,13 +1,15 @@
 /*
  * marcii: render Markdown as large ASCII-art text with FIGlet fonts.
  *
- * Only `marcii --version` works so far. The command line (args.c, M6) and
- * the rendering pipeline arrive in later milestones; see PLAN.md.
+ * Only `marcii --version` and `marcii --init` work so far. The command line
+ * (args.c, M6) and the rendering pipeline arrive in later milestones; see
+ * PLAN.md. The steps below follow SPEC.md § Architecture, run sequence.
  */
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
 
+#include "config.h"
 #include "diag.h"
 #include "utf8.h"
 
@@ -19,25 +21,49 @@
 
 int main(int argc, char **argv)
 {
+    struct config cfg;
+    int init;
+
     /* OP-71: display widths are measured in a UTF-8 locale. */
     utf8_init_locale();
 
     /*
-     * OP-38, OP-68: --version prints the version.
-     * OP-69: it stands alone, like -h.
+     * Step 1, a placeholder until args.c (M6) exists: --version and
+     * --init, each standing alone (OP-69, OP-66), are the only argument
+     * lists accepted. Any other is a usage error, exit code 2 as in
+     * SPEC.md § Errors and exit codes.
      */
-    if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        if (printf("marcii %s\n", MARCII_VERSION) < 0 || fflush(stdout) != 0) {
-            diag_error(DIAG_EXIT_RUNTIME, "write error: %s", strerror(errno));
-        }
+    init = argc == 2 && strcmp(argv[1], "--init") == 0;
+    if (!init && !(argc == 2 && strcmp(argv[1], "--version") == 0)) {
+        diag_error(DIAG_EXIT_USAGE, "only `marcii --version` and `marcii "
+                   "--init` are available in this build");
         return diag_finish();
     }
 
     /*
-     * Placeholder until args.c (M6) exists: any other argument list is a
-     * usage error, exit code 2 as in SPEC.md § Errors and exit codes.
+     * Step 2. OP-66: --init creates the config folder and files at the
+     * default location, then the run goes on.
      */
-    diag_error(DIAG_EXIT_USAGE,
-               "only `marcii --version` is available in this build");
+    if (init) {
+        config_init();
+    }
+
+    /*
+     * Step 3. OP-13, OP-14: the built-in defaults, overlaid by config.yaml
+     * when one is found. A missing file is silent; an invalid one warns.
+     */
+    config_load(&cfg, NULL);
+
+    /*
+     * Step 4. OP-38, OP-68: --version prints the version.
+     */
+    if (!init) {
+        if (printf("marcii %s\n", MARCII_VERSION) < 0
+            || fflush(stdout) != 0) {
+            diag_error(DIAG_EXIT_RUNTIME, "write error: %s", strerror(errno));
+        }
+    }
+
+    config_free(&cfg);
     return diag_finish();
 }
