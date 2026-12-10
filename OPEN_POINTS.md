@@ -20,7 +20,7 @@ Use this format for each entry:
 
 ## OP-110 — Right-to-left fonts
 
-- Raised by: M3, pull request (smushing and single-font rendering)
+- Raised by: M3, PR #16
 - Question: a FIGfont's header can set Print_Direction 1, right to left, as
   FIGlet's ivrit.flf does. The spec does not say whether marcii honors it.
 - Options: (a) honor it as FIGlet does: a string drawn in such a font runs
@@ -43,7 +43,7 @@ Use this format for each entry:
 
 ## OP-111 — A glyph whose rows differ in width
 
-- Raised by: M3, pull request (smushing and single-font rendering)
+- Raised by: M3, PR #16
 - Question: OP-75 lets a font load silently when the rows of one character
   differ in width, which the FIGfont standard calls an error. How wide is
   such a glyph, and what fills its shorter rows? FIGlet takes the first
@@ -61,7 +61,7 @@ Use this format for each entry:
 
 ## OP-112 — Old_Layout in a font without Full_Layout
 
-- Raised by: M3, pull request (smushing and single-font rendering)
+- Raised by: M3, PR #16
 - Question: the two references the spec names disagree. For a font whose
   header has no Full_Layout, the FIGfont standard reads a positive
   Old_Layout as the sum of smushing rules 1 to 6 (32 being rule 6,
@@ -80,7 +80,7 @@ Use this format for each entry:
 
 ## OP-113 — Smushing rules and sub-characters beyond ASCII
 
-- Raised by: M3, pull request (smushing and single-font rendering)
+- Raised by: M3, PR #16
 - Question: a TOIlet font (`.tlf`) may draw with sub-characters beyond
   ASCII. FIGlet 2.2.5, the spec's reference and oracle for smushing, tests
   them against the rules' characters with `strchr`, which keeps only the
