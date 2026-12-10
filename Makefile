@@ -70,7 +70,8 @@ test:
 		build/debug/test_arena build/debug/test_diag build/debug/test_utf8 \
 		build/debug/test_figfont build/debug/figfont_dump \
 		build/debug/test_yamltree build/debug/test_config \
-		build/debug/test_args build/debug/test_markdown
+		build/debug/test_args build/debug/test_markdown \
+		build/debug/test_fontdb build/debug/test_render
 	build/debug/test_embed data/standard.flf
 	build/debug/test_arena
 	build/debug/test_diag
@@ -80,6 +81,8 @@ test:
 	build/debug/test_config tests/default-config.yaml
 	build/debug/test_args
 	build/debug/test_markdown tests/parser/*.txt
+	build/debug/test_fontdb
+	build/debug/test_render
 	sh tests/standard_font.sh data/standard.flf
 	sh tests/figlet_fonts.sh build/debug/figfont_dump
 	sh tests/exit_status.sh build/debug/marcii
@@ -252,6 +255,19 @@ $(B)/test_config: tests/unit/test_config.c $(CONFIG_TEST_OBJS) \
 		$(B)/libyaml.a $(UNIT_DEPS)
 	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_config.c $(B)/unit.o \
 		$(CONFIG_TEST_OBJS) $(B)/libyaml.a $(LDLIBS)
+
+# The font index and the missing-glyph order. test_fontdb reads config
+# files with config_load, as marcii does.
+$(B)/test_fontdb: tests/unit/test_fontdb.c $(B)/fontdb.o $(FIGFONT_OBJS) \
+		$(CONFIG_TEST_OBJS) $(B)/libyaml.a $(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_fontdb.c $(B)/unit.o \
+		$(B)/fontdb.o $(B)/figfont.o $(B)/standard_flf.o $(B)/utf8.o \
+		$(CONFIG_TEST_OBJS) $(B)/libyaml.a $(LDLIBS)
+
+$(B)/test_render: tests/unit/test_render.c $(B)/render.o $(FIGFONT_OBJS) \
+		$(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_render.c $(B)/unit.o \
+		$(B)/render.o $(FIGFONT_OBJS) $(LDLIBS)
 
 # The parser tests read their cases from tests/parser/*.txt.
 $(B)/test_markdown: tests/unit/test_markdown.c $(B)/markdown.o \
