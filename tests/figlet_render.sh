@@ -157,7 +157,7 @@ compare() {
         return
     fi
     if cmp -s "$tmp/figlet" "$tmp/marcii"; then
-        ok "$3, $4: $count of the $total strings match figlet${flag:+ $flag}"
+        ok "$3, $4: the font draws $count of the $total strings, all as figlet${flag:+ $flag} does"
     else
         not_ok "$3, $4: the figures differ from figlet${flag:+ $flag}'s"
         show_difference $(( $(wc -l < "$tmp/figlet") / count ))
