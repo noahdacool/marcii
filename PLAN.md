@@ -105,7 +105,10 @@ Spec references point to sections and open points (OP-NN) in `SPEC.md`.
   - Spec: Rendering and layout; Wrapping; OP-17 to OP-21, OP-25 to OP-30,
     OP-56, OP-59, OP-63.
   - Done when: golden tests cover each rule; the reference theme example in
-    `SPEC.md` renders a sample document end to end.
+    `SPEC.md` renders a sample document end to end. Golden tests also cover
+    M4's font naming and missing-glyph rules (OP-02, OP-03, OP-06, OP-50,
+    OP-54), which M4 could test only with unit tests, since nothing rendered
+    yet.
 
 - [ ] **M10 — Output and color**
   - Depends on: M9.
