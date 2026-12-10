@@ -6,10 +6,11 @@ Markdown element to fonts and colors.
 
 ## Source of truth
 
-- **`SPEC.md` is binding.** Every behavior is decided there (OP-01 to OP-77
-  and OP-80 to OP-86). Its Architecture section fixes the module split, run
-  sequence and design rules; its Implementation section fixes the tools and
-  libraries. Read the sections relevant to your task before writing code.
+- **`SPEC.md` is binding.** Every behavior is decided there (OP-01 to OP-77,
+  OP-80 to OP-86 and OP-90 to OP-97). Its Architecture section fixes the
+  module split, run sequence and design rules; its Implementation section
+  fixes the tools and libraries. Read the sections relevant to your task
+  before writing code.
 - **`PLAN.md` sets the order of work.** Do one milestone per branch and pull
   request, and only start a milestone once every milestone it depends on is
   merged.
