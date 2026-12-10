@@ -46,7 +46,7 @@ jobs:
             fi
             cc=$(ls "$prefix"/bin/gcc-[0-9]* | sed 's/.*gcc-//' | sort -n | tail -n 1)
             cc=$prefix/bin/gcc-$cc
-            # OP-70 (open): GCC's AddressSanitizer does not work here
+            # OP-70: GCC's AddressSanitizer does not work here
             # (gcc-15's hangs at start-up; gcc-13 and gcc-14 have no
             # libasan), so this job tests with UBSan only. The other three
             # jobs, macOS with Clang among them, keep ASan.

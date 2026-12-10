@@ -27,7 +27,7 @@ WARN = -Wall -Wextra -Wpedantic -Werror
 INCLUDES = -Isrc -Ivendor/libyaml/include
 
 # make debug and make test use these in place of CFLAGS and LDFLAGS.
-# OP-70 (open): GCC on macOS has no working AddressSanitizer, so there use
+# OP-70: GCC on macOS has no working AddressSanitizer, so there use
 #   make test SANITIZE="-fsanitize=undefined -fno-sanitize-recover=all"
 SANITIZE = -fsanitize=address,undefined -fno-sanitize-recover=all
 DEBUG_CFLAGS = -O0 -g -fno-omit-frame-pointer $(SANITIZE)
