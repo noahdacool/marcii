@@ -1,9 +1,10 @@
 # Open points found during the build
 
-`SPEC.md` decides OP-01 to OP-74. Questions found while building go here,
-numbered from OP-75, until the project owner decides them. A decided point is
-then moved into `SPEC.md` (its section text, register and decision log) and
-removed from this file.
+`SPEC.md` decides OP-01 to OP-74 and OP-80 to OP-85. Questions found while
+building go here, numbered from OP-75 and skipping numbers already taken,
+until the project owner decides them. A decided point is then moved into
+`SPEC.md` (its section text, register and decision log) and removed from this
+file.
 
 Use this format for each entry:
 
