@@ -20,7 +20,7 @@ Use this format for each entry:
 
 ## OP-100 — Which characters a backslash escapes
 
-- Raised by: M7 (Markdown parser), PR #PRNUM
+- Raised by: M7 (Markdown parser), PR #13
 - Question: OP-62 says a backslash makes the next syntax character literal,
   so `\*` prints an asterisk. It does not say which characters count, or what
   a backslash before any other character does.
@@ -37,7 +37,7 @@ Use this format for each entry:
 
 ## OP-101 — Which lines make a rule or a code fence
 
-- Raised by: M7 (Markdown parser), PR #PRNUM
+- Raised by: M7 (Markdown parser), PR #13
 - Question: the table in SPEC.md § Markdown support gives `---` for a rule
   and backtick fences for code blocks, and OP-16 makes anything else text.
   CommonMark also makes rules of `***` and `___`, and fences of `~~~`. Are
@@ -53,7 +53,7 @@ Use this format for each entry:
 
 ## OP-102 — How each line's indent level is counted, inside list items too
 
-- Raised by: M7 (Markdown parser), PR #PRNUM
+- Raised by: M7 (Markdown parser), PR #13
 - Question: OP-17 says leading spaces set the indent level, and SPEC.md's
   Block structure has one indent level per block. But every newline starts
   a new rendered line (OP-20), so a paragraph's lines can be indented
@@ -75,7 +75,7 @@ Use this format for each entry:
 
 ## OP-103 — Whether 4 or more columns of indentation stop a block from starting
 
-- Raised by: M7 (Markdown parser), PR #PRNUM
+- Raised by: M7 (Markdown parser), PR #13
 - Question: in CommonMark, a line indented 4 or more columns beyond its
   container is indented code, or a paragraph's next line, and never starts
   a heading, list item, rule or code fence. OP-17 drops indented code
@@ -90,7 +90,7 @@ Use this format for each entry:
 
 ## OP-104 — What `align` does with a missing, unknown or extra word
 
-- Raised by: M7 (Markdown parser), PR #PRNUM
+- Raised by: M7 (Markdown parser), PR #13
 - Question: OP-23 makes `@marcii` and directive names case-insensitive and
   ignores unknown directives completely. It does not say whether the `align`
   type is case-insensitive, or what `<!-- @marcii align -->`,
@@ -106,7 +106,7 @@ Use this format for each entry:
 
 ## OP-105 — Whether marcii's syntax works inside syntax it does not support
 
-- Raised by: M7 (Markdown parser), PR #PRNUM
+- Raised by: M7 (Markdown parser), PR #13
 - Question: OP-16 says links, images, tables, block quotes, `_` emphasis and
   HTML print "as the literal text that was typed". Do `*` emphasis, inline
   code, backslash escapes and directives still work inside them, as in
@@ -124,7 +124,7 @@ Use this format for each entry:
 
 ## OP-106 — Whether a directive on a line of its own ends a paragraph or a list
 
-- Raised by: M7 (Markdown parser), PR #PRNUM
+- Raised by: M7 (Markdown parser), PR #13
 - Question: a directive at the start of a line is, to CommonMark, an HTML
   block, and an HTML block ends the paragraph before it and, unless it is
   indented under a list item, the list too. The spec says a directive is
