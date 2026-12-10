@@ -33,14 +33,16 @@ failed=0
 
 # Runs marcii with the given arguments; stdout goes to $tmp/out, stderr to
 # $tmp/err, and the exit status to $status. With CLOSED_STDOUT=1, stdout is
-# closed instead.
+# closed instead. A shell that env starts closes it, right before marcii
+# runs: env itself may not get a closed stdout, because a Rust env, such as
+# uutils' on Ubuntu 26.04, reopens it on /dev/null when it starts.
 run() {
     if [ "${CLOSED_STDOUT:-0}" = 1 ]; then
         env -i PATH="$PATH" HOME="$tmp" \
             ASAN_OPTIONS="${ASAN_OPTIONS-}" \
             UBSAN_OPTIONS="${UBSAN_OPTIONS-}" \
             LSAN_OPTIONS="${LSAN_OPTIONS-}" \
-            "$marcii" "$@" < /dev/null >&- 2> "$tmp/err"
+            sh -c 'exec "$@" >&-' sh "$marcii" "$@" < /dev/null 2> "$tmp/err"
     else
         env -i PATH="$PATH" HOME="$tmp" \
             ASAN_OPTIONS="${ASAN_OPTIONS-}" \
