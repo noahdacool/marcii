@@ -1,10 +1,15 @@
-Usage: marcii [OPTION]... [FILE]...
-Render Markdown files as large ASCII-art text with FIGlet fonts. A FILE
-of - reads standard input.
+Usage: marcii [OPTION]... FILE...
+  or:  marcii [OPTION]... -e [TEXT]
+  or:  marcii -l TYPES [--config FILE] [-p DIRS] [-w MODES]
+  or:  marcii --init
+  or:  marcii -h | --version
+Render Markdown as large ASCII-art text with FIGlet fonts. A FILE of -
+reads standard input, and --init may be added to the first three forms.
 
   -r, --render FILES    input files, rendered back to back, like FILE
   -e, --example [TEXT]  render TEXT instead of a file; with no TEXT,
                         type text: Ctrl+D renders it, Ctrl+C quits
+  -l, --list TYPES      list fonts, themes or all
   -t, --theme THEMES    themes, in fallback order; may name ask,
                         default or none
   -a, --ask             ask for a theme, after any -t themes
@@ -21,8 +26,6 @@ of - reads standard input.
                         terminal
       --config FILE     read the settings from FILE
       --init            create the config folder and its default files
-  -l, --list TYPES      list fonts, themes or all; goes only with
-                        --config, -p and --init
   -h, --help            print this help
       --version         print the version
 

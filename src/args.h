@@ -5,10 +5,11 @@
  * args_parse turns argv into a struct options and applies every rule of the
  * command line: the option forms and grouped flags (OP-37), the -e rules
  * (OP-33, OP-60), lists split and deduplicated (OP-34, OP-35), repeated
- * options (OP-61), and the allowed combinations (OP-36, OP-65, OP-66,
- * OP-69). It prints nothing. For an ill-formed argument list it returns the
- * reason, and main prints the help message and the reason and exits with
- * code 2 (§ Architecture, run sequence, step 1).
+ * options (OP-61), and which options may go with each primary option, the
+ * one that says what the run does (OP-36, OP-65, OP-66, OP-69, OP-90). It
+ * prints nothing. For an ill-formed argument list it returns the reason,
+ * and main prints the help message and the reason and exits with code 2
+ * (§ Architecture, run sequence, step 1).
  *
  * It checks only the command line's own syntax. What a name means, such as
  * a theme, a font, a path or a wrap mode, is decided by the module that

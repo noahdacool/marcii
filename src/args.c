@@ -392,64 +392,101 @@ static const char *scan(struct parser *p)
     return NULL;
 }
 
-/* The options that -l may be combined with (OP-65, OP-66, OP-90). */
-static int goes_with_list(int id)
+#define BIT(id) (1u << (id))
+#define COUNT(a) (sizeof(a) / sizeof((a)[0]))
+
+/* The options that shape rendering, which go with -r and with -e. */
+#define RENDERING                                                         \
+    (BIT(OPT_THEME) | BIT(OPT_ASK) | BIT(OPT_FONT) | BIT(OPT_PATH)        \
+     | BIT(OPT_OUT) | BIT(OPT_WRAP) | BIT(OPT_CONFIG) | BIT(OPT_COLOR)    \
+     | BIT(OPT_STATIC) | BIT(OPT_INIT))
+
+/*
+ * OP-90: which options go together is decided by the primary option, the
+ * one that says what the run does. Each has a row here naming the options
+ * it may be paired with; bare input files are an implied -r (OP-96). The
+ * first row whose option was given is the run's primary option, so two
+ * primary options together are reported against the earlier row.
+ *
+ * --init is not a primary option: it may be added to -r, -e and -l, and on
+ * its own it needs no input file (OP-66, OP-69). Its row covers a run with
+ * no other primary option, and lets it go with whatever -r may (OP-97).
+ * With no primary option and no --init, there is no input file (OP-69).
+ */
+static const struct primary {
+    enum opt id;
+    unsigned pairs;         /* the options it may be paired with */
+    const char *pairs_text; /* the same, for the message, or NULL */
+} primaries[] = {
+    /* Settled: -h allows no other arguments. */
+    {OPT_HELP, 0, NULL},
+    /* OP-69: --version stands alone, like -h. */
+    {OPT_VERSION, 0, NULL},
+    /* OP-65, OP-66, OP-90: -l with --config, -p, -w and --init only. */
+    {OPT_LIST, BIT(OPT_CONFIG) | BIT(OPT_PATH) | BIT(OPT_WRAP) | BIT(OPT_INIT),
+     "--config, -p/--path, -w/--wrap and --init"},
+    /* -e is not allowed with -r, so not with bare files either (OP-96). */
+    {OPT_EXAMPLE, RENDERING, NULL},
+    {OPT_RENDER, RENDERING, NULL},
+    {OPT_INIT, RENDERING & ~BIT(OPT_INIT), NULL},
+};
+
+/* How messages name option id; OPT_RENDER also stands for bare files. */
+static const char *named(enum opt id)
 {
-    return id == OPT_LIST || id == OPT_CONFIG || id == OPT_PATH
-           || id == OPT_INIT;
+    return id == OPT_RENDER ? "input files" : specs[id].name;
 }
 
-/* The rules on which arguments may go together. */
+/* The rules on which arguments may go together (OP-90). */
 static const char *check_combinations(struct parser *p)
 {
-    int inputs = p->bare_count > 0 || p->given[OPT_RENDER];
-    int options = 0;
+    unsigned given = 0;
+    size_t r;
     int k;
 
     for (k = 0; k < OPT_COUNT; k++) {
-        options += p->given[k];
+        if (p->given[k]) {
+            given |= BIT(k);
+        }
     }
-    /* Settled: -h allows no other arguments, "--" included. */
-    if (p->given[OPT_HELP]
-        && (options > 1 || p->bare_count > 0 || p->options_ended)) {
-        return "option -h/--help must be used alone";
+    /* OP-96: bare input files are an implied -r. */
+    if (p->bare_count > 0) {
+        given |= BIT(OPT_RENDER);
     }
-    /* OP-69: --version stands alone, like -h. */
-    if (p->given[OPT_VERSION]
-        && (options > 1 || p->bare_count > 0 || p->options_ended)) {
-        return "option --version must be used alone";
-    }
-    /* OP-65, OP-66: -l goes only with --config, -p and --init (OP-90). */
-    if (p->given[OPT_LIST]) {
-        for (k = 0; k < OPT_COUNT; k++) {
-            if (p->given[k] && !goes_with_list(k)) {
-                return fmt(p->a,
-                           "option -l/--list cannot be combined with %s, "
-                           "only with --config, -p/--path and --init",
-                           specs[k].name);
+    for (r = 0; r < COUNT(primaries); r++) {
+        const struct primary *pr = &primaries[r];
+        unsigned others = given & ~BIT(pr->id);
+
+        if ((given & BIT(pr->id)) == 0) {
+            continue;
+        }
+        /* -h and --version allow no other arguments, "--" included. */
+        if (pr->pairs == 0) {
+            if (others != 0 || p->options_ended) {
+                return fmt(p->a, "option %s must be used alone",
+                           specs[pr->id].name);
             }
+            return NULL;
         }
-        if (p->bare_count > 0) {
-            return "option -l/--list cannot be combined with input files";
+        for (k = 0; k < OPT_COUNT; k++) {
+            if ((others & ~pr->pairs & BIT(k)) == 0) {
+                continue;
+            }
+            if (pr->pairs_text != NULL) {
+                return fmt(p->a, "option %s cannot be combined with %s, "
+                                 "only with %s",
+                           named(pr->id), named((enum opt)k), pr->pairs_text);
+            }
+            return fmt(p->a, "option %s cannot be combined with %s",
+                       named(pr->id), named((enum opt)k));
         }
-    }
-    /*
-     * -e renders its text instead of a file, so it is not allowed with -r,
-     * nor with bare input files (OP-96).
-     */
-    if (p->given[OPT_EXAMPLE] && inputs) {
-        return "option -e/--example cannot be combined with input files";
+        return NULL;
     }
     /*
      * OP-69: an input file is required unless --init or -h, -l, -e or
      * --version is used.
      */
-    if (!inputs && !p->given[OPT_INIT] && !p->given[OPT_HELP]
-        && !p->given[OPT_LIST] && !p->given[OPT_EXAMPLE]
-        && !p->given[OPT_VERSION]) {
-        return "no input file";
-    }
-    return NULL;
+    return "no input file";
 }
 
 /* OP-46: a -f entry is "NAME" or "NAME:LAYOUT". */
@@ -664,17 +701,22 @@ const char *args_parse(struct options *o, int argc, const char *const *argv,
 }
 
 /*
- * The help message. Every line fits in 80 columns; tests/golden/help keeps
- * a copy of it.
+ * The help message. Its usage lines are the primary options (OP-90). Every
+ * line fits in 80 columns; tests/golden/help keeps a copy of it.
  */
 static const char help[] =
-    "Usage: marcii [OPTION]... [FILE]...\n"
-    "Render Markdown files as large ASCII-art text with FIGlet fonts. A FILE\n"
-    "of - reads standard input.\n"
+    "Usage: marcii [OPTION]... FILE...\n"
+    "  or:  marcii [OPTION]... -e [TEXT]\n"
+    "  or:  marcii -l TYPES [--config FILE] [-p DIRS] [-w MODES]\n"
+    "  or:  marcii --init\n"
+    "  or:  marcii -h | --version\n"
+    "Render Markdown as large ASCII-art text with FIGlet fonts. A FILE of -\n"
+    "reads standard input, and --init may be added to the first three forms.\n"
     "\n"
     "  -r, --render FILES    input files, rendered back to back, like FILE\n"
     "  -e, --example [TEXT]  render TEXT instead of a file; with no TEXT,\n"
     "                        type text: Ctrl+D renders it, Ctrl+C quits\n"
+    "  -l, --list TYPES      list fonts, themes or all\n"
     "  -t, --theme THEMES    themes, in fallback order; may name ask,\n"
     "                        default or none\n"
     "  -a, --ask             ask for a theme, after any -t themes\n"
@@ -691,8 +733,6 @@ static const char help[] =
     "                        terminal\n"
     "      --config FILE     read the settings from FILE\n"
     "      --init            create the config folder and its default files\n"
-    "  -l, --list TYPES      list fonts, themes or all; goes only with\n"
-    "                        --config, -p and --init\n"
     "  -h, --help            print this help\n"
     "      --version         print the version\n"
     "\n"
