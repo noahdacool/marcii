@@ -9,7 +9,7 @@ Spec references point to sections and open points (OP-NN) in `SPEC.md`.
 
 ## Milestones
 
-- [ ] **M0 — Skeleton and CI**
+- [x] **M0 — Skeleton and CI**
   - Depends on: nothing.
   - Build: the `Makefile` (`make`, `make debug`, `make test`, `make clean`,
     `make install PREFIX=…`); `src/main.c` with `--version`; `tools/embed.c`
