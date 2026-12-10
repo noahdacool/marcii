@@ -41,8 +41,9 @@ COMPILE = $(CC) $(STD) $(WARN) $(CFLAGS) $(INCLUDES)
 
 # marcii's objects and headers. A new module adds its object to OBJS, its
 # header to HDRS, and a rule below.
-OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/arena.o $(B)/diag.o $(B)/utf8.o
-HDRS = src/arena.h src/diag.h src/utf8.h
+OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/arena.o $(B)/diag.o $(B)/utf8.o \
+	$(B)/figfont.o
+HDRS = src/arena.h src/diag.h src/utf8.h src/figfont.h
 
 # Every object depends on every header, on this file, and on $(B)/flags,
 # which changes whenever the compiler or the flags do.
@@ -62,12 +63,15 @@ debug:
 
 test:
 	$(DEBUG_MAKE) build/debug/marcii build/debug/test_embed \
-		build/debug/test_arena build/debug/test_diag build/debug/test_utf8
+		build/debug/test_arena build/debug/test_diag build/debug/test_utf8 \
+		build/debug/test_figfont build/debug/figfont_dump
 	build/debug/test_embed data/standard.flf
 	build/debug/test_arena
 	build/debug/test_diag
 	build/debug/test_utf8
+	build/debug/test_figfont data/standard.flf
 	sh tests/standard_font.sh data/standard.flf
+	sh tests/figlet_fonts.sh build/debug/figfont_dump
 	sh tests/exit_status.sh build/debug/marcii
 	sh tests/run.sh build/debug/marcii
 
@@ -109,6 +113,10 @@ $(B)/diag.o: src/diag.c $(DEPS)
 $(B)/utf8.o: src/utf8.c $(DEPS)
 	@mkdir -p $(B)
 	$(COMPILE) -c src/utf8.c -o $@
+
+$(B)/figfont.o: src/figfont.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/figfont.c -o $@
 
 # The Standard font, built into the binary (OP-05): tools/embed turns
 # data/standard.flf into a C byte array in src/gen/.
@@ -174,5 +182,18 @@ $(B)/test_diag: tests/unit/test_diag.c $(B)/diag.o $(UNIT_DEPS)
 $(B)/test_utf8: tests/unit/test_utf8.c $(B)/utf8.o $(B)/diag.o $(UNIT_DEPS)
 	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_utf8.c $(B)/unit.o \
 		$(B)/utf8.o $(B)/diag.o $(LDLIBS)
+
+# The font parser and what it uses.
+FIGFONT_OBJS = $(B)/figfont.o $(B)/standard_flf.o $(B)/arena.o $(B)/diag.o \
+	$(B)/utf8.o
+
+$(B)/test_figfont: tests/unit/test_figfont.c $(FIGFONT_OBJS) $(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_figfont.c $(B)/unit.o \
+		$(FIGFONT_OBJS) $(LDLIBS)
+
+# tests/figlet_fonts.sh's helper: prints what the parser reads from fonts.
+$(B)/figfont_dump: tests/figfont_dump.c $(FIGFONT_OBJS) $(DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/figfont_dump.c $(FIGFONT_OBJS) \
+		$(LDLIBS)
 
 .PHONY: all debug test install clean FORCE
