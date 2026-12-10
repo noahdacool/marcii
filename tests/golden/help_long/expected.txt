@@ -1,0 +1,38 @@
+Usage: marcii [OPTION]... FILE...
+  or:  marcii [OPTION]... -e [TEXT]
+  or:  marcii -l TYPES [--config FILE] [-p DIRS] [-w MODES]
+  or:  marcii --init
+  or:  marcii -h | --version
+Render Markdown as large ASCII-art text with FIGlet fonts. A FILE of -
+reads standard input.
+
+  -r, --render FILES    input files, rendered back to back, like FILE
+  -e, --example [TEXT]  render TEXT instead of a file; with no TEXT,
+                        type text: Ctrl+D renders it, Ctrl+C quits
+  -l, --list TYPES      list fonts, themes or all
+  -t, --theme THEMES    themes, in fallback order; may name ask,
+                        default or none
+  -a, --ask             ask for a theme, after any -t themes
+  -f, --font FONTS      the default font, then its fallbacks; may name
+                        ask or default; NAME:LAYOUT sets a layout:
+                        full, kern, smush or default
+  -p, --path DIRS       font folders to search instead of the config's,
+                        separated by ':'
+  -w, --wrap MODES      word, char, chop or none, or a combination such
+                        as chop,word,60, where a number sets the width
+  -o, --out FILE        also write the output to FILE, without color
+      --color WHEN      auto, always or never
+      --static          skip pauses, as when the output is not a
+                        terminal
+      --config FILE     read the settings from FILE
+      --init            create the config folder and its default files
+  -h, --help            print this help
+      --version         print the version
+
+Commas alone separate the entries of a list, as in -t dark,light. A
+value follows its option after a space or '=', as in -t dark or
+-t=dark; -e takes the next argument as its TEXT only if it does not
+begin with '-'.
+
+Settings are read from $XDG_CONFIG_HOME/marcii/config.yaml, or
+~/.config/marcii/config.yaml.
