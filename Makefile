@@ -41,8 +41,8 @@ COMPILE = $(CC) $(STD) $(WARN) $(CFLAGS) $(INCLUDES)
 
 # marcii's objects and headers. A new module adds its object to OBJS, its
 # header to HDRS, and a rule below.
-OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/diag.o
-HDRS = src/diag.h
+OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/diag.o $(B)/utf8.o
+HDRS = src/diag.h src/utf8.h
 
 # Every object depends on every header, on this file, and on $(B)/flags,
 # which changes whenever the compiler or the flags do.
@@ -62,9 +62,10 @@ debug:
 
 test:
 	$(DEBUG_MAKE) build/debug/marcii build/debug/test_embed \
-		build/debug/test_diag
+		build/debug/test_diag build/debug/test_utf8
 	build/debug/test_embed data/standard.flf
 	build/debug/test_diag
+	build/debug/test_utf8
 	sh tests/standard_font.sh data/standard.flf
 	sh tests/run.sh build/debug/marcii
 
@@ -98,6 +99,10 @@ $(B)/main.o: src/main.c $(DEPS)
 $(B)/diag.o: src/diag.c $(DEPS)
 	@mkdir -p $(B)
 	$(COMPILE) -c src/diag.c -o $@
+
+$(B)/utf8.o: src/utf8.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/utf8.c -o $@
 
 # The Standard font, built into the binary (OP-05): tools/embed turns
 # data/standard.flf into a C byte array in src/gen/.
@@ -154,5 +159,9 @@ $(B)/unit.o: tests/unit/unit.c tests/unit/unit.h $(DEPS)
 $(B)/test_diag: tests/unit/test_diag.c $(B)/diag.o $(UNIT_DEPS)
 	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_diag.c $(B)/unit.o \
 		$(B)/diag.o $(LDLIBS)
+
+$(B)/test_utf8: tests/unit/test_utf8.c $(B)/utf8.o $(B)/diag.o $(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_utf8.c $(B)/unit.o \
+		$(B)/utf8.o $(B)/diag.o $(LDLIBS)
 
 .PHONY: all debug test install clean FORCE
