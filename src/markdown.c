@@ -367,6 +367,7 @@ static size_t find_close(struct close_memo *m, const char *s, size_t n,
                          size_t from)
 {
     size_t i = from;
+    size_t at = SIZE_MAX;
 
     /* The first "-->" after from is also the first after any later point
        up to it, so searches for one comment after another stay linear. */
@@ -381,14 +382,15 @@ static size_t find_close(struct close_memo *m, const char *s, size_t n,
         }
         i = (size_t)(d - s);
         if (n - i >= 3 && d[1] == '-' && d[2] == '>') {
+            at = i;
             break;
         }
         i++;
     }
     m->valid = 1;
     m->from = from;
-    m->at = i < n && n - i >= 3 ? i : SIZE_MAX;
-    return m->at;
+    m->at = at;
+    return at;
 }
 
 /* ------------------------------------------------------------------ */

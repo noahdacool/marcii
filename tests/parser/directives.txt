@@ -304,6 +304,17 @@ paragraph
   | "text"
 %%%
 
+%%% OP-16, OP-23: a comment with no --> after it is text, whatever dashes follow
+<!-- @marcii pause - x
+text
+a <!-- @marcii pause -- y
+%%%
+paragraph
+  | "<!-- @marcii pause - x"
+  | "text"
+  | "a <!-- @marcii pause -- y"
+%%%
+
 %%% OP-16, OP-23: <!--> and <!---> are empty comments, so what follows is text
 <!--> @marcii pause -->
 <!---> @marcii pause -->
