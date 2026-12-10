@@ -309,7 +309,9 @@ static void read_glyph(struct parser *ps, uint32_t code, int keep)
         size_t n;
 
         next_line(&ps->r, &line);
-        n = strip_row(ps->buf, decode_line(ps, &line));
+        /* Two steps: decode_line may move ps->buf. */
+        n = decode_line(ps, &line);
+        n = strip_row(ps->buf, n);
         rows[i].chars = arena_memdup(&f->arena, ps->buf, n * sizeof *ps->buf);
         rows[i].len = n;
     }
