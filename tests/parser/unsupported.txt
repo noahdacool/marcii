@@ -1,0 +1,207 @@
+# Syntax marcii does not support prints as typed (SPEC.md § Markdown
+# support; OP-16, OP-56, OP-105). It is not recognized at all, so it is
+# plain text, and marcii's own syntax still works inside it.
+
+%%% OP-16: links and images print as typed
+[a link](https://example.com "title") ![an image](img.png)
+%%%
+paragraph
+  | "[a link](https://example.com \"title\") ![an image](img.png)"
+%%%
+
+%%% OP-16: reference links and link reference definitions print as typed
+[foo][bar] [baz]
+
+[bar]: /url "title"
+%%%
+paragraph
+  | "[foo][bar] [baz]"
+paragraph blank
+  | "[bar]: /url \"title\""
+%%%
+
+%%% OP-16: autolinks print as typed
+<https://example.com> <me@example.com>
+%%%
+paragraph
+  | "<https://example.com> <me@example.com>"
+%%%
+
+%%% OP-16: block quotes print as typed
+> quoted
+> > nested
+>
+> - item
+%%%
+paragraph
+  | "> quoted"
+  | "> > nested"
+  | ">"
+  | "> - item"
+%%%
+
+%%% OP-16: tables print as typed
+| a | b |
+| --- | :-: |
+| 1 | 2 |
+%%%
+paragraph
+  | "| a | b |"
+  | "| --- | :-: |"
+  | "| 1 | 2 |"
+%%%
+
+%%% OP-16: underscore emphasis prints as typed
+_a_ __b__ ___c___
+%%%
+paragraph
+  | "_a_ __b__ ___c___"
+%%%
+
+%%% OP-16: HTML blocks and inline HTML print as typed
+<div>
+<span class="x">text</span><br/>
+</div>
+%%%
+paragraph
+  | "<div>"
+  | "<span class=\"x\">text</span><br/>"
+  | "</div>"
+%%%
+
+%%% OP-16: ordinary HTML comments print as typed
+<!-- a comment -->
+text <!-- another --> text
+<!--
+spread over lines
+-->
+%%%
+paragraph
+  | "<!-- a comment -->"
+  | "text <!-- another --> text"
+  | "<!--"
+  | "spread over lines"
+  | "-->"
+%%%
+
+%%% OP-16: other HTML-like syntax prints as typed
+<?php echo 1; ?> <!DOCTYPE html> <![CDATA[x]]>
+%%%
+paragraph
+  | "<?php echo 1; ?> <!DOCTYPE html> <![CDATA[x]]>"
+%%%
+
+%%% OP-16: entity and numeric character references print as typed
+&copy; &amp; &#35; &#x22; &nbsp;
+%%%
+paragraph
+  | "&copy; &amp; &#35; &#x22; &nbsp;"
+%%%
+
+%%% OP-16: a setext underline of = is text
+Title
+=====
+%%%
+paragraph
+  | "Title"
+  | "====="
+%%%
+
+%%% OP-16, OP-101: tilde fences, and rules of * or _, are text
+~~~
+***
+___
+~~~
+%%%
+paragraph
+  | "~~~"
+  | "***"
+  | "___"
+  | "~~~"
+%%%
+
+%%% OP-16: strikethrough and task lists print as typed
+~~gone~~
+- [ ] task
+- [x] done
+%%%
+paragraph
+  | "~~gone~~"
+item -
+  | "[ ] task"
+item -
+  | "[x] done"
+%%%
+
+%%% OP-16: footnotes print as typed
+note[^1]
+
+[^1]: the note
+%%%
+paragraph
+  | "note[^1]"
+paragraph blank
+  | "[^1]: the note"
+%%%
+
+%%% OP-16, OP-56: markers that are not CommonMark's are text
+a) one
+(1) two
+• three
+%%%
+paragraph
+  | "a) one"
+  | "(1) two"
+  | "• three"
+%%%
+
+%%% OP-105: marcii's own syntax works inside unsupported syntax
+[*a* link](/url) <b>**b**</b> > `c`
+%%%
+paragraph
+  | "[" italic"a" " link](/url) <b>" bold"b" "</b> > " code"c"
+%%%
+
+%%% OP-105: inline code and emphasis inside a block quote and a table
+> *quote* `code`
+| **a** | b |
+%%%
+paragraph
+  | "> " italic"quote" " " code"code"
+  | "| " bold"a" " | b |"
+%%%
+
+%%% OP-105: asterisks in a URL can make emphasis
+<https://example.com/*a*>
+%%%
+paragraph
+  | "<https://example.com/" italic"a" ">"
+%%%
+
+%%% OP-105: asterisks in an HTML tag can make emphasis (CommonMark example 476)
+**<a href="**">
+%%%
+paragraph
+  | bold"<a href=\"" "\">"
+%%%
+
+%%% OP-105: inline code wins over an HTML tag (CommonMark example 344)
+<a href="`">`
+%%%
+paragraph
+  | "<a href=\"" code"\">"
+%%%
+
+%%% OP-105: emphasis inside a link's text (CommonMark example 404)
+*foo [bar](/url)*
+%%%
+paragraph
+  | italic"foo [bar](/url)"
+%%%
+
+%%% OP-105: inside an ordinary comment, marcii's syntax still works
+<!-- *not* a directive -->
+%%%
+paragraph
+  | "<!-- " italic"not" " a directive -->"
+%%%

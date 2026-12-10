@@ -1,0 +1,134 @@
+# Emphasis (SPEC.md § Markdown support; OP-09, OP-44, OP-58). `*` runs
+# open and close emphasis by CommonMark's delimiter-run algorithm; most of
+# its cases come from the CommonMark spec, in commonmark-inline.txt.
+
+%%% OP-44: *italic*, **bold** and ***bold-italic***
+*a* **b** ***c***
+%%%
+paragraph
+  | italic"a" " " bold"b" " " bold-italic"c"
+%%%
+
+%%% OP-44, OP-58: bold inside italic, and italic inside bold, is bold-italic
+*a **b** c* **d *e* f**
+%%%
+paragraph
+  | italic"a " bold-italic"b" italic" c" " " bold"d " bold-italic"e" bold" f"
+%%%
+
+%%% OP-44: italic inside italic is italic, and bold inside bold is bold
+*a *b* c* **a **b** c**
+%%%
+paragraph
+  | italic"a b c" " " bold"a b c"
+%%%
+
+%%% OP-20, OP-44: emphasis may span lines; each line gets its own runs
+*a
+b*
+%%%
+paragraph
+  | italic"a"
+  | italic"b"
+%%%
+
+%%% OP-44: emphasis does not span paragraphs
+*a
+
+b*
+%%%
+paragraph
+  | "*a"
+paragraph blank
+  | "b*"
+%%%
+
+%%% OP-44: emphasis in headings and list items
+# *a* **b**
+- ***c***
+%%%
+heading 1
+  | italic"a" " " bold"b"
+item -
+  | bold-italic"c"
+%%%
+
+%%% OP-44: emphasis does not run from an item's text into the next item
+- *a
+- b*
+%%%
+item -
+  | "*a"
+item -
+  | "b*"
+%%%
+
+%%% OP-16, OP-44: only * makes emphasis; _ is text
+_a_ __b__ *c*
+%%%
+paragraph
+  | "_a_ __b__ " italic"c"
+%%%
+
+%%% OP-18, OP-44: inline code inside emphasis is code
+*a `b` c*
+%%%
+paragraph
+  | italic"a " code"b" italic" c"
+%%%
+
+%%% OP-18, OP-44: an asterisk inside inline code is not a delimiter
+*a `*` b*
+%%%
+paragraph
+  | italic"a " code"*" italic" b"
+%%%
+
+%%% OP-44: asterisks left over from a match are text, outside the emphasis
+**a*
+
+*a**
+%%%
+paragraph
+  | "*" italic"a"
+paragraph blank
+  | italic"a" "*"
+%%%
+
+%%% OP-44: a closer with delimiters left goes on to match an earlier opener
+*a **b
+c* d**
+%%%
+paragraph
+  | italic"a b"
+  | italic"c d"
+%%%
+
+%%% OP-44: a symbol is punctuation, so *£* before a letter is not emphasis (CommonMark example 354)
+*$*alpha.
+
+*£*bravo.
+
+*€*charlie.
+%%%
+paragraph
+  | "*$*alpha."
+paragraph blank
+  | "*£*bravo."
+paragraph blank
+  | "*€*charlie."
+%%%
+
+%%% OP-44: Unicode punctuation and whitespace count around a delimiter run
+*«a»* a * b *a*
+%%%
+paragraph
+  | italic"«a»" " a * b " italic"a"
+%%%
+
+%%% OP-44: a no-break space is whitespace, so it stops a run from opening
+* a*
+%%%
+paragraph
+  | "* a*"
+%%%

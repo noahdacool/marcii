@@ -1,0 +1,343 @@
+# Directives (SPEC.md § Directives; OP-23, OP-24, OP-27, OP-63, OP-104).
+# An HTML comment whose text begins with @marcii is a directive. At the
+# start of a line it is a block of its own and may run over several lines;
+# inside a line it acts as a line break.
+
+%%% OP-24: a pause with a prompt
+<!-- @marcii pause Press Enter... -->
+%%%
+pause "Press Enter..."
+%%%
+
+%%% OP-24: a pause without a prompt
+<!-- @marcii pause -->
+%%%
+pause
+%%%
+
+%%% OP-24: the spec's first example: whitespace up to the first newline goes
+<!--
+@marcii pause
+Press Enter...
+    -->
+%%%
+pause "Press Enter..."
+%%%
+
+%%% OP-24: the spec's second example: whitespace after the first newline and before the last stays
+<!-- @marcii pause
+    Press Enter...
+
+-->
+%%%
+pause "    Press Enter...\n"
+%%%
+
+%%% OP-24: without a newline, whitespace around the prompt goes, and inside it stays
+<!-- @marcii pause   Press   Enter→ -->
+%%%
+pause "Press   Enter"
+%%%
+
+%%% OP-24: a prompt may hold blank lines, and the directive interrupts a paragraph
+text
+<!-- @marcii pause
+
+Next slide
+-->
+more
+%%%
+paragraph
+  | "text"
+pause "\nNext slide"
+paragraph
+  | "more"
+%%%
+
+%%% OP-24: a prompt is raw characters: no emphasis, inline code or escapes
+<!-- @marcii pause *not italic* `not code` \* -->
+%%%
+pause "*not italic* `not code` \\*"
+%%%
+
+%%% OP-27: align, with each type
+<!-- @marcii align leading -->
+<!-- @marcii align trailing -->
+<!-- @marcii align hcenter -->
+<!-- @marcii align justify -->
+<!-- @marcii align default -->
+%%%
+align leading
+align trailing
+align hcenter
+align justify
+align default
+%%%
+
+%%% OP-23, OP-104: @marcii, directive names and align types are case-insensitive, with any whitespace between words
+<!--@MARCII   Pause-->
+<!--→@Marcii→ALIGN→HCenter→-->
+<!--
+  @marcii
+  align
+  JUSTIFY
+-->
+%%%
+pause
+align hcenter
+align justify
+%%%
+
+%%% OP-23: an unknown directive is ignored completely, its line too
+before
+<!-- @marcii frobnicate now -->
+after
+%%%
+paragraph
+  | "before"
+  | "after"
+%%%
+
+%%% OP-23: an unknown directive inside a line is ignored completely
+a <!-- @marcii nothing --> b
+%%%
+paragraph
+  | "a  b"
+%%%
+
+%%% OP-23: text after an unknown directive at the start of a line stays on that line
+<!-- @marcii nothing -->text
+%%%
+paragraph
+  | "text"
+%%%
+
+%%% OP-104: align with no type, an unknown type or more than one word is ignored
+<!-- @marcii align -->
+<!-- @marcii align center -->
+<!-- @marcii align hcenter now -->
+text
+%%%
+paragraph
+  | "text"
+%%%
+
+%%% OP-23: a comment whose first word is not @marcii is not a directive
+<!-- @marciis pause -->
+<!-- marcii pause -->
+<!-- x @marcii pause -->
+%%%
+paragraph
+  | "<!-- @marciis pause -->"
+  | "<!-- marcii pause -->"
+  | "<!-- x @marcii pause -->"
+%%%
+
+%%% OP-27, OP-63: a directive inside a line acts as a line break
+one <!-- @marcii pause --> two
+%%%
+paragraph
+  | "one"
+pause
+paragraph continued
+  | "two"
+%%%
+
+%%% OP-27: align inside a line splits it the same way
+left <!-- @marcii align hcenter --> centered <!-- @marcii align default --> left
+%%%
+paragraph
+  | "left"
+align hcenter
+paragraph continued
+  | "centered"
+align default
+paragraph continued
+  | "left"
+%%%
+
+%%% OP-63: a directive at the end of a line is that line's break
+one <!-- @marcii pause -->
+two
+%%%
+paragraph
+  | "one"
+pause
+paragraph continued
+  | "two"
+%%%
+
+%%% OP-63: a directive at the start of a line ends the paragraph, and its text starts a new one
+one
+<!-- @marcii pause -->two
+%%%
+paragraph
+  | "one"
+pause
+paragraph
+  | "two"
+%%%
+
+%%% OP-63: an inline directive that ends a paragraph leaves no empty paragraph
+text <!-- @marcii pause -->
+%%%
+paragraph
+  | "text"
+pause
+%%%
+
+%%% OP-63: two directives on one line
+<!-- @marcii pause --> <!-- @marcii align hcenter -->
+%%%
+pause
+align hcenter
+%%%
+
+%%% OP-63: an inline directive may run over several lines
+a <!-- @marcii pause
+Press a key
+--> b
+c
+%%%
+paragraph
+  | "a"
+pause "Press a key"
+paragraph continued
+  | "b"
+  | "c"
+%%%
+
+%%% OP-26: a directive keeps the blank lines before it; the block after it has its own
+one
+
+<!-- @marcii pause -->
+
+two
+%%%
+paragraph
+  | "one"
+pause blank
+paragraph blank
+  | "two"
+%%%
+
+%%% OP-15, OP-63: a directive inside a heading splits the heading
+# one <!-- @marcii pause --> two
+%%%
+heading 1
+  | "one"
+pause
+heading 1 continued
+  | "two"
+%%%
+
+%%% OP-44, OP-63: emphasis continues across a directive inside a line
+*a <!-- @marcii pause --> b*
+%%%
+paragraph
+  | italic"a"
+pause
+paragraph continued
+  | italic"b"
+%%%
+
+%%% OP-21, OP-63: a directive inside an item's text belongs to the item
+- one <!-- @marcii pause --> two
+- three
+  <!-- @marcii align hcenter -->
+  four
+%%%
+item -
+  | "one"
+pause depth=1
+item - continued
+  | "two"
+item -
+  | "three"
+align hcenter depth=1
+paragraph depth=1
+  | "four"
+%%%
+
+%%% OP-21, OP-63: a directive on an item's marker line comes after the marker's empty line
+- <!-- @marcii pause --> text
+%%%
+item -
+  |
+pause depth=1
+paragraph depth=1
+  | "text"
+%%%
+
+%%% OP-21, OP-23: an unknown directive on an item's marker line is ignored
+- <!-- @marcii nothing --> text
+- <!-- @marcii nothing -->
+%%%
+item -
+  | "text"
+item -
+  |
+%%%
+
+%%% OP-17, OP-63: the text after a directive is indented as the directive's line
+  <!-- @marcii align hcenter --> text
+%%%
+align hcenter indent=1
+paragraph indent=1
+  | indent=1 "text"
+%%%
+
+%%% OP-23: a directive's comment ends at the first -->
+<!-- @marcii pause a --> b -->
+%%%
+pause "a"
+paragraph
+  | "b -->"
+%%%
+
+%%% OP-16, OP-23: an unclosed comment is text, even when it names a directive
+<!-- @marcii pause
+text
+%%%
+paragraph
+  | "<!-- @marcii pause"
+  | "text"
+%%%
+
+%%% OP-16, OP-23: <!--> and <!---> are empty comments, so what follows is text
+<!--> @marcii pause -->
+<!---> @marcii pause -->
+%%%
+paragraph
+  | "<!--> @marcii pause -->"
+  | "<!---> @marcii pause -->"
+%%%
+
+%%% OP-18, OP-23: a directive inside inline code or a code block is code
+`<!-- @marcii pause -->`
+```
+<!-- @marcii pause -->
+```
+%%%
+paragraph
+  | code"<!-- @marcii pause -->"
+code
+  | code"<!-- @marcii pause -->"
+%%%
+
+%%% OP-62: an escaped directive is text
+\<!-- @marcii pause -->
+%%%
+paragraph
+  | "<!-- @marcii pause -->"
+%%%
+
+%%% OP-23: a directive inside an unsupported construct still acts
+> quote <!-- @marcii pause --> more
+%%%
+paragraph
+  | "> quote"
+pause
+paragraph continued
+  | "more"
+%%%
