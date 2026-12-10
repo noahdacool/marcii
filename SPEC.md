@@ -4,7 +4,7 @@ Dec 9, 2026 · @Noah
 
 ## How this document tracks decisions
 
-Every open point (OP-01 to OP-77, OP-80 to OP-86, OP-90 to OP-97 and OP-100 to OP-106) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
+Every open point (OP-01 to OP-77, OP-80 to OP-86, OP-90 to OP-97, OP-100 to OP-106, OP-110, OP-111 and OP-113) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
 
 - **Settled** — stated by the project owner, with no known conflict.
 - **Proposed** — a recommendation that has not been agreed yet.
@@ -57,6 +57,8 @@ All user data lives in one directory tree (Settled):
 - A font that loses part of its file, or needs a value changed, loads with a warning that names the line: a Baseline outside the glyph is moved to the nearest row, a character the file cuts short is left out, and a line that is not a code tag where one should be ends the font, as it does in FIGlet.
 - A defect that loses nothing loads silently. A font may end after any complete character, even before the seven Deutsch characters, as in FIGlet; those it lacks are left out, so OP-03's fallback draws them. Max_Length and Codetag_Count are not used, and the rows of one character may differ in width. Blank lines between code-tagged characters are skipped, as TOIlet does (FIGlet stops reading there). A code tag whose code no character can have (negative, a surrogate, or above U+10FFFF) is read, and its character dropped.
 
+**Decided (OP-111) — rows of different widths:** a character whose rows differ in width is as wide as its widest row, and its shorter rows are blank to their right, so nothing the font draws is lost and the rest of the figure stays aligned. The FIGfont standard calls such a character an error. FIGlet's output for one is undefined, and TOIlet makes it as wide as its first row, cutting off whatever is longer.
+
 **Decided (OP-76) — bytes outside UTF-8:** a font file is read as UTF-8, and a byte that is not part of a well-formed sequence is the Latin-1 character with its value. A font written in Latin-1, such as FIGlet's `term.flf`, then draws what its author drew.
 
 **Settled:** wherever a font is named (theme, config, `-f`), a list of fonts may be given; the first one that loads is used.
@@ -93,6 +95,10 @@ The special font name `default` may appear in any font list. Beyond acting as a 
 | The config's default list | The built-in Standard font, the ultimate default (OP-53) |
 
 Following a `default` entry down the layers, the first layout found, starting from the top, wins. Example: with `h1: [Slant Relief, { name: default, layout: kern }]` and `-f Big:full`, an h1 that falls back is drawn in Big with `kern`, because the h1 entry is the most specific.
+
+**Decided (OP-110) — right-to-left fonts:** a font whose header sets Print_Direction to 1, such as FIGlet's `ivrit.flf`, draws its characters from right to left, as the FIGfont standard says and FIGlet does (TOIlet ignores the setting): the first character is rightmost, each later glyph joins on the left, and every layout rule applies with left and right swapped. That includes one case where FIGlet's output is undefined: under `kern` and `smush`, the blank columns that end every row of the first glyph are dropped, as those that start every row are in a left-to-right font.
+
+**Decided (OP-113) — sub-characters beyond ASCII:** the smushing rules compare whole characters, as TOIlet does, so a sub-character beyond ASCII, which a `.tlf` font may contain, is never taken for one of the rules' ASCII characters. FIGlet compares only a character's low byte, so it would smush `ż` (U+017C) as if it were `|`.
 
 **Decided (OP-05):** if no font can be loaded at all, marcii uses FIGlet's Standard font, built into the binary, and prints a warning.
 
@@ -506,7 +512,7 @@ Rules:
 | --- | --- | --- | --- |
 | CLI | `args.c` | Option syntax and every CLI rule (OP-33 to OP-37, OP-60, OP-61, OP-65, OP-66, OP-69, OP-90 to OP-97) | `argv` → Options |
 | Config | `config.c`, `defaults.c`, `yamltree.c` | Finding the config (OP-14, OP-82, OP-83), built-in defaults (OP-85), `--init` (OP-84), overlaying `config.yaml` (OP-80) | Options → Config |
-| Fonts | `fontdb.c`, `figfont.c`, `smush.c` | Search paths and naming, `.flf`/`.tlf` parsing (OP-01, OP-75, OP-76), the embedded Standard font, layout modes and smushing rules | Config, `-p` → font index |
+| Fonts | `fontdb.c`, `figfont.c`, `smush.c` | Search paths and naming, `.flf`/`.tlf` parsing (OP-01, OP-75, OP-76), the embedded Standard font, layout modes and smushing rules (OP-110, OP-111, OP-113) | Config, `-p` → font index |
 | Theme | `theme.c` | Theme search, fallbacks, `ask`/`default`/`none`, validation, the style table | Options, Config → Theme |
 | Parse | `markdown.c` | The Markdown subset (OP-101 to OP-103), escapes (OP-100), emphasis, literal passthrough of anything unrecognized (OP-105), directives (OP-104, OP-106) | UTF-8 text → one block at a time |
 | Style | `style.c` | Style-key lookup (`h1.bold`, else `h1`), font chains with `default` resolved one layer down, layouts | Block, Theme → styled runs |
@@ -561,7 +567,7 @@ marcii/
 | --- | --- |
 | Options | Every parsed option, with lists already split and deduplicated |
 | Config | Every config key, built-in defaults filled in |
-| Font | Name, height, baseline, hardblank, layout rules, glyphs by code point, description |
+| Font | Name, height, baseline, hardblank, layout rules, print direction (OP-110), glyphs by code point, description |
 | FontRef | A font plus its layout override; a font chain is a list of these |
 | Style | Font chain, foreground, background, attributes, `pad_above`, `pad_below` |
 | Theme | Description, styles by key (`h1`, `h1.bold`), list-marker levels, rule pattern, spacing |
@@ -711,6 +717,9 @@ New points are added at the end as they come up. "Leaning" means a direction is 
 | OP-104 | Directives | What `align` does with a missing, unknown or extra word | Decided |
 | OP-105 | Markdown | Whether marcii's syntax works inside syntax it does not support | Decided |
 | OP-106 | Directives | Whether a directive on a line of its own ends a paragraph or a list | Decided |
+| OP-110 | Fonts | Whether a right-to-left font (Print_Direction 1) draws from right to left | Decided |
+| OP-111 | Fonts | How wide a character is when its rows differ in width | Decided |
+| OP-113 | Fonts | Whether the smushing rules match a sub-character beyond ASCII by its low byte, as FIGlet does | Decided |
 
 ## Decision log
 
@@ -718,6 +727,9 @@ Each decision gets one row, newest first.
 
 | Date | ID | Decision |
 | --- | --- | --- |
+| 2026-12-10 | OP-113 | The smushing rules compare whole characters, as TOIlet does: a sub-character beyond ASCII is never one of the rules' ASCII characters |
+| 2026-12-10 | OP-111 | A character whose rows differ in width is as wide as its widest row; its shorter rows are blank to their right |
+| 2026-12-10 | OP-110 | A right-to-left font (Print_Direction 1) draws from right to left, as the FIGfont standard says and FIGlet does |
 | 2026-12-09 | OP-106 | A directive on a line of its own does not end a paragraph or list: the text it interrupts is split there and goes on after it, and blank lines before it count for the next block |
 | 2026-12-09 | OP-105 | Unsupported syntax is ordinary text, so marcii's own syntax works inside it |
 | 2026-12-09 | OP-104 | `align` types are case-insensitive; an `align` with no type, an unknown type or extra words is ignored completely |
