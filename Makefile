@@ -43,9 +43,11 @@ COMPILE = $(CC) $(STD) $(WARN) $(CFLAGS) $(INCLUDES)
 # header to HDRS, and a rule below.
 OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/arena.o $(B)/args.o \
 	$(B)/config.o $(B)/defaults.o $(B)/diag.o $(B)/figfont.o \
-	$(B)/markdown.o $(B)/smush.o $(B)/utf8.o $(B)/yamltree.o
+	$(B)/fontdb.o $(B)/markdown.o $(B)/render.o $(B)/smush.o \
+	$(B)/utf8.o $(B)/yamltree.o
 HDRS = src/arena.h src/args.h src/config.h src/defaults.h src/diag.h \
-	src/figfont.h src/markdown.h src/smush.h src/utf8.h src/yamltree.h
+	src/figfont.h src/fontdb.h src/markdown.h src/render.h src/smush.h \
+	src/utf8.h src/yamltree.h
 
 # Every object depends on every header, on this file, and on $(B)/flags,
 # which changes whenever the compiler or the flags do.
@@ -69,7 +71,8 @@ test:
 		build/debug/test_figfont build/debug/figfont_dump \
 		build/debug/test_yamltree build/debug/test_config \
 		build/debug/test_args build/debug/test_markdown \
-		build/debug/test_smush build/debug/smush_dump
+		build/debug/test_smush build/debug/smush_dump \
+		build/debug/test_fontdb build/debug/test_render
 	build/debug/test_embed data/standard.flf
 	build/debug/test_arena
 	build/debug/test_diag
@@ -80,6 +83,8 @@ test:
 	build/debug/test_args
 	build/debug/test_markdown tests/parser/*.txt
 	build/debug/test_smush
+	build/debug/test_fontdb
+	build/debug/test_render
 	sh tests/standard_font.sh data/standard.flf
 	sh tests/figlet_fonts.sh build/debug/figfont_dump
 	sh tests/figlet_render.sh build/debug/smush_dump tests/figlet_samples.txt
@@ -153,6 +158,14 @@ $(B)/markdown.o: src/markdown.c $(DEPS)
 $(B)/yamltree.o: src/yamltree.c $(DEPS)
 	@mkdir -p $(B)
 	$(COMPILE) -c src/yamltree.c -o $@
+
+$(B)/fontdb.o: src/fontdb.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/fontdb.c -o $@
+
+$(B)/render.o: src/render.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/render.c -o $@
 
 # The Standard font, built into the binary (OP-05): tools/embed turns
 # data/standard.flf into a C byte array in src/gen/.
@@ -260,6 +273,19 @@ $(B)/test_config: tests/unit/test_config.c $(CONFIG_TEST_OBJS) \
 		$(B)/libyaml.a $(UNIT_DEPS)
 	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_config.c $(B)/unit.o \
 		$(CONFIG_TEST_OBJS) $(B)/libyaml.a $(LDLIBS)
+
+# The font index and the missing-glyph order. test_fontdb reads config
+# files with config_load, as marcii does.
+$(B)/test_fontdb: tests/unit/test_fontdb.c $(B)/fontdb.o $(FIGFONT_OBJS) \
+		$(CONFIG_TEST_OBJS) $(B)/libyaml.a $(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_fontdb.c $(B)/unit.o \
+		$(B)/fontdb.o $(B)/figfont.o $(B)/standard_flf.o $(B)/utf8.o \
+		$(CONFIG_TEST_OBJS) $(B)/libyaml.a $(LDLIBS)
+
+$(B)/test_render: tests/unit/test_render.c $(B)/render.o $(FIGFONT_OBJS) \
+		$(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_render.c $(B)/unit.o \
+		$(B)/render.o $(FIGFONT_OBJS) $(LDLIBS)
 
 # The parser tests read their cases from tests/parser/*.txt.
 $(B)/test_markdown: tests/unit/test_markdown.c $(B)/markdown.o \
