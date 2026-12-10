@@ -1,0 +1,3 @@
+# Settled: -h prints usage, and nothing else is allowed with it.
+# OP-36: the same help is printed on stderr for an ill-formed argument list.
+-h

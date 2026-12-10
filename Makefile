@@ -63,11 +63,13 @@ debug:
 
 test:
 	$(DEBUG_MAKE) build/debug/marcii build/debug/test_embed \
-		build/debug/test_arena build/debug/test_diag build/debug/test_utf8
+		build/debug/test_arena build/debug/test_diag build/debug/test_utf8 \
+		build/debug/test_args
 	build/debug/test_embed data/standard.flf
 	build/debug/test_arena
 	build/debug/test_diag
 	build/debug/test_utf8
+	build/debug/test_args
 	sh tests/standard_font.sh data/standard.flf
 	sh tests/exit_status.sh build/debug/marcii
 	sh tests/run.sh build/debug/marcii
@@ -179,5 +181,10 @@ $(B)/test_diag: tests/unit/test_diag.c $(B)/diag.o $(UNIT_DEPS)
 $(B)/test_utf8: tests/unit/test_utf8.c $(B)/utf8.o $(B)/diag.o $(UNIT_DEPS)
 	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_utf8.c $(B)/unit.o \
 		$(B)/utf8.o $(B)/diag.o $(LDLIBS)
+
+$(B)/test_args: tests/unit/test_args.c $(B)/args.o $(B)/arena.o \
+		$(B)/diag.o $(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_args.c $(B)/unit.o \
+		$(B)/args.o $(B)/arena.o $(B)/diag.o $(LDLIBS)
 
 .PHONY: all debug test install clean FORCE

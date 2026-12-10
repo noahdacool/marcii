@@ -1,0 +1,33 @@
+Usage: marcii [OPTION]... [FILE]...
+Render Markdown files as large ASCII-art text with FIGlet fonts. A FILE
+of - reads standard input.
+
+  -r, --render FILES    input files, rendered back to back, like FILE
+  -e, --example [TEXT]  render TEXT instead of a file; with no TEXT,
+                        type text: Ctrl+D renders it, Ctrl+C quits
+  -t, --theme THEMES    themes, the first one available wins; may name
+                        ask, default or none
+  -a, --ask             ask for a theme, after any -t themes
+  -f, --font FONTS      default fonts, the first one that loads wins;
+                        may name ask or default; NAME:LAYOUT sets the
+                        layout: full, kern, smush or default
+  -p, --path DIRS       font folders for this run, separated by ':'
+  -w, --wrap MODES      word, char, chop or none, or a combination such
+                        as chop,word; a number sets the width
+  -o, --out FILE        also write the output to FILE, without color
+      --color WHEN      auto, always or never
+      --static          skip pauses, as when the output is not a
+                        terminal
+      --config FILE     read the settings from FILE
+      --init            create the config folder and its default files
+  -l, --list TYPES      list fonts, themes or all; goes only with
+                        --config, -p and --init
+  -h, --help            print this help
+      --version         print the version
+
+Lists are separated by commas, with no spaces. A value follows its
+option after a space or '=', as in -t dark or -t=dark; -e takes the next
+argument as its TEXT only if it does not begin with '-'.
+
+Settings are read from $XDG_CONFIG_HOME/marcii/config.yaml, or
+~/.config/marcii/config.yaml.

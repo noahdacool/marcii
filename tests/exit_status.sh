@@ -1,6 +1,6 @@
 #!/bin/sh
 # Checks marcii's exit status and messages on stderr, for the cases this
-# build can produce (SPEC.md § Errors and exit codes; OP-43, OP-73).
+# build can produce (SPEC.md § Errors and exit codes; OP-36, OP-43, OP-73).
 #
 #   sh tests/exit_status.sh MARCII
 #
@@ -79,16 +79,62 @@ check() {
     fi
 }
 
+# check_usage NAME REASON
+# A usage error (OP-36): exit status 2, nothing on stdout, and on stderr the
+# help message, as -h prints it, followed by "marcii: REASON" (OP-73).
+check_usage() {
+    { cat "$tmp/help"; printf 'marcii: %s\n' "$2"; } > "$tmp/want"
+    if [ "$status" -eq 2 ] && [ ! -s "$tmp/out" ] \
+        && cmp -s "$tmp/want" "$tmp/err"; then
+        echo "ok - exit status: $1"
+        passed=$((passed + 1))
+    else
+        echo "not ok - exit status: $1"
+        echo "    exit status $status, want 2"
+        sed 's/^/    stdout: /' "$tmp/out"
+        diff -u "$tmp/want" "$tmp/err" | sed 's/^/    /'
+        failed=$((failed + 1))
+    fi
+}
+
 run --version
 check "OP-68: --version exits with 0 and prints nothing on stderr" 0 ''
 
+run -h
+check "Settled: -h exits with 0 and prints nothing on stderr" 0 ''
+cp "$tmp/out" "$tmp/help"
+if [ ! -s "$tmp/help" ]; then
+    echo "not ok - exit status: -h printed no help to compare usage errors with"
+    failed=$((failed + 1))
+fi
+
+run
+check_usage "OP-36, OP-69: no input file is a usage error: exit 2, the help\
+ and the reason on stderr" 'no input file'
+
+run -t dark -t light notes.md
+check_usage "OP-61: an option given twice is a usage error" \
+    'option -t/--theme is given twice'
+
+run -h notes.md
+check_usage "Settled: -h with another argument is a usage error" \
+    'option -h/--help must be used alone'
+
+run --version --init
+check_usage "OP-69: --version with another argument is a usage error" \
+    'option --version must be used alone'
+
 run notes.md
-check "a usage error exits with 2 and prints \"marcii: <text>\" (OP-73);\
- the M0 placeholder until args.c (M6)" 2 \
-    'marcii: only `marcii --version` is available in this build'
+check "a valid argument list this build cannot run yet exits with 1, a\
+ runtime error; a placeholder until the run sequence is built" 1 \
+    'marcii: not built yet: this build only prints --help and --version'
 
 CLOSED_STDOUT=1 run --version
 check "a write error on stdout exits with 1, a runtime error, and prints\
+ \"marcii: write error: <reason>\"" 1 'marcii: write error: ?*'
+
+CLOSED_STDOUT=1 run --help
+check "a write error while printing the help exits with 1 and prints\
  \"marcii: write error: <reason>\"" 1 'marcii: write error: ?*'
 
 echo "exit status: $passed passed, $failed failed"
