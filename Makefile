@@ -41,9 +41,10 @@ COMPILE = $(CC) $(STD) $(WARN) $(CFLAGS) $(INCLUDES)
 
 # marcii's objects and headers. A new module adds its object to OBJS, its
 # header to HDRS, and a rule below.
-OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/arena.o $(B)/diag.o \
-	$(B)/utf8.o $(B)/yamltree.o
-HDRS = src/arena.h src/diag.h src/utf8.h src/yamltree.h
+OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/arena.o $(B)/config.o \
+	$(B)/defaults.o $(B)/diag.o $(B)/utf8.o $(B)/yamltree.o
+HDRS = src/arena.h src/config.h src/defaults.h src/diag.h src/utf8.h \
+	src/yamltree.h
 
 # Every object depends on every header, on this file, and on $(B)/flags,
 # which changes whenever the compiler or the flags do.
@@ -64,12 +65,13 @@ debug:
 test:
 	$(DEBUG_MAKE) build/debug/marcii build/debug/test_embed \
 		build/debug/test_arena build/debug/test_diag build/debug/test_utf8 \
-		build/debug/test_yamltree
+		build/debug/test_yamltree build/debug/test_config
 	build/debug/test_embed data/standard.flf
 	build/debug/test_arena
 	build/debug/test_diag
 	build/debug/test_utf8
 	build/debug/test_yamltree
+	build/debug/test_config SPEC.md
 	sh tests/standard_font.sh data/standard.flf
 	sh tests/exit_status.sh build/debug/marcii
 	sh tests/run.sh build/debug/marcii
@@ -104,6 +106,14 @@ $(B)/main.o: src/main.c $(DEPS)
 $(B)/arena.o: src/arena.c $(DEPS)
 	@mkdir -p $(B)
 	$(COMPILE) -c src/arena.c -o $@
+
+$(B)/config.o: src/config.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/config.c -o $@
+
+$(B)/defaults.o: src/defaults.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/defaults.c -o $@
 
 $(B)/diag.o: src/diag.c $(DEPS)
 	@mkdir -p $(B)
@@ -186,5 +196,13 @@ $(B)/test_yamltree: tests/unit/test_yamltree.c $(B)/yamltree.o \
 		$(B)/arena.o $(B)/diag.o $(B)/libyaml.a $(UNIT_DEPS)
 	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_yamltree.c $(B)/unit.o \
 		$(B)/yamltree.o $(B)/arena.o $(B)/diag.o $(B)/libyaml.a $(LDLIBS)
+
+CONFIG_TEST_OBJS = $(B)/config.o $(B)/defaults.o $(B)/yamltree.o \
+	$(B)/arena.o $(B)/diag.o
+
+$(B)/test_config: tests/unit/test_config.c $(CONFIG_TEST_OBJS) \
+		$(B)/libyaml.a $(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_config.c $(B)/unit.o \
+		$(CONFIG_TEST_OBJS) $(B)/libyaml.a $(LDLIBS)
 
 .PHONY: all debug test install clean FORCE
