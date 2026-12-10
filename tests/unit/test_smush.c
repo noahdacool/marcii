@@ -386,8 +386,9 @@ static void test_rules(void)
 static void test_rules_characters(void)
 {
     /*
-     * FIGlet compares only the low byte of a wide sub-character with the
-     * rules' ASCII characters, so it takes U+017C for | and U+015C for \.
+     * OP-113: FIGlet compares only the low byte of a wide sub-character
+     * with the rules' ASCII characters, so it takes U+017C for | and U+015C
+     * for \. marcii compares whole characters.
      */
     static const struct tglyph glyphs[] = {
         { 0x100, "a_" }, { 0x101, "\xC5\xBC" "b" }, { 0x102, "a\xC5\xBC" },
@@ -396,12 +397,12 @@ static void test_rules_characters(void)
     };
     struct figfont *f = build_font(1, "15 0 0 143", glyphs);
 
-    expect("OP-48: the rules apply to characters, not to the bytes they "
+    expect("OP-113: the rules apply to characters, not to the bytes they "
            "end in: U+017C is not |", f, SMUSH_DEFAULT,
            "\xC4\x80\xC4\x81", "a_\xC5\xBC" "b\n");
-    expect("OP-48: equal non-ASCII sub-characters merge by rule 1", f,
-           SMUSH_DEFAULT, "\xC4\x82\xC4\x81", "a\xC5\xBC" "b\n");
-    expect("OP-48: U+015C is not \\ for rule 3", f, SMUSH_DEFAULT,
+    expect("OP-48, OP-113: equal non-ASCII sub-characters merge by rule 1",
+           f, SMUSH_DEFAULT, "\xC4\x82\xC4\x81", "a\xC5\xBC" "b\n");
+    expect("OP-113: U+015C is not \\ for rule 3", f, SMUSH_DEFAULT,
            "\xC4\x82\xC4\x83", "a\xC5\xBC\xC5\x9C" "b\n");
     figfont_free(f);
 }

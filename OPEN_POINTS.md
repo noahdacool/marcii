@@ -36,7 +36,10 @@ Use this format for each entry:
   left-to-right ones, is layout's business (M9) and stays open; mixing
   directions properly would need the Unicode bidirectional algorithm.
 - Interim: (a), in `smush_mode` in `src/smush.c`. figlet and marcii match on
-  ivrit.flf in every layout.
+  ivrit.flf in every layout. Where FIGlet's own output is undefined, blank
+  columns that end every row of the first glyph (it reads past the end of
+  its line; no FIGlet font has such a glyph), marcii mirrors the
+  left-to-right rule and drops them under kern and smush, in `smush_add`.
 
 ## OP-111 — A glyph whose rows differ in width
 
@@ -74,3 +77,21 @@ Use this format for each entry:
   marcii draws every font as figlet does. Every FIGlet 2.2.5 font has
   Full_Layout, so only older contributed fonts are affected.
 - Interim: (a), in `font_layout` in `src/smush.c`.
+
+## OP-113 — Smushing rules and sub-characters beyond ASCII
+
+- Raised by: M3, pull request (smushing and single-font rendering)
+- Question: a TOIlet font (`.tlf`) may draw with sub-characters beyond
+  ASCII. FIGlet 2.2.5, the spec's reference and oracle for smushing, tests
+  them against the rules' characters with `strchr`, which keeps only the
+  low byte of the character it looks for. So FIGlet smushes U+017C (ż) as
+  if it were `|`, and U+015C (Ŝ) as if it were `\`. Should marcii do the
+  same?
+- Options: (a) compare whole characters, so only `|` itself is `|`;
+  (b) copy FIGlet's low-byte comparison.
+- Recommendation: (a). The low-byte match is a side effect of FIGlet's C
+  code rather than a rule: the FIGfont standard states the rules in
+  characters, and no font author could expect ż to smush like `|`. No
+  FIGlet 2.2.5 font has a sub-character beyond ASCII, so the comparison
+  with figlet is not affected.
+- Interim: (a), in `one_of` in `src/smush.c`.

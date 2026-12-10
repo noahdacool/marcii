@@ -42,7 +42,7 @@
  * - A font without Full_Layout takes its layout from Old_Layout as FIGlet
  *   reads it (OP-112).
  *
- * Two choices go beyond FIGlet's fonts:
+ * Three choices go beyond FIGlet's fonts:
  *
  * - OP-110: a right-to-left font (Print_Direction 1, such as FIGlet's
  *   ivrit.flf) draws its string from right to left, as FIGlet does: each
@@ -51,6 +51,9 @@
  * - OP-111: a glyph whose rows differ in width, which loads silently
  *   (OP-75), is as wide as its widest row; the shorter rows are blank to
  *   their right.
+ * - OP-113: the rules compare whole sub-characters, so one beyond ASCII,
+ *   which a TOIlet font may have, is never taken for one of the rules'
+ *   characters, such as | or \. FIGlet compares only its low byte.
  *
  * Hardblanks stay in a figure's rows, since they stop glyphs while more
  * are added; whoever draws the figure prints them as spaces, as for a

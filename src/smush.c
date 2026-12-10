@@ -107,7 +107,12 @@ static uint32_t *row_at(const struct smush_figure *fig, int r)
     return fig->cells + (size_t)r * fig->cap + fig->start;
 }
 
-/* Whether c is one of the ASCII characters in set. */
+/*
+ * Whether c is one of the ASCII characters in set. OP-113: the rules
+ * compare whole characters. FIGlet passes a sub-character to strchr, which
+ * keeps only its low byte, so it takes U+017C for | and U+015C for \;
+ * marcii does not.
+ */
 static int one_of(uint32_t c, const char *set)
 {
     return c != 0 && c < 0x80 && strchr(set, (int)c) != NULL;
