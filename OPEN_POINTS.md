@@ -18,22 +18,4 @@ Use this format for each entry:
 - Interim: what the code does until a decision, or "not built"
 ```
 
-## OP-112 — Old_Layout in a font without Full_Layout
-
-- Raised by: M3, PR #16
-- Question: the two references the spec names disagree. For a font whose
-  header has no Full_Layout, the FIGfont standard reads a positive
-  Old_Layout as the sum of smushing rules 1 to 6 (32 being rule 6,
-  hardblank smushing), and FIGlet's chkfont checks fonts that way; FIGlet
-  2.2.5 itself keeps only rules 1 to 5 (`(smush & 31) | SM_SMUSH` in
-  `readfont`). So Old_Layout 33 merges two hardblanks by the standard but
-  not in FIGlet, and Old_Layout 32 is smushing by rule 6 alone by the
-  standard but universal smushing in FIGlet. TOIlet's renderer follows
-  neither: it draws such a font in an overlap mode of its own.
-- Options: (a) read Old_Layout as FIGlet does; (b) read it as the standard
-  does.
-- Recommendation: (a). SPEC.md § Implementation makes FIGlet's source the
-  reference for smushing and its output the test oracle, and with (a)
-  marcii draws every font as figlet does. Every FIGlet 2.2.5 font has
-  Full_Layout, so only older contributed fonts are affected.
-- Interim: (a), in `font_layout` in `src/smush.c`.
+No open points yet.
