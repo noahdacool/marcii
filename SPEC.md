@@ -4,7 +4,7 @@ Dec 9, 2026 · @Noah
 
 ## How this document tracks decisions
 
-Every open point (OP-01 to OP-77, OP-80 to OP-86 and OP-90 to OP-96) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
+Every open point (OP-01 to OP-77, OP-80 to OP-86 and OP-90 to OP-97) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
 
 - **Settled** — stated by the project owner, with no known conflict.
 - **Proposed** — a recommendation that has not been agreed yet.
@@ -185,7 +185,7 @@ Other words are matched exactly, in lower case. A key with no value, such as `co
 
 **Decided (OP-83):** a file named by `--config` that does not exist gives a warning, and the run uses the built-in defaults. Only a missing file at the default location is silent.
 
-**Decided (OP-66) — `--init`:** creates the `marcii` folder at the default location (`$XDG_CONFIG_HOME/marcii`, or `~/.config/marcii`), with the default `config.yaml` and the `fonts/` and `themes/` subfolders, and prints the path. It always uses the default location, even when `--config` names another file. Anything that already exists is left alone, with a short message saying so; this is not an error. `--init` may appear with other options, including `-l`, and runs first; `-h` still stands alone.
+**Decided (OP-66) — `--init`:** creates the `marcii` folder at the default location (`$XDG_CONFIG_HOME/marcii`, or `~/.config/marcii`), with the default `config.yaml` and the `fonts/` and `themes/` subfolders, and prints the path. Anything that already exists is left alone, with a short message saying so; this is not an error. `--init` stands alone, like `-h` (OP-97).
 
 **Decided (OP-84) — what `--init` prints:** its messages go to stderr, as marcii's other messages do, so they never mix with `-l` or rendered output on stdout (OP-43). Each item gets one line with its full path, the folder first:
 
@@ -196,7 +196,7 @@ marcii: created /home/u/.config/marcii/fonts
 marcii: created /home/u/.config/marcii/themes
 ```
 
-An item that is already there gives `marcii: <path> already exists; left alone`, which is not an error. Missing folders above the config folder, such as `~/.config` on a new Mac, are created with mode 700, as the XDG Base Directory Specification asks. `config.yaml` is created only when nothing by that name exists, so it is never overwritten or written through a symbolic link, and a write that fails part-way removes the partial file. Anything that cannot be created is an error, `marcii: cannot create <path>: <reason>`, with exit code 1. It stops `--init`, and the run goes on with the other options.
+An item that is already there gives `marcii: <path> already exists; left alone`, which is not an error. Missing folders above the config folder, such as `~/.config` on a new Mac, are created with mode 700, as the XDG Base Directory Specification asks. `config.yaml` is created only when nothing by that name exists, so it is never overwritten or written through a symbolic link, and a write that fails part-way removes the partial file. Anything that cannot be created is an error, `marcii: cannot create <path>: <reason>`, with exit code 1. It stops `--init`.
 
 **Decided (OP-13, OP-85) — the keys.** An example file with every key; comments name the open point behind each key. Like the other YAML files in this spec, it is an example of what a file can hold, not the source of truth for default values: the built-in defaults are written in marcii's C source, together with the `config.yaml` that `--init` writes.
 
@@ -405,14 +405,14 @@ All options below are Settled; `--version` was added in OP-38, and its output an
 | `-o`, `--out` | file | Also write the output to this file |
 | `-a`, `--ask` | — | Same as `--theme ask`; with `-t`, acts as `ask` appended to its list |
 | `-h`, `--help` | — | Print usage; no other arguments allowed |
-| `-l`, `--list` | type list | `font`/`fonts`, `theme`/`themes`, `all`; may be combined only with --config, -p, -w and --init (OP-65, OP-66, OP-90) |
+| `-l`, `--list` | type list | `font`/`fonts`, `theme`/`themes`, `all`; may be combined only with --config, -p and -w (OP-65, OP-90, OP-97) |
 | `-e`, `--example` | text (optional) | Render the given text instead of a file; with no text, enter live mode; not allowed with `-r` or bare input files (OP-96) |
 | `-w`, `--wrap` | mode list | See Wrapping |
 | `--config` | file | Use this config file for one run (OP-14) |
 | `--color` | `auto`, `always`, `never` | Override color detection (OP-32) |
 | `--version` | — | Print the version (OP-38, OP-68); no other arguments allowed (OP-69) |
 | `--static` | — | On a terminal, skip the directives that piped output skips, such as pause; others, such as align, still apply (OP-64) |
-| `--init` | — | Create the marcii folder, default config and subfolders at the default location, then continue with any other options (OP-66) |
+| `--init` | — | Create the marcii folder, default config and subfolders at the default location (OP-66); no other arguments allowed (OP-97) |
 
 Rules:
 
@@ -429,21 +429,21 @@ Rules:
 - **Decided (OP-36, OP-61):** an ill-formed argument list, including any option given twice, prints the help message and exits with an error.
 - **Decided (OP-94):** a value outside an option's fixed set is ill-formed: `--color` other than `auto`, `always` or `never`; a `-l` type other than `font`, `fonts`, `theme`, `themes` or `all`; and a `-f` layout other than `full`, `kern`, `smush` or `default`, including an empty one (`Big:`) and one that follows a second colon. Values are matched exactly, in lowercase. `-w` is the exception: an invalid combination is a warning (OP-29).
 - **Decided (OP-39):** `-l` prints three columns: a number starting at 1, the name, and the description (from the theme file), chopped at the terminal width or the `-w` width. It is never paged. Fonts have no description column unless the font format has an equivalent. **Decided (OP-77):** FIGfont and TOIlet files carry comment lines after their header, and a font's description is the first of them that has a letter or digit in it, in any script, without the whitespace around it. A blank line or a row of `=` is passed over, and a font with no such line has no description.
-- **Decided (OP-64, OP-65):** `--static` applies the not-a-terminal rules while on a terminal: directives that are skipped for piped output, such as `pause`, are skipped, while others, such as `align`, still apply. It has no short flag. `-l` may be combined with `--config`, `-p` and `--init`, since they change what it lists, and with `-w`, which sets the width it is chopped at (OP-39, OP-90).
+- **Decided (OP-64, OP-65):** `--static` applies the not-a-terminal rules while on a terminal: directives that are skipped for piped output, such as `pause`, are skipped, while others, such as `align`, still apply. It has no short flag. `-l` may be combined with `--config` and `-p`, since they change what it lists, and with `-w`, which sets the width it is chopped at (OP-39, OP-90).
 - **Decided (OP-68):** `--version` prints one line on stdout, `marcii` followed by the version number, such as `marcii 0.1.0`, and exits with code 0. The number follows Semantic Versioning: `0.x` while v1 is being built, then `1.0.0` at its release.
 - **Decided (OP-69):** `--version` stands alone, like `-h`: given with any other argument, the argument list is ill-formed (OP-36).
+- **Decided (OP-97):** `--init` stands alone too: given with any other argument, `--config` and `-l` included, the argument list is ill-formed (OP-36).
 
 **Decided (OP-90) — primary options:** every run has one primary option, which says what it does, and each primary option has its own list of the options it may be paired with. Bare input files are an implied `-r` (OP-96). So `-l` and `-w` may appear together, as may `-r` and `-w`, but `-l` and `-r` may not. Any other pairing, two primary options included, makes the argument list ill-formed (OP-36).
 
 | Primary option | The run | May be paired with |
 | --- | --- | --- |
-| `-r`, or bare input files | Renders the files | `-t`, `-a`, `-f`, `-p`, `-o`, `-w`, `--config`, `--color`, `--static`, `--init` |
+| `-r`, or bare input files | Renders the files | `-t`, `-a`, `-f`, `-p`, `-o`, `-w`, `--config`, `--color`, `--static` |
 | `-e` | Renders its text, or starts live mode | The same options as `-r` |
-| `-l` | Lists fonts, themes or both | `--config`, `-p`, `-w`, `--init` (OP-65, OP-66) |
+| `-l` | Lists fonts, themes or both | `--config`, `-p`, `-w` (OP-65) |
+| `--init` | Creates the config folder and its files (OP-66) | Nothing (OP-97) |
 | `-h` | Prints the help | Nothing (Settled) |
 | `--version` | Prints the version | Nothing (OP-69) |
-
-`--init` is not a primary option: it may be added to `-r`, `-e` or `-l`, and on its own it needs no input file (OP-66, OP-69).
 
 **Decided (OP-35):** consecutive input files have no visible separator. A file boundary is spaced like a blank line, using the config's `paragraph` gap; an author who wants more can end a file with a rule or a `pause`.
 
@@ -490,7 +490,7 @@ Rules:
 
 | Module | Files | Owns | Takes → gives |
 | --- | --- | --- | --- |
-| CLI | `args.c` | Option syntax and every CLI rule (OP-33 to OP-37, OP-60, OP-61, OP-65, OP-66, OP-69, OP-90 to OP-96) | `argv` → Options |
+| CLI | `args.c` | Option syntax and every CLI rule (OP-33 to OP-37, OP-60, OP-61, OP-65, OP-66, OP-69, OP-90 to OP-97) | `argv` → Options |
 | Config | `config.c`, `defaults.c`, `yamltree.c` | Finding the config (OP-14, OP-82, OP-83), built-in defaults (OP-85), `--init` (OP-84), overlaying `config.yaml` (OP-80) | Options → Config |
 | Fonts | `fontdb.c`, `figfont.c`, `smush.c` | Search paths and naming, `.flf`/`.tlf` parsing (OP-01, OP-75, OP-76), the embedded Standard font, layout modes and smushing rules | Config, `-p` → font index |
 | Theme | `theme.c` | Theme search, fallbacks, `ask`/`default`/`none`, validation, the style table | Options, Config → Theme |
@@ -506,7 +506,7 @@ Rules:
 ### Run sequence
 
 1. Parse the arguments. Any error prints the help message and exits with code 2.
-2. If `--init` is given, create the config folder and files.
+2. If `--init` is given, create the config folder and files, and exit (OP-97).
 3. Load the config: built-in defaults, overlaid by `config.yaml` when one is found.
 4. If `-h`, `--version` or `-l` is given, print and exit.
 5. Index the font search paths. Only names are read here; a font is parsed the first time it is used, then cached for the run.
@@ -689,6 +689,7 @@ New points are added at the end as they come up. "Leaning" means a direction is 
 | OP-94 | CLI | Values outside an option's fixed set: `--color`, `-l`, `-f` layouts | Decided |
 | OP-95 | CLI | An input file named twice | Decided |
 | OP-96 | CLI | May `-e` be combined with bare input files? | Decided |
+| OP-97 | CLI | Which options `--init` may be combined with | Decided |
 
 ## Decision log
 
@@ -696,6 +697,7 @@ Each decision gets one row, newest first.
 
 | Date | ID | Decision |
 | --- | --- | --- |
+| 2026-12-09 | OP-97 | Revised: `--init` stands alone, like `-h` and `--version`, instead of running first before other options |
 | 2026-12-09 | OP-96 | Bare input files are an implied `-r`, so `-e` cannot be combined with them either |
 | 2026-12-09 | OP-95 | The input files form one list; a file named again is dropped and keeps its first place |
 | 2026-12-09 | OP-94 | A value outside an option's fixed set (`--color`, `-l`, a `-f` layout) is ill-formed; values are lowercase |
