@@ -4,7 +4,7 @@ Dec 9, 2026 · @Noah
 
 ## How this document tracks decisions
 
-Every open point (OP-01 to OP-77, OP-80 to OP-86, OP-90 to OP-97, OP-100 to OP-106, OP-110, OP-111 and OP-113) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
+Every open point (OP-01 to OP-77, OP-80 to OP-86, OP-90 to OP-97, OP-100 to OP-106 and OP-110 to OP-113) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
 
 - **Settled** — stated by the project owner, with no known conflict.
 - **Proposed** — a recommendation that has not been agreed yet.
@@ -97,6 +97,8 @@ The special font name `default` may appear in any font list. Beyond acting as a 
 Following a `default` entry down the layers, the first layout found, starting from the top, wins. Example: with `h1: [Slant Relief, { name: default, layout: kern }]` and `-f Big:full`, an h1 that falls back is drawn in Big with `kern`, because the h1 entry is the most specific.
 
 **Decided (OP-110) — right-to-left fonts:** a font whose header sets Print_Direction to 1, such as FIGlet's `ivrit.flf`, draws its characters from right to left, as the FIGfont standard says and FIGlet does (TOIlet ignores the setting): the first character is rightmost, each later glyph joins on the left, and every layout rule applies with left and right swapped. That includes one case where FIGlet's output is undefined: under `kern` and `smush`, the blank columns that end every row of the first glyph are dropped, as those that start every row are in a left-to-right font.
+
+**Decided (OP-112) — fonts without Full_Layout:** a font whose header has no Full_Layout takes its layout from Old_Layout as FIGlet 2.2.5 reads it, so it draws as it does in figlet: -1 is full width, 0 is `kern`, and a positive value smushes by the rules it adds up, except rule 6 (32, hardblank smushing), which FIGlet ignores there. With no rule left, as with Old_Layout 32 alone, the font smushes universally. The FIGfont standard counts 32 as rule 6; TOIlet follows neither and draws such a font in an overlap mode of its own.
 
 **Decided (OP-113) — sub-characters beyond ASCII:** the smushing rules compare whole characters, as TOIlet does, so a sub-character beyond ASCII, which a `.tlf` font may contain, is never taken for one of the rules' ASCII characters. FIGlet compares only a character's low byte, so it would smush `ż` (U+017C) as if it were `|`.
 
@@ -512,7 +514,7 @@ Rules:
 | --- | --- | --- | --- |
 | CLI | `args.c` | Option syntax and every CLI rule (OP-33 to OP-37, OP-60, OP-61, OP-65, OP-66, OP-69, OP-90 to OP-97) | `argv` → Options |
 | Config | `config.c`, `defaults.c`, `yamltree.c` | Finding the config (OP-14, OP-82, OP-83), built-in defaults (OP-85), `--init` (OP-84), overlaying `config.yaml` (OP-80) | Options → Config |
-| Fonts | `fontdb.c`, `figfont.c`, `smush.c` | Search paths and naming, `.flf`/`.tlf` parsing (OP-01, OP-75, OP-76), the embedded Standard font, layout modes and smushing rules (OP-110, OP-111, OP-113) | Config, `-p` → font index |
+| Fonts | `fontdb.c`, `figfont.c`, `smush.c` | Search paths and naming, `.flf`/`.tlf` parsing (OP-01, OP-75, OP-76), the embedded Standard font, layout modes and smushing rules (OP-110 to OP-113) | Config, `-p` → font index |
 | Theme | `theme.c` | Theme search, fallbacks, `ask`/`default`/`none`, validation, the style table | Options, Config → Theme |
 | Parse | `markdown.c` | The Markdown subset (OP-101 to OP-103), escapes (OP-100), emphasis, literal passthrough of anything unrecognized (OP-105), directives (OP-104, OP-106) | UTF-8 text → one block at a time |
 | Style | `style.c` | Style-key lookup (`h1.bold`, else `h1`), font chains with `default` resolved one layer down, layouts | Block, Theme → styled runs |
@@ -719,6 +721,7 @@ New points are added at the end as they come up. "Leaning" means a direction is 
 | OP-106 | Directives | Whether a directive on a line of its own ends a paragraph or a list | Decided |
 | OP-110 | Fonts | Whether a right-to-left font (Print_Direction 1) draws from right to left | Decided |
 | OP-111 | Fonts | How wide a character is when its rows differ in width | Decided |
+| OP-112 | Fonts | How Old_Layout is read in a font without Full_Layout, where the FIGfont standard and FIGlet disagree | Decided |
 | OP-113 | Fonts | Whether the smushing rules match a sub-character beyond ASCII by its low byte, as FIGlet does | Decided |
 
 ## Decision log
@@ -728,6 +731,7 @@ Each decision gets one row, newest first.
 | Date | ID | Decision |
 | --- | --- | --- |
 | 2026-12-10 | OP-113 | The smushing rules compare whole characters, as TOIlet does: a sub-character beyond ASCII is never one of the rules' ASCII characters |
+| 2026-12-10 | OP-112 | A font without Full_Layout reads Old_Layout as FIGlet does: rule 6 (32) is ignored, and with no rule left it smushes universally |
 | 2026-12-10 | OP-111 | A character whose rows differ in width is as wide as its widest row; its shorter rows are blank to their right |
 | 2026-12-10 | OP-110 | A right-to-left font (Print_Direction 1) draws from right to left, as the FIGfont standard says and FIGlet does |
 | 2026-12-09 | OP-106 | A directive on a line of its own does not end a paragraph or list: the text it interrupts is split there and goes on after it, and blank lines before it count for the next block |
