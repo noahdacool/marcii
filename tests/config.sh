@@ -49,7 +49,8 @@ fi
 
 # run HOME XDG_CONFIG_HOME ARGS...: runs marcii with the two variables set
 # as given, where "-" leaves one unset. stdout goes to $tmp/out, stderr to
-# $tmp/err, and the exit status to $status.
+# $tmp/err, and the exit status to $status. marcii runs in $tmp, so a
+# relative path it should ignore cannot reach the checkout.
 run() {
     run_home=$1
     run_xdg=$2
@@ -61,11 +62,14 @@ run() {
     if [ "$run_home" != - ]; then
         set -- HOME="$run_home" "$@"
     fi
-    env -i PATH="$PATH" \
-        ASAN_OPTIONS="${ASAN_OPTIONS-}" \
-        UBSAN_OPTIONS="${UBSAN_OPTIONS-}" \
-        LSAN_OPTIONS="${LSAN_OPTIONS-}" \
-        "$@" < /dev/null > "$tmp/out" 2> "$tmp/err"
+    (
+        cd "$tmp" || exit 125
+        exec env -i PATH="$PATH" \
+            ASAN_OPTIONS="${ASAN_OPTIONS-}" \
+            UBSAN_OPTIONS="${UBSAN_OPTIONS-}" \
+            LSAN_OPTIONS="${LSAN_OPTIONS-}" \
+            "$@"
+    ) < /dev/null > "$tmp/out" 2> "$tmp/err"
     status=$?
 }
 

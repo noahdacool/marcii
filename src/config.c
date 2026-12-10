@@ -538,14 +538,15 @@ static int read_wrap(struct reader *r, const struct yamltree_node *v,
     struct config_wrap w;
     size_t count = 1;
     size_t i;
+    const char *c;
     char *copy;
     char *p;
 
     if (!is_string(v)) {
         return 0;
     }
-    for (p = (char *)v->text; *p != '\0'; p++) {
-        count += *p == ',';
+    for (c = v->text; *c != '\0'; c++) {
+        count += *c == ',';
     }
     items = arena_calloc(&r->cfg->arena, count, sizeof *items);
     copy = arena_strdup(&r->cfg->arena, v->text);
@@ -792,19 +793,36 @@ void config_free(struct config *cfg)
  * one note on stderr each; a failure is an error, exit code 1.
  */
 
-/* Creates the folder at path, or finds it there. */
+/*
+ * 1 when something is at path, a folder when folder is set. Some systems
+ * report another error than EEXIST, such as EACCES or EROFS, when mkdir or
+ * an exclusive open meets something that exists.
+ */
+static int exists(const char *path, int folder)
+{
+    struct stat st;
+
+    if (folder) {
+        return stat(path, &st) == 0 && S_ISDIR(st.st_mode);
+    }
+    return lstat(path, &st) == 0;
+}
+
+/* Creates the folder at path, or finds something there. */
 static int make_folder(const char *path)
 {
+    int e;
+
     if (mkdir(path, 0777) == 0) {
         diag_note("created %s", path);
         return 1;
     }
-    if (errno == EEXIST) {
+    e = errno;
+    if (e == EEXIST || exists(path, 0)) {
         diag_note("%s already exists; left alone", path);
         return 1;
     }
-    diag_error(DIAG_EXIT_RUNTIME, "cannot create %s: %s", path,
-               strerror(errno));
+    diag_error(DIAG_EXIT_RUNTIME, "cannot create %s: %s", path, strerror(e));
     return 0;
 }
 
@@ -819,10 +837,14 @@ static int make_parents(struct arena *a, const char *path)
 
     for (s = strchr(p + 1, '/'); s != NULL; s = strchr(s + 1, '/')) {
         *s = '\0';
-        if (mkdir(p, 0700) != 0 && errno != EEXIST) {
-            diag_error(DIAG_EXIT_RUNTIME, "cannot create %s: %s", p,
-                       strerror(errno));
-            return 0;
+        if (mkdir(p, 0700) != 0) {
+            int e = errno;
+
+            if (e != EEXIST && !exists(p, 1)) {
+                diag_error(DIAG_EXIT_RUNTIME, "cannot create %s: %s", p,
+                           strerror(e));
+                return 0;
+            }
         }
         *s = '/';
     }
@@ -859,12 +881,13 @@ static int make_config(struct arena *a, const char *dir)
     int e;
 
     if (fd < 0) {
-        if (errno == EEXIST) {
+        e = errno;
+        if (e == EEXIST || exists(path, 0)) {
             diag_note("%s already exists; left alone", path);
             return 1;
         }
         diag_error(DIAG_EXIT_RUNTIME, "cannot create %s: %s", path,
-                   strerror(errno));
+                   strerror(e));
         return 0;
     }
     ok = write_all(fd, defaults_config_text, defaults_config_length);
