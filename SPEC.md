@@ -4,7 +4,7 @@ Dec 9, 2026 · @Noah
 
 ## How this document tracks decisions
 
-Every open point (OP-01 to OP-77, OP-80 to OP-86 and OP-90 to OP-97) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
+Every open point (OP-01 to OP-77, OP-80 to OP-86, OP-90 to OP-97 and OP-100 to OP-106) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
 
 - **Settled** — stated by the project owner, with no known conflict.
 - **Proposed** — a recommendation that has not been agreed yet.
@@ -253,18 +253,26 @@ The first version supports the elements below (Settled). Syntax characters are n
 | Bold | `**text**` |  |
 | Bold-italic | `***text***` |  |
 | Inline code | `` `code` `` | Drawn in its mapped font; `none` prints plain characters (OP-18) |
-| Code block | ```` ``` ```` fences | Styled separately from inline code; language tag ignored (OP-18) |
-| Indentation | leading spaces | Sets the indent level (OP-17) |
+| Code block | ```` ``` ```` fences | Styled separately from inline code; language tag ignored (OP-18); backticks only (OP-101) |
+| Indentation | leading spaces | Sets each line's indent level (OP-17, OP-102) |
 | Unordered list | `-`, `*`, `+` | Marker strings set by the theme per nesting level; all three source characters render the same (OP-56) |
 | Ordered list | `1.` or `1)` | Numbered automatically from the first item's number, as in CommonMark (OP-56) |
-| Horizontal rule | `---` | Pattern set by the theme (OP-19) |
-| Escape | `\*` | Prints the next character literally (OP-62) |
+| Horizontal rule | `---` | Pattern set by the theme (OP-19); `- - -` and longer runs too (OP-101) |
+| Escape | `\*` | Prints the next character literally (OP-62, OP-100) |
 
 **Decided (OP-16) — everything else is text:** marcii recognizes only the syntax above. Anything else — links, images, tables, blockquotes, `_underscore_` emphasis, and HTML, including ordinary comments — prints as the literal text that was typed.
+
+**Decided (OP-105):** unsupported syntax is not recognized at all, so it is ordinary text, and marcii's own syntax works inside it as anywhere else: `[*a* link](/url)` prints `[`, then `a` in italic, then ` link](/url)`.
+
+**Decided (OP-101) — rules and fences:** three or more `-`, with any spaces or tabs between and after them (`---`, `- - -`, `-----`), make a rule, and three or more backticks open a code fence. CommonMark's other forms are text (OP-16): `***` and `___` rules, and `~~~` fences. `* * *` is three nested list items, since `*` followed by a space starts an item.
 
 **Decided (OP-20) — line breaks:** every newline in the source starts a new rendered line. Soft breaks, hard breaks and trailing-space breaks are treated the same. Spacing is under Rendering.
 
 **Decided (OP-17) — indentation:** indented code blocks are not supported; code uses fences. Leading spaces set the indent level: every `indent.spaces` source spaces (config) is one level, and each level shifts the rendered output right by `indent.columns`. **Proposed:** partial levels round down, and a tab advances to the next multiple of 4 spaces, as in CommonMark.
+
+**Decided (OP-102) — each line's indent level:** every line of a paragraph, heading or list item gets its own indent level, from its own leading whitespace, so each rendered line keeps the indentation it was given in the source (OP-20). Inside a list item, the whitespace counts from the item's content column, where the text after its marker starts: a line lined up under the item's first word is level 0, and the item's nesting is its list depth.
+
+**Decided (OP-103):** with no indented code blocks, CommonMark's 4-column limit goes too: a heading, list item, rule or code fence may start after any amount of whitespace, which only sets its indent level. A list indented by 4 spaces is still a list, shifted right.
 
 **Decided (OP-21, OP-56, OP-58) — lists:** a theme has one `list` style for item text, shared by both list types and every nesting level. `list_marker` is a list with one entry per nesting level, shared by both list types. When a list is nested deeper than the entries given, the levels repeat: with entries for `-`, `--` and `>`, the fourth level uses `-` and the fifth `--` again.
 
@@ -280,6 +288,8 @@ Ordered lists are numbered automatically, as in CommonMark: the first item's num
 
 **Decided (OP-62):** a backslash makes the next syntax character literal, so `\*` prints an asterisk.
 
+**Decided (OP-100):** as in CommonMark, a backslash escapes any ASCII punctuation character, so `\[` and `\_` print `[` and `_`, and text written for other Markdown renderers prints the same in marcii. Before any other character, the backslash prints too: `\a` prints `\a`.
+
 ## Directives
 
 An HTML comment whose text begins with `@marcii` is a directive to marcii rather than content (Settled). It is never printed.
@@ -292,6 +302,8 @@ An HTML comment whose text begins with `@marcii` is a directive to marcii rather
 **Decided (OP-23):** an unknown directive is ignored completely.
 
 **Decided (OP-23):** the `@marcii` keyword and directive names are case-insensitive, and extra whitespace between words is allowed.
+
+**Decided (OP-104):** the `align` type is case-insensitive too. An `align` with no type, an unknown type or more than one word is ignored completely, as an unknown directive is.
 
 **Decided (OP-24) — pause:** a pause always applies unless output is piped or redirected. Everything after `@marcii pause` up to the end of the comment is the prompt, printed as raw characters rather than in an ASCII font. Whitespace is trimmed this way:
 
@@ -323,6 +335,8 @@ After the key press, the prompt is erased, so the screen looks as if it had neve
 **Decided (OP-27) — alignment:** `<!-- @marcii align <type> -->` sets the alignment of all text after it, until the next `align`. The types are `leading`, `trailing`, `hcenter`, `justify` (which spreads words across the full width) and `default`, which returns to the config's default alignment (`leading` unless changed). To center one line, put `align hcenter` before it and `align default` after it. A directive inside a line acts as a line break. `justify` is in v1: the renderer knows every word's rendered width, so it shares the spare columns among the gaps, and, as in normal typesetting, the last line of each paragraph is not stretched.
 
 **Decided (OP-63):** a `pause` inside a line acts as a line break, like `align`. When the width is unlimited, alignment is always `leading`. Each input file starts with the config's default alignment, which is `leading` unless changed.
+
+**Decided (OP-106) — a directive on a line of its own:** it is not content, so paragraphs, list items and lists go on across it as they would without it, where CommonMark would end them at an HTML block: a pause between two items of an ordered list keeps their numbering. The text it interrupts is split there, as a directive inside a line splits that line, and goes on after it; a line that would end the text anyway, such as a heading, still ends it. Blank lines before a directive count for the block after it too, as if the directive were not there (OP-26). A list marker written before a directive shows before it, on a line of its own: `- <!-- @marcii pause --> text` shows the marker, pauses, then shows `text` on the next line. The split is made in the block structure, as CommonMark splits a paragraph at an HTML block, so emphasis and inline code do not reach across a directive's line, and a directive line always acts. A fenced code block in a list item, which has no lazy lines, still ends at a directive line less indented than the item's text, as it does at any other line there; the list goes on.
 
 ## Rendering and layout
 
@@ -494,7 +508,7 @@ Rules:
 | Config | `config.c`, `defaults.c`, `yamltree.c` | Finding the config (OP-14, OP-82, OP-83), built-in defaults (OP-85), `--init` (OP-84), overlaying `config.yaml` (OP-80) | Options → Config |
 | Fonts | `fontdb.c`, `figfont.c`, `smush.c` | Search paths and naming, `.flf`/`.tlf` parsing (OP-01, OP-75, OP-76), the embedded Standard font, layout modes and smushing rules | Config, `-p` → font index |
 | Theme | `theme.c` | Theme search, fallbacks, `ask`/`default`/`none`, validation, the style table | Options, Config → Theme |
-| Parse | `markdown.c` | The Markdown subset, escapes, emphasis, literal passthrough of anything unrecognized, directives | UTF-8 text → one block at a time |
+| Parse | `markdown.c` | The Markdown subset (OP-101 to OP-103), escapes (OP-100), emphasis, literal passthrough of anything unrecognized (OP-105), directives (OP-104, OP-106) | UTF-8 text → one block at a time |
 | Style | `style.c` | Style-key lookup (`h1.bold`, else `h1`), font chains with `default` resolved one layer down, layouts | Block, Theme → styled runs |
 | Render | `render.c` | The missing-glyph order (OP-03); drawing each word as a tile | Styled runs, fonts → tiles |
 | Layout | `layout.c` | Baselines, wrapping, indentation, list markers and numbering, rules, alignment, vertical gaps | Tiles → rows |
@@ -551,7 +565,7 @@ marcii/
 | FontRef | A font plus its layout override; a font chain is a list of these |
 | Style | Font chain, foreground, background, attributes, `pad_above`, `pad_below` |
 | Theme | Description, styles by key (`h1`, `h1.bold`), list-marker levels, rule pattern, spacing |
-| Block | Type (heading 1–6, paragraph, list item, code block, rule, directive), indent level, list depth and number, and its lines of runs |
+| Block | Type (heading 1–6, paragraph, list item, code block, rule, directive), indent level, list depth and number, and its lines of runs, each line with its own indent level (OP-102) |
 | Run | UTF-8 text plus its inline kind: plain, italic, bold, bold-italic or code |
 | Tile | One rendered word: width, height, baseline and a grid of cells |
 | Cell | One output character plus a style index for its color |
@@ -690,6 +704,13 @@ New points are added at the end as they come up. "Leaning" means a direction is 
 | OP-95 | CLI | An input file named twice | Decided |
 | OP-96 | CLI | May `-e` be combined with bare input files? | Decided |
 | OP-97 | CLI | Which options `--init` may be combined with | Decided |
+| OP-100 | Markdown | Which characters a backslash escapes | Decided |
+| OP-101 | Markdown | Which lines make a rule or a code fence | Decided |
+| OP-102 | Markdown | How each line's indent level is counted, inside list items too | Decided |
+| OP-103 | Markdown | Whether 4 or more columns of indentation stop a block from starting | Decided |
+| OP-104 | Directives | What `align` does with a missing, unknown or extra word | Decided |
+| OP-105 | Markdown | Whether marcii's syntax works inside syntax it does not support | Decided |
+| OP-106 | Directives | Whether a directive on a line of its own ends a paragraph or a list | Decided |
 
 ## Decision log
 
@@ -697,6 +718,13 @@ Each decision gets one row, newest first.
 
 | Date | ID | Decision |
 | --- | --- | --- |
+| 2026-12-09 | OP-106 | A directive on a line of its own does not end a paragraph or list: the text it interrupts is split there and goes on after it, and blank lines before it count for the next block |
+| 2026-12-09 | OP-105 | Unsupported syntax is ordinary text, so marcii's own syntax works inside it |
+| 2026-12-09 | OP-104 | `align` types are case-insensitive; an `align` with no type, an unknown type or extra words is ignored completely |
+| 2026-12-09 | OP-103 | No 4-column limit: a block may start after any amount of whitespace, which only sets its indent level |
+| 2026-12-09 | OP-102 | Every line gets its own indent level; inside a list item, counted from the item's content column |
+| 2026-12-09 | OP-101 | Rules are three or more `-`, spaces between allowed; fences use backticks; `***`, `___` and `~~~` are text |
+| 2026-12-09 | OP-100 | A backslash escapes any ASCII punctuation character, as in CommonMark |
 | 2026-12-09 | OP-97 | Revised: `--init` stands alone, like `-h` and `--version`, instead of running first before other options |
 | 2026-12-09 | OP-96 | Bare input files are an implied `-r`, so `-e` cannot be combined with them either |
 | 2026-12-09 | OP-95 | The input files form one list; a file named again is dropped and keeps its first place |
