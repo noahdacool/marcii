@@ -1,0 +1,152 @@
+# Backslash escapes (SPEC.md § Markdown support; OP-62, OP-100). A
+# backslash before any ASCII punctuation character prints that character;
+# before anything else, the backslash itself prints. More cases from the
+# CommonMark spec are in commonmark-inline.txt.
+
+%%% OP-62: \* prints an asterisk
+\*not italic\*
+%%%
+paragraph
+  | "*not italic*"
+%%%
+
+%%% OP-62: escaped syntax at the start of a line is text (CommonMark example 14)
+\*not emphasized*
+\<br/> not a tag
+\[not a link](/foo)
+\`not code`
+1\. not a list
+\* not a list
+\# not a heading
+\[foo]: /url "not a reference"
+\&ouml; not a character entity
+%%%
+paragraph
+  | "*not emphasized*"
+  | "<br/> not a tag"
+  | "[not a link](/foo)"
+  | "`not code`"
+  | "1. not a list"
+  | "* not a list"
+  | "# not a heading"
+  | "[foo]: /url \"not a reference\""
+  | "&ouml; not a character entity"
+%%%
+
+%%% OP-62: an escaped marker, rule or fence is text
+\- not an item
+\---
+\```
+1\) not an item
+\+ not an item
+%%%
+paragraph
+  | "- not an item"
+  | "---"
+  | "```"
+  | "1) not an item"
+  | "+ not an item"
+%%%
+
+%%% OP-62: an escaped backslash is a backslash, and the * after it is syntax
+\\*a*
+%%%
+paragraph
+  | "\\" italic"a"
+%%%
+
+%%% OP-62: an escaped heading's closing #s are text
+# a \#
+# b \##
+%%%
+heading 1
+  | "a #"
+heading 1
+  | "b ##"
+%%%
+
+%%% OP-100: any ASCII punctuation can be escaped, as in CommonMark
+\[\]\_\~\|\{\}\"\'\!\@\$\%\^\&\(\)\=\;\:\,\?\/
+%%%
+paragraph
+  | "[]_~|{}\"'!@$%^&()=;:,?/"
+%%%
+
+%%% OP-62, OP-100: before anything else, the backslash prints
+\a \1 \é \→x
+%%%
+paragraph
+  | "\\a \\1 \\é \\\tx"
+%%%
+
+%%% OP-20: a backslash at the end of a line is a line break
+one\
+two
+%%%
+paragraph
+  | "one"
+  | "two"
+%%%
+
+%%% OP-62: a backslash at the end of a paragraph or heading prints
+one\
+
+# two\
+%%%
+paragraph
+  | "one\\"
+heading 1 blank
+  | "two\\"
+%%%
+
+%%% OP-18, OP-62: in inline code and code blocks a backslash is code
+`\*`
+```
+\*
+```
+%%%
+paragraph
+  | code"\\*"
+code
+  | code"\\*"
+%%%
+
+%%% OP-62: an escape inside an indented line, a heading and an item
+  \*a\*
+# \*b\*
+- \*c\*
+%%%
+paragraph indent=1
+  | indent=1 "*a*"
+heading 1
+  | "*b*"
+item -
+  | "*c*"
+%%%
+
+%%% OP-62: backslash escapes inside unsupported syntax still work (CommonMark examples 20 to 22)
+<https://example.com?find=\*>
+<a href="/bar\/)">
+[foo](/bar\* "ti\*tle")
+%%%
+paragraph
+  | "<https://example.com?find=*>"
+  | "<a href=\"/bar/)\">"
+  | "[foo](/bar* \"ti*tle\")"
+%%%
+
+%%% OP-17, OP-62: an escape in indented text (CommonMark example 18)
+    \[\]
+%%%
+paragraph indent=2
+  | indent=2 "[]"
+%%%
+
+%%% OP-18, OP-62: a code block's language tag is ignored, escapes and all (CommonMark example 24)
+``` foo\+bar
+foo
+```
+%%%
+code
+  | code"foo"
+%%%

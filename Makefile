@@ -42,10 +42,10 @@ COMPILE = $(CC) $(STD) $(WARN) $(CFLAGS) $(INCLUDES)
 # marcii's objects and headers. A new module adds its object to OBJS, its
 # header to HDRS, and a rule below.
 OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/arena.o $(B)/args.o \
-	$(B)/config.o $(B)/defaults.o $(B)/diag.o $(B)/figfont.o $(B)/utf8.o \
-	$(B)/yamltree.o
+	$(B)/config.o $(B)/defaults.o $(B)/diag.o $(B)/figfont.o \
+	$(B)/markdown.o $(B)/utf8.o $(B)/yamltree.o
 HDRS = src/arena.h src/args.h src/config.h src/defaults.h src/diag.h \
-	src/figfont.h src/utf8.h src/yamltree.h
+	src/figfont.h src/markdown.h src/utf8.h src/yamltree.h
 
 # Every object depends on every header, on this file, and on $(B)/flags,
 # which changes whenever the compiler or the flags do.
@@ -68,7 +68,7 @@ test:
 		build/debug/test_arena build/debug/test_diag build/debug/test_utf8 \
 		build/debug/test_figfont build/debug/figfont_dump \
 		build/debug/test_yamltree build/debug/test_config \
-		build/debug/test_args
+		build/debug/test_args build/debug/test_markdown
 	build/debug/test_embed data/standard.flf
 	build/debug/test_arena
 	build/debug/test_diag
@@ -77,6 +77,7 @@ test:
 	build/debug/test_yamltree
 	build/debug/test_config tests/default-config.yaml
 	build/debug/test_args
+	build/debug/test_markdown tests/parser/*.txt
 	sh tests/standard_font.sh data/standard.flf
 	sh tests/figlet_fonts.sh build/debug/figfont_dump
 	sh tests/exit_status.sh build/debug/marcii
@@ -137,6 +138,10 @@ $(B)/figfont.o: src/figfont.c $(DEPS)
 $(B)/args.o: src/args.c $(DEPS)
 	@mkdir -p $(B)
 	$(COMPILE) -c src/args.c -o $@
+
+$(B)/markdown.o: src/markdown.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/markdown.c -o $@
 
 $(B)/yamltree.o: src/yamltree.c $(DEPS)
 	@mkdir -p $(B)
@@ -237,5 +242,11 @@ $(B)/test_config: tests/unit/test_config.c $(CONFIG_TEST_OBJS) \
 		$(B)/libyaml.a $(UNIT_DEPS)
 	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_config.c $(B)/unit.o \
 		$(CONFIG_TEST_OBJS) $(B)/libyaml.a $(LDLIBS)
+
+# The parser tests read their cases from tests/parser/*.txt.
+$(B)/test_markdown: tests/unit/test_markdown.c $(B)/markdown.o \
+		$(B)/arena.o $(B)/diag.o $(B)/utf8.o $(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_markdown.c $(B)/unit.o \
+		$(B)/markdown.o $(B)/arena.o $(B)/diag.o $(B)/utf8.o $(LDLIBS)
 
 .PHONY: all debug test install clean FORCE

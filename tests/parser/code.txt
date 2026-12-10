@@ -1,0 +1,242 @@
+# Code blocks and inline code (SPEC.md § Markdown support; OP-18, OP-51).
+# More cases from the CommonMark spec are in commonmark-blocks.txt and
+# commonmark-inline.txt.
+
+%%% OP-18: a fenced code block; each line is one code run
+```
+first
+second
+```
+%%%
+code
+  | code"first"
+  | code"second"
+%%%
+
+%%% OP-18: the language tag is ignored
+```c  extra words
+int x;
+```
+%%%
+code
+  | code"int x;"
+%%%
+
+%%% OP-18: a code block's lines are literal: no emphasis, escapes, directives or line syntax
+```
+*not italic* \*
+# not a heading
+- not an item
+<!-- @marcii pause -->
+```
+%%%
+code
+  | code"*not italic* \\*"
+  | code"# not a heading"
+  | code"- not an item"
+  | code"<!-- @marcii pause -->"
+%%%
+
+%%% OP-18: whitespace inside a code block stays, and an empty line has no runs
+```
+  two spaces
+→tab
+
+trailing␣␣
+```
+%%%
+code
+  | code"  two spaces"
+  | code"\ttab"
+  |
+  | code"trailing  "
+%%%
+
+%%% OP-18: up to the fence's own indentation is taken off each line
+   ```
+ one
+     five
+   ```
+%%%
+code indent=1
+  | indent=1 code"one"
+  | indent=1 code"  five"
+%%%
+
+%%% OP-18: a tab cut by the fence's indentation leaves its other columns as spaces
+  ```
+→x
+  ```
+%%%
+code indent=1
+  | indent=1 code"  x"
+%%%
+
+%%% OP-18: the closing fence needs at least as many backticks as the opening one
+````
+```
+`````
+after
+%%%
+code
+  | code"```"
+paragraph
+  | "after"
+%%%
+
+%%% OP-18: a closing fence cannot have a language tag
+```
+``` c
+```
+%%%
+code
+  | code"``` c"
+%%%
+
+%%% OP-18: a fence whose tag holds a backtick is not a fence
+``` a`b
+%%%
+paragraph
+  | "``` a`b"
+%%%
+
+%%% OP-18: an unclosed code block runs to the end of the input
+```
+code
+
+more
+%%%
+code
+  | code"code"
+  |
+  | code"more"
+%%%
+
+%%% OP-18: a code block interrupts a paragraph, and blank lines before it count
+text
+```
+a
+```
+
+```
+b
+```
+%%%
+paragraph
+  | "text"
+code
+  | code"a"
+code blank
+  | code"b"
+%%%
+
+%%% OP-18, OP-101: ~~~ is not a fence
+~~~
+text
+~~~
+%%%
+paragraph
+  | "~~~"
+  | "text"
+  | "~~~"
+%%%
+
+%%% OP-18: inline code, with one or more backticks
+`a` and ``b`c``
+%%%
+paragraph
+  | code"a" " and " code"b`c"
+%%%
+
+%%% OP-18: inline code keeps its spaces and backslashes, and takes off one space at each end
+`` `x` `` `a\*b` `  `
+%%%
+paragraph
+  | code"`x`" " " code"a\\*b" " " code"  "
+%%%
+
+%%% OP-18: a backtick run with no closing run of the same length is text
+``a`
+%%%
+paragraph
+  | "``a`"
+%%%
+
+%%% OP-18: inside inline code, backtick runs of another length are code
+`a ``b`
+%%%
+paragraph
+  | code"a ``b"
+%%%
+
+%%% OP-18: inline code in a heading and in a list item
+# `head`
+- `item`
+%%%
+heading 1
+  | code"head"
+item -
+  | code"item"
+%%%
+
+%%% OP-18, OP-20: inline code over two lines is one code run on each line
+`one
+  two`
+%%%
+paragraph
+  | code"one"
+  | indent=1 code"two"
+%%%
+
+%%% OP-18, OP-20: inline code keeps the spaces at the end of a line (CommonMark example 337)
+`foo   bar␣
+baz`
+%%%
+paragraph
+  | code"foo   bar "
+  | code"baz"
+%%%
+
+%%% OP-18, OP-20: a line ending counts as a space when one is taken off each end (CommonMark example 335)
+``
+foo
+bar␣␣
+baz
+``
+%%%
+paragraph
+  |
+  | code"foo"
+  | code"bar  "
+  | code"baz"
+  |
+%%%
+
+%%% OP-18, OP-20: spaces at both ends go one at a time, across lines too
+`` a
+b ``
+%%%
+paragraph
+  | code"a"
+  | code"b"
+%%%
+
+%%% OP-18, OP-20: a backslash at the end of a line inside inline code is code (CommonMark example 641)
+`code\
+span`
+%%%
+paragraph
+  | code"code\\"
+  | code"span"
+%%%
+
+%%% OP-18: inline code does not span paragraphs
+`a
+
+b`
+%%%
+paragraph
+  | "`a"
+paragraph blank
+  | "b`"
+%%%

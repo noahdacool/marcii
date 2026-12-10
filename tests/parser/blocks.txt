@@ -1,0 +1,231 @@
+# Paragraphs, headings, rules and blank lines (SPEC.md § Markdown support;
+# OP-15, OP-19, OP-20, OP-26, OP-101). More cases from the CommonMark spec
+# are in commonmark-blocks.txt and commonmark-differences.txt.
+
+%%% OP-20: every newline starts a new line of the paragraph
+one
+two
+three
+%%%
+paragraph
+  | "one"
+  | "two"
+  | "three"
+%%%
+
+%%% OP-20: trailing spaces, a backslash and a plain newline break a line alike
+a␣␣
+b\
+c
+d
+%%%
+paragraph
+  | "a"
+  | "b"
+  | "c"
+  | "d"
+%%%
+
+%%% OP-20: leading and trailing whitespace of each line goes
+␣a␣→
+→b␣␣
+%%%
+paragraph
+  | "a"
+  | indent=2 "b"
+%%%
+
+%%% OP-20, OP-26: blank lines end a paragraph, and the next block records them
+one
+
+two
+
+
+
+three
+%%%
+paragraph
+  | "one"
+paragraph blank
+  | "two"
+paragraph blank
+  | "three"
+%%%
+
+%%% OP-26: blank lines at the start count; those at the end make nothing
+␣
+
+text
+
+␣
+%%%
+paragraph blank
+  | "text"
+%%%
+
+%%% OP-26: lines of spaces and tabs are blank lines
+one
+␣␣→␣
+two
+%%%
+paragraph
+  | "one"
+paragraph blank
+  | "two"
+%%%
+
+%%% OP-15: headings 1 to 6; ####### is text
+# h1
+## h2
+### h3
+#### h4
+##### h5
+###### h6
+####### h7
+%%%
+heading 1
+  | "h1"
+heading 2
+  | "h2"
+heading 3
+  | "h3"
+heading 4
+  | "h4"
+heading 5
+  | "h5"
+heading 6
+  | "h6"
+paragraph
+  | "####### h7"
+%%%
+
+%%% OP-15: a heading needs a space or a tab after its #s
+#h
+#→h
+%%%
+paragraph
+  | "#h"
+heading 1
+  | "h"
+%%%
+
+%%% OP-15: a heading is one line; the next line starts a paragraph
+# Title
+text
+%%%
+heading 1
+  | "Title"
+paragraph
+  | "text"
+%%%
+
+%%% OP-15: a heading interrupts a paragraph
+text
+## Title
+more
+%%%
+paragraph
+  | "text"
+heading 2
+  | "Title"
+paragraph
+  | "more"
+%%%
+
+%%% OP-15, OP-26: blank lines before a heading and after it
+text
+
+# Title
+
+more
+%%%
+paragraph
+  | "text"
+heading 1 blank
+  | "Title"
+paragraph blank
+  | "more"
+%%%
+
+%%% OP-15: a heading's text has inline syntax; its closing #s go
+# *a* **b** `c` \# #
+%%%
+heading 1
+  | italic"a" " " bold"b" " " code"c" " #"
+%%%
+
+%%% OP-15: an empty heading has one empty line
+#
+###␣␣␣###
+%%%
+heading 1
+  |
+heading 3
+  |
+%%%
+
+%%% OP-19: three or more dashes make a rule, with spaces or tabs between
+---
+----------
+- - -
+␣-→-  -␣
+%%%
+rule
+rule
+rule
+rule
+%%%
+
+%%% OP-19: two dashes, or dashes with other characters, are text
+--
+--- a
+-- - x
+%%%
+paragraph
+  | "--"
+  | "--- a"
+  | "-- - x"
+%%%
+
+%%% OP-19: --- is always a rule, even right after text
+Text
+---
+%%%
+paragraph
+  | "Text"
+rule
+%%%
+
+%%% OP-19, OP-26: a rule records the blank lines before it
+text
+
+---
+
+more
+%%%
+paragraph
+  | "text"
+rule blank
+paragraph blank
+  | "more"
+%%%
+
+%%% OP-101: *** and ___ are text, so they do not end a paragraph
+text
+***
+___
+%%%
+paragraph
+  | "text"
+  | "***"
+  | "___"
+%%%
+
+%%% OP-101: * * * starts nested list items
+* * *
+%%%
+item *
+item * depth=1
+item * depth=2
+  |
+%%%

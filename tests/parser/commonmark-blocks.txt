@@ -1,0 +1,1203 @@
+# Block structure, checked against CommonMark 0.31.2 (OP-15 headings, OP-17
+# tabs, OP-18 code blocks, OP-19 rules, OP-20 paragraphs, OP-21 lists).
+#
+# Each case is an example from the CommonMark spec (spec.commonmark.org,
+# version 0.31.2) for which marcii gives the same blocks, lines and runs as
+# the HTML the spec gives: <p>, <h1> to <h6>, <pre><code>, <hr />, and
+# <li> inside <ul> or <ol>, with depth counting the lists around a block.
+# What HTML cannot show, blank lines before a block, indent levels and the
+# marker characters, was checked by hand against SPEC.md. Examples where
+# marcii differs on purpose are in commonmark-differences.txt.
+
+%%% OP-17: CommonMark example 4 (tabs)
+  - foo
+
+→bar
+%%%
+item - indent=1
+  | "foo"
+paragraph depth=1 blank
+  | "bar"
+%%%
+
+%%% OP-17: CommonMark example 9 (tabs)
+ - foo
+   - bar
+→ - baz
+%%%
+item -
+  | "foo"
+item - depth=1
+  | "bar"
+item - depth=2
+  | "baz"
+%%%
+
+%%% OP-17: CommonMark example 10 (tabs)
+#→Foo
+%%%
+heading 1
+  | "Foo"
+%%%
+
+%%% OP-21: CommonMark example 42 (precedence)
+- `one
+- two`
+%%%
+item -
+  | "`one"
+item -
+  | "two`"
+%%%
+
+%%% OP-19: CommonMark example 44 (thematic breaks)
++++
+%%%
+paragraph
+  | "+++"
+%%%
+
+%%% OP-19: CommonMark example 45 (thematic breaks)
+===
+%%%
+paragraph
+  | "==="
+%%%
+
+%%% OP-19: CommonMark example 46 (thematic breaks)
+--
+**
+__
+%%%
+paragraph
+  | "--"
+  | "**"
+  | "__"
+%%%
+
+%%% OP-19: CommonMark example 49 (thematic breaks)
+Foo
+    ***
+%%%
+paragraph
+  | "Foo"
+  | indent=2 "***"
+%%%
+
+%%% OP-19: CommonMark example 51 (thematic breaks)
+ - - -
+%%%
+rule
+%%%
+
+%%% OP-19: CommonMark example 53 (thematic breaks)
+-     -      -      -
+%%%
+rule
+%%%
+
+%%% OP-19: CommonMark example 54 (thematic breaks)
+- - - -␣␣␣␣
+%%%
+rule
+%%%
+
+%%% OP-19: CommonMark example 55 (thematic breaks)
+_ _ _ _ a
+
+a------
+
+---a---
+%%%
+paragraph
+  | "_ _ _ _ a"
+paragraph blank
+  | "a------"
+paragraph blank
+  | "---a---"
+%%%
+
+%%% OP-19: CommonMark example 56 (thematic breaks)
+ *-*
+%%%
+paragraph
+  | italic"-"
+%%%
+
+%%% OP-15: CommonMark example 62 (atx headings)
+# foo
+## foo
+### foo
+#### foo
+##### foo
+###### foo
+%%%
+heading 1
+  | "foo"
+heading 2
+  | "foo"
+heading 3
+  | "foo"
+heading 4
+  | "foo"
+heading 5
+  | "foo"
+heading 6
+  | "foo"
+%%%
+
+%%% OP-15: CommonMark example 63 (atx headings)
+####### foo
+%%%
+paragraph
+  | "####### foo"
+%%%
+
+%%% OP-15: CommonMark example 64 (atx headings)
+#5 bolt
+
+#hashtag
+%%%
+paragraph
+  | "#5 bolt"
+paragraph blank
+  | "#hashtag"
+%%%
+
+%%% OP-15: CommonMark example 65 (atx headings)
+\## foo
+%%%
+paragraph
+  | "## foo"
+%%%
+
+%%% OP-15: CommonMark example 66 (atx headings)
+# foo *bar* \*baz\*
+%%%
+heading 1
+  | "foo " italic"bar" " *baz*"
+%%%
+
+%%% OP-15: CommonMark example 67 (atx headings)
+#                  foo␣␣␣␣␣␣␣␣␣␣␣␣␣␣␣␣␣␣␣␣␣
+%%%
+heading 1
+  | "foo"
+%%%
+
+%%% OP-15: CommonMark example 68 (atx headings)
+ ### foo
+  ## foo
+   # foo
+%%%
+heading 3
+  | "foo"
+heading 2 indent=1
+  | indent=1 "foo"
+heading 1 indent=1
+  | indent=1 "foo"
+%%%
+
+%%% OP-15: CommonMark example 71 (atx headings)
+## foo ##
+  ###   bar    ###
+%%%
+heading 2
+  | "foo"
+heading 3 indent=1
+  | indent=1 "bar"
+%%%
+
+%%% OP-15: CommonMark example 72 (atx headings)
+# foo ##################################
+##### foo ##
+%%%
+heading 1
+  | "foo"
+heading 5
+  | "foo"
+%%%
+
+%%% OP-15: CommonMark example 73 (atx headings)
+### foo ###␣␣␣␣␣
+%%%
+heading 3
+  | "foo"
+%%%
+
+%%% OP-15: CommonMark example 74 (atx headings)
+### foo ### b
+%%%
+heading 3
+  | "foo ### b"
+%%%
+
+%%% OP-15: CommonMark example 75 (atx headings)
+# foo#
+%%%
+heading 1
+  | "foo#"
+%%%
+
+%%% OP-15: CommonMark example 76 (atx headings)
+### foo \###
+## foo #\##
+# foo \#
+%%%
+heading 3
+  | "foo ###"
+heading 2
+  | "foo ###"
+heading 1
+  | "foo #"
+%%%
+
+%%% OP-15: CommonMark example 78 (atx headings)
+Foo bar
+# baz
+Bar foo
+%%%
+paragraph
+  | "Foo bar"
+heading 1
+  | "baz"
+paragraph
+  | "Bar foo"
+%%%
+
+%%% OP-15: CommonMark example 79 (atx headings)
+##␣
+#
+### ###
+%%%
+heading 2
+  |
+heading 1
+  |
+heading 3
+  |
+%%%
+
+%%% OP-16: CommonMark example 88 (setext headings)
+Foo
+= =
+
+Foo
+--- -
+%%%
+paragraph
+  | "Foo"
+  | "= ="
+paragraph blank
+  | "Foo"
+rule
+%%%
+
+%%% OP-16: CommonMark example 94 (setext headings)
+- Foo
+---
+%%%
+item -
+  | "Foo"
+rule
+%%%
+
+%%% OP-16: CommonMark example 97 (setext headings)
+
+====
+%%%
+paragraph blank
+  | "===="
+%%%
+
+%%% OP-16: CommonMark example 98 (setext headings)
+---
+---
+%%%
+rule
+rule
+%%%
+
+%%% OP-16: CommonMark example 99 (setext headings)
+- foo
+-----
+%%%
+item -
+  | "foo"
+rule
+%%%
+
+%%% OP-16: CommonMark example 104 (setext headings)
+Foo
+bar
+
+---
+
+baz
+%%%
+paragraph
+  | "Foo"
+  | "bar"
+rule blank
+paragraph blank
+  | "baz"
+%%%
+
+%%% OP-16: CommonMark example 106 (setext headings)
+Foo
+bar
+\---
+baz
+%%%
+paragraph
+  | "Foo"
+  | "bar"
+  | "---"
+  | "baz"
+%%%
+
+%%% OP-17: CommonMark example 108 (indented code blocks)
+  - foo
+
+    bar
+%%%
+item - indent=1
+  | "foo"
+paragraph depth=1 blank
+  | "bar"
+%%%
+
+%%% OP-17: CommonMark example 109 (indented code blocks)
+1.  foo
+
+    - bar
+%%%
+item 1.
+  | "foo"
+item - depth=1 blank
+  | "bar"
+%%%
+
+%%% OP-17: CommonMark example 113 (indented code blocks)
+Foo
+    bar
+
+%%%
+paragraph
+  | "Foo"
+  | indent=2 "bar"
+%%%
+
+%%% OP-18: CommonMark example 119 (fenced code blocks)
+```
+<
+ >
+```
+%%%
+code
+  | code"<"
+  | code" >"
+%%%
+
+%%% OP-18: CommonMark example 122 (fenced code blocks)
+```
+aaa
+~~~
+```
+%%%
+code
+  | code"aaa"
+  | code"~~~"
+%%%
+
+%%% OP-18: CommonMark example 124 (fenced code blocks)
+````
+aaa
+```
+``````
+%%%
+code
+  | code"aaa"
+  | code"```"
+%%%
+
+%%% OP-18: CommonMark example 126 (fenced code blocks)
+```
+%%%
+code
+%%%
+
+%%% OP-18: CommonMark example 127 (fenced code blocks)
+`````
+
+```
+aaa
+%%%
+code
+  |
+  | code"```"
+  | code"aaa"
+%%%
+
+%%% OP-18: CommonMark example 129 (fenced code blocks)
+```
+
+␣␣
+```
+%%%
+code
+  |
+  | code"  "
+%%%
+
+%%% OP-18: CommonMark example 130 (fenced code blocks)
+```
+```
+%%%
+code
+%%%
+
+%%% OP-18: CommonMark example 131 (fenced code blocks)
+ ```
+ aaa
+aaa
+```
+%%%
+code
+  | code"aaa"
+  | code"aaa"
+%%%
+
+%%% OP-18: CommonMark example 132 (fenced code blocks)
+  ```
+aaa
+  aaa
+aaa
+  ```
+%%%
+code indent=1
+  | indent=1 code"aaa"
+  | indent=1 code"aaa"
+  | indent=1 code"aaa"
+%%%
+
+%%% OP-18: CommonMark example 133 (fenced code blocks)
+   ```
+   aaa
+    aaa
+  aaa
+   ```
+%%%
+code indent=1
+  | indent=1 code"aaa"
+  | indent=1 code" aaa"
+  | indent=1 code"aaa"
+%%%
+
+%%% OP-18: CommonMark example 135 (fenced code blocks)
+```
+aaa
+  ```
+%%%
+code
+  | code"aaa"
+%%%
+
+%%% OP-18: CommonMark example 136 (fenced code blocks)
+   ```
+aaa
+  ```
+%%%
+code indent=1
+  | indent=1 code"aaa"
+%%%
+
+%%% OP-18: CommonMark example 138 (fenced code blocks)
+``` ```
+aaa
+%%%
+paragraph
+  | code" "
+  | "aaa"
+%%%
+
+%%% OP-18: CommonMark example 140 (fenced code blocks)
+foo
+```
+bar
+```
+baz
+%%%
+paragraph
+  | "foo"
+code
+  | code"bar"
+paragraph
+  | "baz"
+%%%
+
+%%% OP-18: CommonMark example 142 (fenced code blocks)
+```ruby
+def foo(x)
+  return 3
+end
+```
+%%%
+code
+  | code"def foo(x)"
+  | code"  return 3"
+  | code"end"
+%%%
+
+%%% OP-18: CommonMark example 144 (fenced code blocks)
+````;
+````
+%%%
+code
+%%%
+
+%%% OP-18: CommonMark example 145 (fenced code blocks)
+``` aa ```
+foo
+%%%
+paragraph
+  | code"aa"
+  | "foo"
+%%%
+
+%%% OP-18: CommonMark example 147 (fenced code blocks)
+```
+``` aaa
+```
+%%%
+code
+  | code"``` aaa"
+%%%
+
+%%% OP-20: CommonMark example 219 (paragraphs)
+aaa
+
+bbb
+%%%
+paragraph
+  | "aaa"
+paragraph blank
+  | "bbb"
+%%%
+
+%%% OP-20: CommonMark example 220 (paragraphs)
+aaa
+bbb
+
+ccc
+ddd
+%%%
+paragraph
+  | "aaa"
+  | "bbb"
+paragraph blank
+  | "ccc"
+  | "ddd"
+%%%
+
+%%% OP-20: CommonMark example 221 (paragraphs)
+aaa
+
+
+bbb
+%%%
+paragraph
+  | "aaa"
+paragraph blank
+  | "bbb"
+%%%
+
+%%% OP-20: CommonMark example 222 (paragraphs)
+  aaa
+ bbb
+%%%
+paragraph indent=1
+  | indent=1 "aaa"
+  | "bbb"
+%%%
+
+%%% OP-20: CommonMark example 223 (paragraphs)
+aaa
+             bbb
+                                       ccc
+%%%
+paragraph
+  | "aaa"
+  | indent=6 "bbb"
+  | indent=19 "ccc"
+%%%
+
+%%% OP-20: CommonMark example 224 (paragraphs)
+   aaa
+bbb
+%%%
+paragraph indent=1
+  | indent=1 "aaa"
+  | "bbb"
+%%%
+
+%%% OP-20: CommonMark example 226 (paragraphs)
+aaa␣␣␣␣␣
+bbb␣␣␣␣␣
+%%%
+paragraph
+  | "aaa"
+  | "bbb"
+%%%
+
+%%% OP-20: CommonMark example 227 (blank lines)
+␣␣
+
+aaa
+␣␣
+
+# aaa
+
+␣␣
+%%%
+paragraph blank
+  | "aaa"
+heading 1 blank
+  | "aaa"
+%%%
+
+%%% OP-21: CommonMark example 255 (list items)
+- one
+
+ two
+%%%
+item -
+  | "one"
+paragraph blank
+  | "two"
+%%%
+
+%%% OP-21: CommonMark example 256 (list items)
+- one
+
+  two
+%%%
+item -
+  | "one"
+paragraph depth=1 blank
+  | "two"
+%%%
+
+%%% OP-21: CommonMark example 258 (list items)
+ -    one
+
+      two
+%%%
+item -
+  | "one"
+paragraph depth=1 blank
+  | "two"
+%%%
+
+%%% OP-21: CommonMark example 261 (list items)
+-one
+
+2.two
+%%%
+paragraph
+  | "-one"
+paragraph blank
+  | "2.two"
+%%%
+
+%%% OP-21: CommonMark example 262 (list items)
+- foo
+
+
+  bar
+%%%
+item -
+  | "foo"
+paragraph depth=1 blank
+  | "bar"
+%%%
+
+%%% OP-21: CommonMark example 265 (list items)
+123456789. ok
+%%%
+item 123456789.
+  | "ok"
+%%%
+
+%%% OP-21: CommonMark example 266 (list items)
+1234567890. not ok
+%%%
+paragraph
+  | "1234567890. not ok"
+%%%
+
+%%% OP-21: CommonMark example 267 (list items)
+0. ok
+%%%
+item 0.
+  | "ok"
+%%%
+
+%%% OP-21: CommonMark example 268 (list items)
+003. ok
+%%%
+item 3.
+  | "ok"
+%%%
+
+%%% OP-21: CommonMark example 269 (list items)
+-1. not ok
+%%%
+paragraph
+  | "-1. not ok"
+%%%
+
+%%% OP-21: CommonMark example 275 (list items)
+   foo
+
+bar
+%%%
+paragraph indent=1
+  | indent=1 "foo"
+paragraph blank
+  | "bar"
+%%%
+
+%%% OP-21: CommonMark example 276 (list items)
+-    foo
+
+  bar
+%%%
+item -
+  | "foo"
+paragraph indent=1 blank
+  | indent=1 "bar"
+%%%
+
+%%% OP-21: CommonMark example 277 (list items)
+-  foo
+
+   bar
+%%%
+item -
+  | "foo"
+paragraph depth=1 blank
+  | "bar"
+%%%
+
+%%% OP-21: CommonMark example 280 (list items)
+-
+
+  foo
+%%%
+item -
+  |
+paragraph indent=1 blank
+  | indent=1 "foo"
+%%%
+
+%%% OP-21: CommonMark example 281 (list items)
+- foo
+-
+- bar
+%%%
+item -
+  | "foo"
+item -
+  |
+item -
+  | "bar"
+%%%
+
+%%% OP-21: CommonMark example 282 (list items)
+- foo
+-␣␣␣
+- bar
+%%%
+item -
+  | "foo"
+item -
+  |
+item -
+  | "bar"
+%%%
+
+%%% OP-21: CommonMark example 283 (list items)
+1. foo
+2.
+3. bar
+%%%
+item 1.
+  | "foo"
+item 2.
+  |
+item 3.
+  | "bar"
+%%%
+
+%%% OP-21: CommonMark example 284 (list items)
+*
+%%%
+item *
+  |
+%%%
+
+%%% OP-21: CommonMark example 285 (list items)
+foo
+*
+
+foo
+1.
+%%%
+paragraph
+  | "foo"
+  | "*"
+paragraph blank
+  | "foo"
+  | "1."
+%%%
+
+%%% OP-21: CommonMark example 291 (list items)
+  1.  A paragraph
+    with two lines.
+%%%
+item 1. indent=1
+  | "A paragraph"
+  | "with two lines."
+%%%
+
+%%% OP-21: CommonMark example 294 (list items)
+- foo
+  - bar
+    - baz
+      - boo
+%%%
+item -
+  | "foo"
+item - depth=1
+  | "bar"
+item - depth=2
+  | "baz"
+item - depth=3
+  | "boo"
+%%%
+
+%%% OP-21: CommonMark example 295 (list items)
+- foo
+ - bar
+  - baz
+   - boo
+%%%
+item -
+  | "foo"
+item -
+  | "bar"
+item - indent=1
+  | "baz"
+item - indent=1
+  | "boo"
+%%%
+
+%%% OP-21: CommonMark example 296 (list items)
+10) foo
+    - bar
+%%%
+item 10)
+  | "foo"
+item - depth=1
+  | "bar"
+%%%
+
+%%% OP-21: CommonMark example 297 (list items)
+10) foo
+   - bar
+%%%
+item 10)
+  | "foo"
+item - indent=1
+  | "bar"
+%%%
+
+%%% OP-21: CommonMark example 298 (list items)
+- - foo
+%%%
+item -
+item - depth=1
+  | "foo"
+%%%
+
+%%% OP-21: CommonMark example 299 (list items)
+1. - 2. foo
+%%%
+item 1.
+item - depth=1
+item 2. depth=2
+  | "foo"
+%%%
+
+%%% OP-21: CommonMark example 301 (lists)
+- foo
+- bar
++ baz
+%%%
+item -
+  | "foo"
+item -
+  | "bar"
+item +
+  | "baz"
+%%%
+
+%%% OP-21: CommonMark example 302 (lists)
+1. foo
+2. bar
+3) baz
+%%%
+item 1.
+  | "foo"
+item 2.
+  | "bar"
+item 3)
+  | "baz"
+%%%
+
+%%% OP-21: CommonMark example 303 (lists)
+Foo
+- bar
+- baz
+%%%
+paragraph
+  | "Foo"
+item -
+  | "bar"
+item -
+  | "baz"
+%%%
+
+%%% OP-21: CommonMark example 304 (lists)
+The number of windows in my house is
+14.  The number of doors is 6.
+%%%
+paragraph
+  | "The number of windows in my house is"
+  | "14.  The number of doors is 6."
+%%%
+
+%%% OP-21: CommonMark example 305 (lists)
+The number of windows in my house is
+1.  The number of doors is 6.
+%%%
+paragraph
+  | "The number of windows in my house is"
+item 1.
+  | "The number of doors is 6."
+%%%
+
+%%% OP-21: CommonMark example 306 (lists)
+- foo
+
+- bar
+
+
+- baz
+%%%
+item -
+  | "foo"
+item - blank
+  | "bar"
+item - blank
+  | "baz"
+%%%
+
+%%% OP-21: CommonMark example 307 (lists)
+- foo
+  - bar
+    - baz
+
+
+      bim
+%%%
+item -
+  | "foo"
+item - depth=1
+  | "bar"
+item - depth=2
+  | "baz"
+paragraph depth=3 blank
+  | "bim"
+%%%
+
+%%% OP-21: CommonMark example 310 (lists)
+- a
+ - b
+  - c
+   - d
+  - e
+ - f
+- g
+%%%
+item -
+  | "a"
+item -
+  | "b"
+item - indent=1
+  | "c"
+item - indent=1
+  | "d"
+item - indent=1
+  | "e"
+item -
+  | "f"
+item -
+  | "g"
+%%%
+
+%%% OP-21: CommonMark example 311 (lists)
+1. a
+
+  2. b
+
+   3. c
+%%%
+item 1.
+  | "a"
+item 2. indent=1 blank
+  | "b"
+item 3. indent=1 blank
+  | "c"
+%%%
+
+%%% OP-21: CommonMark example 314 (lists)
+- a
+- b
+
+- c
+%%%
+item -
+  | "a"
+item -
+  | "b"
+item - blank
+  | "c"
+%%%
+
+%%% OP-21: CommonMark example 315 (lists)
+* a
+*
+
+* c
+%%%
+item *
+  | "a"
+item *
+  |
+item * blank
+  | "c"
+%%%
+
+%%% OP-21: CommonMark example 316 (lists)
+- a
+- b
+
+  c
+- d
+%%%
+item -
+  | "a"
+item -
+  | "b"
+paragraph depth=1 blank
+  | "c"
+item -
+  | "d"
+%%%
+
+%%% OP-21: CommonMark example 319 (lists)
+- a
+  - b
+
+    c
+- d
+%%%
+item -
+  | "a"
+item - depth=1
+  | "b"
+paragraph depth=2 blank
+  | "c"
+item -
+  | "d"
+%%%
+
+%%% OP-21: CommonMark example 322 (lists)
+- a
+%%%
+item -
+  | "a"
+%%%
+
+%%% OP-21: CommonMark example 323 (lists)
+- a
+  - b
+%%%
+item -
+  | "a"
+item - depth=1
+  | "b"
+%%%
+
+%%% OP-21: CommonMark example 324 (lists)
+1. ```
+   foo
+   ```
+
+   bar
+%%%
+item 1.
+code depth=1
+  | code"foo"
+paragraph depth=1 blank
+  | "bar"
+%%%
+
+%%% OP-21: CommonMark example 325 (lists)
+* foo
+  * bar
+
+  baz
+%%%
+item *
+  | "foo"
+item * depth=1
+  | "bar"
+paragraph depth=1 blank
+  | "baz"
+%%%
+
+%%% OP-21: CommonMark example 326 (lists)
+- a
+  - b
+  - c
+
+- d
+  - e
+  - f
+%%%
+item -
+  | "a"
+item - depth=1
+  | "b"
+item - depth=1
+  | "c"
+item - blank
+  | "d"
+item - depth=1
+  | "e"
+item - depth=1
+  | "f"
+%%%

@@ -1,0 +1,881 @@
+# Inline parsing, checked against CommonMark 0.31.2 (OP-44: CommonMark's
+# delimiter-run algorithm for `*` emphasis; OP-62 escapes; OP-18 code
+# spans; OP-20 line breaks).
+#
+# Each case is an example from the CommonMark spec (spec.commonmark.org,
+# version 0.31.2), from the sections on backslash escapes, code spans,
+# emphasis, line breaks and textual content. Its expected blocks were
+# derived from the HTML the spec gives for the example: <em> is italic,
+# <strong> bold, both bold-italic, <code> code, and each line break a new
+# line. Only examples whose output is one paragraph of those elements are
+# here, and only those marcii reads the same way as CommonMark: none with
+# `_` emphasis, entity references or link definitions (OP-16). Examples
+# marcii reads differently are in commonmark-differences.txt and the other
+# files.
+
+%%% OP-62: CommonMark example 12 (backslash escapes)
+\!\"\#\$\%\&\'\(\)\*\+\,\-\.\/\:\;\<\=\>\?\@\[\\\]\^\_\`\{\|\}\~
+%%%
+paragraph
+  | "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
+%%%
+
+%%% OP-62: CommonMark example 13 (backslash escapes)
+\→\A\a\ \3\φ\«
+%%%
+paragraph
+  | "\\\t\\A\\a\\ \\3\\φ\\«"
+%%%
+
+%%% OP-62: CommonMark example 15 (backslash escapes)
+\\*emphasis*
+%%%
+paragraph
+  | "\\" italic"emphasis"
+%%%
+
+%%% OP-62: CommonMark example 16 (backslash escapes)
+foo\
+bar
+%%%
+paragraph
+  | "foo"
+  | "bar"
+%%%
+
+%%% OP-62: CommonMark example 17 (backslash escapes)
+`` \[\` ``
+%%%
+paragraph
+  | code"\\[\\`"
+%%%
+
+%%% OP-18: CommonMark example 328 (code spans)
+`foo`
+%%%
+paragraph
+  | code"foo"
+%%%
+
+%%% OP-18: CommonMark example 329 (code spans)
+`` foo ` bar ``
+%%%
+paragraph
+  | code"foo ` bar"
+%%%
+
+%%% OP-18: CommonMark example 330 (code spans)
+` `` `
+%%%
+paragraph
+  | code"``"
+%%%
+
+%%% OP-18: CommonMark example 331 (code spans)
+`  ``  `
+%%%
+paragraph
+  | code" `` "
+%%%
+
+%%% OP-18: CommonMark example 332 (code spans)
+` a`
+%%%
+paragraph
+  | code" a"
+%%%
+
+%%% OP-18: CommonMark example 333 (code spans)
+` b `
+%%%
+paragraph
+  | code" b "
+%%%
+
+%%% OP-18: CommonMark example 334 (code spans)
+` `
+`  `
+%%%
+paragraph
+  | code" "
+  | code"  "
+%%%
+
+%%% OP-18: CommonMark example 338 (code spans)
+`foo\`bar`
+%%%
+paragraph
+  | code"foo\\" "bar`"
+%%%
+
+%%% OP-18: CommonMark example 339 (code spans)
+``foo`bar``
+%%%
+paragraph
+  | code"foo`bar"
+%%%
+
+%%% OP-18: CommonMark example 340 (code spans)
+` foo `` bar `
+%%%
+paragraph
+  | code"foo `` bar"
+%%%
+
+%%% OP-18: CommonMark example 341 (code spans)
+*foo`*`
+%%%
+paragraph
+  | "*foo" code"*"
+%%%
+
+%%% OP-18: CommonMark example 342 (code spans)
+[not a `link](/foo`)
+%%%
+paragraph
+  | "[not a " code"link](/foo" ")"
+%%%
+
+%%% OP-18: CommonMark example 343 (code spans)
+`<a href="`">`
+%%%
+paragraph
+  | code"<a href=\"" "\">`"
+%%%
+
+%%% OP-18: CommonMark example 345 (code spans)
+`<https://foo.bar.`baz>`
+%%%
+paragraph
+  | code"<https://foo.bar." "baz>`"
+%%%
+
+%%% OP-18: CommonMark example 347 (code spans)
+```foo``
+%%%
+paragraph
+  | "```foo``"
+%%%
+
+%%% OP-18: CommonMark example 348 (code spans)
+`foo
+%%%
+paragraph
+  | "`foo"
+%%%
+
+%%% OP-18: CommonMark example 349 (code spans)
+`foo``bar``
+%%%
+paragraph
+  | "`foo" code"bar"
+%%%
+
+%%% OP-44: CommonMark example 350 (emphasis and strong emphasis)
+*foo bar*
+%%%
+paragraph
+  | italic"foo bar"
+%%%
+
+%%% OP-44: CommonMark example 351 (emphasis and strong emphasis)
+a * foo bar*
+%%%
+paragraph
+  | "a * foo bar*"
+%%%
+
+%%% OP-44: CommonMark example 352 (emphasis and strong emphasis)
+a*"foo"*
+%%%
+paragraph
+  | "a*\"foo\"*"
+%%%
+
+%%% OP-44: CommonMark example 353 (emphasis and strong emphasis)
+* a *
+%%%
+paragraph
+  | "* a *"
+%%%
+
+%%% OP-44: CommonMark example 355 (emphasis and strong emphasis)
+foo*bar*
+%%%
+paragraph
+  | "foo" italic"bar"
+%%%
+
+%%% OP-44: CommonMark example 356 (emphasis and strong emphasis)
+5*6*78
+%%%
+paragraph
+  | "5" italic"6" "78"
+%%%
+
+%%% OP-44: CommonMark example 358 (emphasis and strong emphasis)
+_ foo bar_
+%%%
+paragraph
+  | "_ foo bar_"
+%%%
+
+%%% OP-44: CommonMark example 359 (emphasis and strong emphasis)
+a_"foo"_
+%%%
+paragraph
+  | "a_\"foo\"_"
+%%%
+
+%%% OP-44: CommonMark example 360 (emphasis and strong emphasis)
+foo_bar_
+%%%
+paragraph
+  | "foo_bar_"
+%%%
+
+%%% OP-44: CommonMark example 361 (emphasis and strong emphasis)
+5_6_78
+%%%
+paragraph
+  | "5_6_78"
+%%%
+
+%%% OP-44: CommonMark example 362 (emphasis and strong emphasis)
+пристаням_стремятся_
+%%%
+paragraph
+  | "пристаням_стремятся_"
+%%%
+
+%%% OP-44: CommonMark example 363 (emphasis and strong emphasis)
+aa_"bb"_cc
+%%%
+paragraph
+  | "aa_\"bb\"_cc"
+%%%
+
+%%% OP-44: CommonMark example 365 (emphasis and strong emphasis)
+_foo*
+%%%
+paragraph
+  | "_foo*"
+%%%
+
+%%% OP-44: CommonMark example 366 (emphasis and strong emphasis)
+*foo bar *
+%%%
+paragraph
+  | "*foo bar *"
+%%%
+
+%%% OP-44: CommonMark example 367 (emphasis and strong emphasis)
+*foo bar
+*
+%%%
+paragraph
+  | "*foo bar"
+  | "*"
+%%%
+
+%%% OP-44: CommonMark example 368 (emphasis and strong emphasis)
+*(*foo)
+%%%
+paragraph
+  | "*(*foo)"
+%%%
+
+%%% OP-44: CommonMark example 369 (emphasis and strong emphasis)
+*(*foo*)*
+%%%
+paragraph
+  | italic"(foo)"
+%%%
+
+%%% OP-44: CommonMark example 370 (emphasis and strong emphasis)
+*foo*bar
+%%%
+paragraph
+  | italic"foo" "bar"
+%%%
+
+%%% OP-44: CommonMark example 371 (emphasis and strong emphasis)
+_foo bar _
+%%%
+paragraph
+  | "_foo bar _"
+%%%
+
+%%% OP-44: CommonMark example 372 (emphasis and strong emphasis)
+_(_foo)
+%%%
+paragraph
+  | "_(_foo)"
+%%%
+
+%%% OP-44: CommonMark example 374 (emphasis and strong emphasis)
+_foo_bar
+%%%
+paragraph
+  | "_foo_bar"
+%%%
+
+%%% OP-44: CommonMark example 375 (emphasis and strong emphasis)
+_пристаням_стремятся
+%%%
+paragraph
+  | "_пристаням_стремятся"
+%%%
+
+%%% OP-44: CommonMark example 378 (emphasis and strong emphasis)
+**foo bar**
+%%%
+paragraph
+  | bold"foo bar"
+%%%
+
+%%% OP-44: CommonMark example 379 (emphasis and strong emphasis)
+** foo bar**
+%%%
+paragraph
+  | "** foo bar**"
+%%%
+
+%%% OP-44: CommonMark example 380 (emphasis and strong emphasis)
+a**"foo"**
+%%%
+paragraph
+  | "a**\"foo\"**"
+%%%
+
+%%% OP-44: CommonMark example 381 (emphasis and strong emphasis)
+foo**bar**
+%%%
+paragraph
+  | "foo" bold"bar"
+%%%
+
+%%% OP-44: CommonMark example 383 (emphasis and strong emphasis)
+__ foo bar__
+%%%
+paragraph
+  | "__ foo bar__"
+%%%
+
+%%% OP-44: CommonMark example 384 (emphasis and strong emphasis)
+__
+foo bar__
+%%%
+paragraph
+  | "__"
+  | "foo bar__"
+%%%
+
+%%% OP-44: CommonMark example 385 (emphasis and strong emphasis)
+a__"foo"__
+%%%
+paragraph
+  | "a__\"foo\"__"
+%%%
+
+%%% OP-44: CommonMark example 386 (emphasis and strong emphasis)
+foo__bar__
+%%%
+paragraph
+  | "foo__bar__"
+%%%
+
+%%% OP-44: CommonMark example 387 (emphasis and strong emphasis)
+5__6__78
+%%%
+paragraph
+  | "5__6__78"
+%%%
+
+%%% OP-44: CommonMark example 388 (emphasis and strong emphasis)
+пристаням__стремятся__
+%%%
+paragraph
+  | "пристаням__стремятся__"
+%%%
+
+%%% OP-44: CommonMark example 391 (emphasis and strong emphasis)
+**foo bar **
+%%%
+paragraph
+  | "**foo bar **"
+%%%
+
+%%% OP-44: CommonMark example 392 (emphasis and strong emphasis)
+**(**foo)
+%%%
+paragraph
+  | "**(**foo)"
+%%%
+
+%%% OP-44: CommonMark example 393 (emphasis and strong emphasis)
+*(**foo**)*
+%%%
+paragraph
+  | italic"(" bold-italic"foo" italic")"
+%%%
+
+%%% OP-44: CommonMark example 394 (emphasis and strong emphasis)
+**Gomphocarpus (*Gomphocarpus physocarpus*, syn.
+*Asclepias physocarpa*)**
+%%%
+paragraph
+  | bold"Gomphocarpus (" bold-italic"Gomphocarpus physocarpus" bold", syn."
+  | bold-italic"Asclepias physocarpa" bold")"
+%%%
+
+%%% OP-44: CommonMark example 395 (emphasis and strong emphasis)
+**foo "*bar*" foo**
+%%%
+paragraph
+  | bold"foo \"" bold-italic"bar" bold"\" foo"
+%%%
+
+%%% OP-44: CommonMark example 396 (emphasis and strong emphasis)
+**foo**bar
+%%%
+paragraph
+  | bold"foo" "bar"
+%%%
+
+%%% OP-44: CommonMark example 397 (emphasis and strong emphasis)
+__foo bar __
+%%%
+paragraph
+  | "__foo bar __"
+%%%
+
+%%% OP-44: CommonMark example 398 (emphasis and strong emphasis)
+__(__foo)
+%%%
+paragraph
+  | "__(__foo)"
+%%%
+
+%%% OP-44: CommonMark example 400 (emphasis and strong emphasis)
+__foo__bar
+%%%
+paragraph
+  | "__foo__bar"
+%%%
+
+%%% OP-44: CommonMark example 401 (emphasis and strong emphasis)
+__пристаням__стремятся
+%%%
+paragraph
+  | "__пристаням__стремятся"
+%%%
+
+%%% OP-44: CommonMark example 405 (emphasis and strong emphasis)
+*foo
+bar*
+%%%
+paragraph
+  | italic"foo"
+  | italic"bar"
+%%%
+
+%%% OP-44: CommonMark example 409 (emphasis and strong emphasis)
+*foo *bar**
+%%%
+paragraph
+  | italic"foo bar"
+%%%
+
+%%% OP-44: CommonMark example 410 (emphasis and strong emphasis)
+*foo **bar** baz*
+%%%
+paragraph
+  | italic"foo " bold-italic"bar" italic" baz"
+%%%
+
+%%% OP-44: CommonMark example 411 (emphasis and strong emphasis)
+*foo**bar**baz*
+%%%
+paragraph
+  | italic"foo" bold-italic"bar" italic"baz"
+%%%
+
+%%% OP-44: CommonMark example 412 (emphasis and strong emphasis)
+*foo**bar*
+%%%
+paragraph
+  | italic"foo**bar"
+%%%
+
+%%% OP-44: CommonMark example 413 (emphasis and strong emphasis)
+***foo** bar*
+%%%
+paragraph
+  | bold-italic"foo" italic" bar"
+%%%
+
+%%% OP-44: CommonMark example 414 (emphasis and strong emphasis)
+*foo **bar***
+%%%
+paragraph
+  | italic"foo " bold-italic"bar"
+%%%
+
+%%% OP-44: CommonMark example 415 (emphasis and strong emphasis)
+*foo**bar***
+%%%
+paragraph
+  | italic"foo" bold-italic"bar"
+%%%
+
+%%% OP-44: CommonMark example 416 (emphasis and strong emphasis)
+foo***bar***baz
+%%%
+paragraph
+  | "foo" bold-italic"bar" "baz"
+%%%
+
+%%% OP-44: CommonMark example 417 (emphasis and strong emphasis)
+foo******bar*********baz
+%%%
+paragraph
+  | "foo" bold"bar" "***baz"
+%%%
+
+%%% OP-44: CommonMark example 418 (emphasis and strong emphasis)
+*foo **bar *baz* bim** bop*
+%%%
+paragraph
+  | italic"foo " bold-italic"bar baz bim" italic" bop"
+%%%
+
+%%% OP-44: CommonMark example 420 (emphasis and strong emphasis)
+** is not an empty emphasis
+%%%
+paragraph
+  | "** is not an empty emphasis"
+%%%
+
+%%% OP-44: CommonMark example 421 (emphasis and strong emphasis)
+**** is not an empty strong emphasis
+%%%
+paragraph
+  | "**** is not an empty strong emphasis"
+%%%
+
+%%% OP-44: CommonMark example 423 (emphasis and strong emphasis)
+**foo
+bar**
+%%%
+paragraph
+  | bold"foo"
+  | bold"bar"
+%%%
+
+%%% OP-44: CommonMark example 427 (emphasis and strong emphasis)
+**foo **bar****
+%%%
+paragraph
+  | bold"foo bar"
+%%%
+
+%%% OP-44: CommonMark example 428 (emphasis and strong emphasis)
+**foo *bar* baz**
+%%%
+paragraph
+  | bold"foo " bold-italic"bar" bold" baz"
+%%%
+
+%%% OP-44: CommonMark example 429 (emphasis and strong emphasis)
+**foo*bar*baz**
+%%%
+paragraph
+  | bold"foo" bold-italic"bar" bold"baz"
+%%%
+
+%%% OP-44: CommonMark example 430 (emphasis and strong emphasis)
+***foo* bar**
+%%%
+paragraph
+  | bold-italic"foo" bold" bar"
+%%%
+
+%%% OP-44: CommonMark example 431 (emphasis and strong emphasis)
+**foo *bar***
+%%%
+paragraph
+  | bold"foo " bold-italic"bar"
+%%%
+
+%%% OP-44: CommonMark example 432 (emphasis and strong emphasis)
+**foo *bar **baz**
+bim* bop**
+%%%
+paragraph
+  | bold"foo " bold-italic"bar baz"
+  | bold-italic"bim" bold" bop"
+%%%
+
+%%% OP-44: CommonMark example 434 (emphasis and strong emphasis)
+__ is not an empty emphasis
+%%%
+paragraph
+  | "__ is not an empty emphasis"
+%%%
+
+%%% OP-44: CommonMark example 435 (emphasis and strong emphasis)
+____ is not an empty strong emphasis
+%%%
+paragraph
+  | "____ is not an empty strong emphasis"
+%%%
+
+%%% OP-44: CommonMark example 436 (emphasis and strong emphasis)
+foo ***
+%%%
+paragraph
+  | "foo ***"
+%%%
+
+%%% OP-44: CommonMark example 437 (emphasis and strong emphasis)
+foo *\**
+%%%
+paragraph
+  | "foo " italic"*"
+%%%
+
+%%% OP-44: CommonMark example 439 (emphasis and strong emphasis)
+foo *****
+%%%
+paragraph
+  | "foo *****"
+%%%
+
+%%% OP-44: CommonMark example 440 (emphasis and strong emphasis)
+foo **\***
+%%%
+paragraph
+  | "foo " bold"*"
+%%%
+
+%%% OP-44: CommonMark example 442 (emphasis and strong emphasis)
+**foo*
+%%%
+paragraph
+  | "*" italic"foo"
+%%%
+
+%%% OP-44: CommonMark example 443 (emphasis and strong emphasis)
+*foo**
+%%%
+paragraph
+  | italic"foo" "*"
+%%%
+
+%%% OP-44: CommonMark example 444 (emphasis and strong emphasis)
+***foo**
+%%%
+paragraph
+  | "*" bold"foo"
+%%%
+
+%%% OP-44: CommonMark example 445 (emphasis and strong emphasis)
+****foo*
+%%%
+paragraph
+  | "***" italic"foo"
+%%%
+
+%%% OP-44: CommonMark example 446 (emphasis and strong emphasis)
+**foo***
+%%%
+paragraph
+  | bold"foo" "*"
+%%%
+
+%%% OP-44: CommonMark example 447 (emphasis and strong emphasis)
+*foo****
+%%%
+paragraph
+  | italic"foo" "***"
+%%%
+
+%%% OP-44: CommonMark example 448 (emphasis and strong emphasis)
+foo ___
+%%%
+paragraph
+  | "foo ___"
+%%%
+
+%%% OP-44: CommonMark example 451 (emphasis and strong emphasis)
+foo _____
+%%%
+paragraph
+  | "foo _____"
+%%%
+
+%%% OP-44: CommonMark example 460 (emphasis and strong emphasis)
+**foo**
+%%%
+paragraph
+  | bold"foo"
+%%%
+
+%%% OP-44: CommonMark example 464 (emphasis and strong emphasis)
+****foo****
+%%%
+paragraph
+  | bold"foo"
+%%%
+
+%%% OP-44: CommonMark example 466 (emphasis and strong emphasis)
+******foo******
+%%%
+paragraph
+  | bold"foo"
+%%%
+
+%%% OP-44: CommonMark example 467 (emphasis and strong emphasis)
+***foo***
+%%%
+paragraph
+  | bold-italic"foo"
+%%%
+
+%%% OP-44: CommonMark example 471 (emphasis and strong emphasis)
+**foo **bar baz**
+%%%
+paragraph
+  | "**foo " bold"bar baz"
+%%%
+
+%%% OP-44: CommonMark example 472 (emphasis and strong emphasis)
+*foo *bar baz*
+%%%
+paragraph
+  | "*foo " italic"bar baz"
+%%%
+
+%%% OP-44: CommonMark example 478 (emphasis and strong emphasis)
+*a `*`*
+%%%
+paragraph
+  | italic"a " code"*"
+%%%
+
+%%% OP-20: CommonMark example 633 (hard line breaks)
+foo␣␣
+baz
+%%%
+paragraph
+  | "foo"
+  | "baz"
+%%%
+
+%%% OP-20: CommonMark example 634 (hard line breaks)
+foo\
+baz
+%%%
+paragraph
+  | "foo"
+  | "baz"
+%%%
+
+%%% OP-20: CommonMark example 635 (hard line breaks)
+foo␣␣␣␣␣␣␣
+baz
+%%%
+paragraph
+  | "foo"
+  | "baz"
+%%%
+
+%%% OP-20: CommonMark example 636 (hard line breaks)
+foo␣␣
+     bar
+%%%
+paragraph
+  | "foo"
+  | indent=2 "bar"
+%%%
+
+%%% OP-20: CommonMark example 637 (hard line breaks)
+foo\
+     bar
+%%%
+paragraph
+  | "foo"
+  | indent=2 "bar"
+%%%
+
+%%% OP-20: CommonMark example 638 (hard line breaks)
+*foo␣␣
+bar*
+%%%
+paragraph
+  | italic"foo"
+  | italic"bar"
+%%%
+
+%%% OP-20: CommonMark example 639 (hard line breaks)
+*foo\
+bar*
+%%%
+paragraph
+  | italic"foo"
+  | italic"bar"
+%%%
+
+%%% OP-20: CommonMark example 644 (hard line breaks)
+foo\
+%%%
+paragraph
+  | "foo\\"
+%%%
+
+%%% OP-20: CommonMark example 645 (hard line breaks)
+foo␣␣
+%%%
+paragraph
+  | "foo"
+%%%
+
+%%% OP-20: CommonMark example 648 (soft line breaks)
+foo
+baz
+%%%
+paragraph
+  | "foo"
+  | "baz"
+%%%
+
+%%% OP-20: CommonMark example 649 (soft line breaks)
+foo␣
+ baz
+%%%
+paragraph
+  | "foo"
+  | "baz"
+%%%
+
+%%% OP-16: CommonMark example 650 (textual content)
+hello $.;'there
+%%%
+paragraph
+  | "hello $.;'there"
+%%%
+
+%%% OP-16: CommonMark example 651 (textual content)
+Foo χρῆν
+%%%
+paragraph
+  | "Foo χρῆν"
+%%%
+
+%%% OP-16: CommonMark example 652 (textual content)
+Multiple     spaces
+%%%
+paragraph
+  | "Multiple     spaces"
+%%%

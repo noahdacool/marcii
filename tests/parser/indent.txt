@@ -1,0 +1,227 @@
+# Indentation (SPEC.md § Markdown support; OP-17, OP-102, OP-103).
+#
+# Leading whitespace sets the indent level of each line: indent.spaces
+# columns per level, 2 unless a case says otherwise, rounded down, with a
+# tab advancing to the next multiple of 4 columns. There are no indented
+# code blocks.
+
+%%% OP-17: every indent.spaces columns of leading spaces is one level
+a
+  b
+    c
+      d
+%%%
+paragraph
+  | "a"
+  | indent=1 "b"
+  | indent=2 "c"
+  | indent=3 "d"
+%%%
+
+%%% OP-17: partial levels round down
+ a
+   b
+     c
+%%%
+paragraph
+  | "a"
+  | indent=1 "b"
+  | indent=2 "c"
+%%%
+
+%%% OP-17: with indent.spaces 4, every 4 columns is one level
+%%%@ indent_spaces=4
+   a
+    b
+       c
+        d
+%%%
+paragraph
+  | "a"
+  | indent=1 "b"
+  | indent=1 "c"
+  | indent=2 "d"
+%%%
+
+%%% OP-17: with indent.spaces 1, every column is one level
+%%%@ indent_spaces=1
+a
+ b
+   c
+%%%
+paragraph
+  | "a"
+  | indent=1 "b"
+  | indent=3 "c"
+%%%
+
+%%% OP-17: a tab advances to the next multiple of 4 columns
+→a
+ →b
+   →c
+    →d
+→  e
+%%%
+paragraph indent=2
+  | indent=2 "a"
+  | indent=2 "b"
+  | indent=2 "c"
+  | indent=4 "d"
+  | indent=3 "e"
+%%%
+
+%%% OP-17: the first line's level is the paragraph's
+    first
+second
+%%%
+paragraph indent=2
+  | indent=2 "first"
+  | "second"
+%%%
+
+%%% OP-17: indentation sets the level of headings, rules, code blocks and items too
+  # Heading
+    ---
+  ```
+  code
+  ```
+      - item
+%%%
+heading 1 indent=1
+  | indent=1 "Heading"
+rule indent=2
+code indent=1
+  | indent=1 code"code"
+item - indent=3
+  | "item"
+%%%
+
+%%% OP-17: there are no indented code blocks; indented text is a paragraph
+        *not code*
+%%%
+paragraph indent=4
+  | indent=4 italic"not code"
+%%%
+
+%%% OP-102: each line of a paragraph sets its own level
+a
+    b
+c
+%%%
+paragraph
+  | "a"
+  | indent=2 "b"
+  | "c"
+%%%
+
+%%% OP-102: inside a list item, levels count from the item's content column
+- item
+  same level
+    one level in
+      two levels in
+%%%
+item -
+  | "item"
+  | "same level"
+  | indent=1 "one level in"
+  | indent=2 "two levels in"
+%%%
+
+%%% OP-102: a lazy line, indented less than the item's content, is level 0
+1.  item
+text
+  text
+%%%
+item 1.
+  | "item"
+  | "text"
+  | "text"
+%%%
+
+%%% OP-102: a paragraph inside an item counts from the item's content column
+- item
+
+    indented paragraph
+%%%
+item -
+  | "item"
+paragraph depth=1 indent=1 blank
+  | indent=1 "indented paragraph"
+%%%
+
+%%% OP-102: a nested item's lines count from its own content column
+- a
+  - b
+      c
+%%%
+item -
+  | "a"
+item - depth=1
+  | "b"
+  | indent=1 "c"
+%%%
+
+%%% OP-102: an item's marker counts from its container's content column
+- a
+
+    - b
+%%%
+item -
+  | "a"
+item - depth=1 indent=1 blank
+  | "b"
+%%%
+
+%%% OP-102: text after the marker that is indented further gets a level
+-     text
+%%%
+item -
+  | indent=2 "text"
+%%%
+
+%%% OP-102: a code block in an item counts from the item's content column
+- item
+
+    ```
+      code
+    ```
+%%%
+item -
+  | "item"
+code depth=1 indent=1 blank
+  | indent=1 code"  code"
+%%%
+
+%%% OP-103: block syntax works at any indentation, even after a paragraph
+text
+        # heading
+        - item
+%%%
+paragraph
+  | "text"
+heading 1 indent=4
+  | indent=4 "heading"
+item - indent=4
+  | "item"
+%%%
+
+%%% OP-103: an ordered item indented 4 or more columns interrupts a paragraph
+text
+    1. item
+%%%
+paragraph
+  | "text"
+item 1. indent=2
+  | "item"
+%%%
+
+%%% OP-103: a code fence indented 4 or more columns opens and closes a block
+        ```
+        code
+            more
+              ```
+%%%
+code indent=4
+  | indent=4 code"code"
+  | indent=4 code"    more"
+%%%
