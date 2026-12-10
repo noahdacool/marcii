@@ -57,3 +57,26 @@ Use this format for each entry:
   `args.c` to check.
 - Interim: until `args.c` (M6), `src/main.c` accepts only `marcii --version`
   and treats every other argument list as a usage error (exit code 2).
+
+## OP-70 — AddressSanitizer with GCC on macOS
+
+- Raised by: M0 (Skeleton and CI), PR #2
+- Question: CLAUDE.md has `make test` run against a debug build with
+  AddressSanitizer and UndefinedBehaviorSanitizer, and PLAN.md has CI run
+  `make test` with GCC on `macos-latest`. On that runner (macOS 26, Apple
+  Silicon), no GCC can run AddressSanitizer: Homebrew's gcc-13 and gcc-14
+  ship no `libasan` or `libubsan`, and gcc-15 links but every program built
+  with `-fsanitize=address` hangs at start-up while mapping its shadow memory.
+  gcc-15's UBSan works, as does Apple Clang's ASan.
+- Options:
+  1. The macOS GCC job runs `make test` with UBSan only. ASan still runs in
+     the other three jobs, macOS with Clang among them.
+  2. The macOS GCC job runs `make` only, with no tests.
+  3. Drop GCC on macOS from CI.
+  4. Run the GCC job on an Intel macOS runner, where GCC's ASan may work.
+     GitHub is retiring those runners.
+- Recommendation: option 1. Every job still builds with `-Werror` and runs
+  every test, and every platform keeps ASan through at least one compiler.
+- Interim: option 1. The CI job sets
+  `SANITIZE="-fsanitize=undefined -fno-sanitize-recover=all"` for `make test`
+  and prints a notice saying so. `make test` everywhere else is unchanged.

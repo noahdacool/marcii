@@ -27,6 +27,8 @@ WARN = -Wall -Wextra -Wpedantic -Werror
 INCLUDES = -Isrc -Ivendor/libyaml/include
 
 # make debug and make test use these in place of CFLAGS and LDFLAGS.
+# OP-70 (open): GCC on macOS has no working AddressSanitizer, so there use
+#   make test SANITIZE="-fsanitize=undefined -fno-sanitize-recover=all"
 SANITIZE = -fsanitize=address,undefined -fno-sanitize-recover=all
 DEBUG_CFLAGS = -O0 -g -fno-omit-frame-pointer $(SANITIZE)
 DEBUG_LDFLAGS = $(SANITIZE)
@@ -40,8 +42,9 @@ COMPILE = $(CC) $(STD) $(WARN) $(CFLAGS) $(INCLUDES)
 # marcii's objects. A new module adds its object here and a rule below.
 OBJS = $(B)/main.o $(B)/standard_flf.o
 
-# Every object depends on every header, and on this file for its flags.
-DEPS = Makefile src/gen/standard_flf.h
+# Every object depends on every header, on this file, and on $(B)/flags,
+# which changes whenever the compiler or the flags do.
+DEPS = Makefile $(B)/flags src/gen/standard_flf.h
 
 # CC, AR and LDLIBS are passed on explicitly: GNU make 3.81, the make that
 # macOS ships, drops the caller's command-line macros when a sub-make gets
@@ -55,16 +58,10 @@ all: $(PROG)
 debug:
 	$(DEBUG_MAKE) build/debug/marcii
 
-# LeakSanitizer does not work on macOS: Apple Clang leaves it off, and with
-# GCC it hangs at exit. So on macOS the tests turn it off, unless
-# ASAN_OPTIONS is already set; Linux runs keep the leak checks.
 test:
 	$(DEBUG_MAKE) build/debug/marcii build/debug/test_embed
-	if [ "$$(uname)" = Darwin ] && [ -z "$${ASAN_OPTIONS+set}" ]; then \
-		ASAN_OPTIONS=detect_leaks=0; export ASAN_OPTIONS; \
-	fi; \
-	build/debug/test_embed data/standard.flf && \
-	sh tests/standard_font.sh data/standard.flf && \
+	build/debug/test_embed data/standard.flf
+	sh tests/standard_font.sh data/standard.flf
 	sh tests/run.sh build/debug/marcii
 
 install: marcii
@@ -75,6 +72,15 @@ install: marcii
 
 clean:
 	rm -rf build src/gen tests/out marcii
+
+# Rewritten only when its text changes, so that switching CC, CFLAGS or
+# SANITIZE rebuilds everything instead of mixing old and new objects.
+$(B)/flags: FORCE
+	@mkdir -p $(B)
+	@echo '$(CC) $(STD) $(WARN) $(CFLAGS) $(LDFLAGS) $(LDLIBS)' > $@.new; \
+	if cmp -s $@.new $@; then rm -f $@.new; else mv -f $@.new $@; fi
+
+FORCE:
 
 $(PROG): $(OBJS) $(B)/libyaml.a
 	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(B)/libyaml.a $(LDLIBS)
@@ -116,7 +122,7 @@ YAML_OBJS = $(B)/libyaml/api.o $(B)/libyaml/dumper.o \
 	$(B)/libyaml/scanner.o $(B)/libyaml/writer.o
 
 $(B)/libyaml.a: $(YAML_SRCS) vendor/libyaml/src/yaml_private.h \
-		vendor/libyaml/include/yaml.h Makefile
+		vendor/libyaml/include/yaml.h Makefile $(B)/flags
 	@mkdir -p $(B)/libyaml
 	for f in $(YAML_NAMES); do \
 		$(CC) $(STD) $(CFLAGS) $(YAML_DEFS) -Ivendor/libyaml/include \
@@ -130,4 +136,4 @@ $(B)/libyaml.a: $(YAML_SRCS) vendor/libyaml/src/yaml_private.h \
 $(B)/test_embed: tests/unit/test_embed.c $(B)/standard_flf.o $(DEPS)
 	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_embed.c $(B)/standard_flf.o
 
-.PHONY: all debug test install clean
+.PHONY: all debug test install clean FORCE
