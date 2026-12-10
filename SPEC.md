@@ -4,7 +4,7 @@ Dec 9, 2026 · @Noah
 
 ## How this document tracks decisions
 
-Every open point (OP-01 to OP-77, OP-80 to OP-86, OP-90 to OP-97, OP-100 to OP-106 and OP-110 to OP-113) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
+Every open point (OP-01 to OP-77, OP-80 to OP-86, OP-90 to OP-97, OP-100 to OP-106, OP-110 to OP-113 and OP-120 to OP-124) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
 
 - **Settled** — stated by the project owner, with no known conflict.
 - **Proposed** — a recommendation that has not been agreed yet.
@@ -41,10 +41,12 @@ All user data lives in one directory tree (Settled):
 - **Decided (OP-02):** a font's name is its file name without `.flf` or `.tlf`, matched case-insensitively.
 - **Decided (OP-06, OP-85):** fonts are found through a list of search paths in `config.yaml`. The built-in default is the `fonts/` folder in the config folder, which is also the entry `--init` writes; no other path, such as `/usr/share/figlet`, is built into the binary. With no paths configured, the built-in Standard font is the only font available. `-p/--path` replaces the configured list for one run.
 - **Decided (OP-50):** paths are searched in the order listed. When the same font name exists in several paths, the first path wins. Within one folder, `.tlf` still wins over `.flf` (OP-02).
+- **Decided (OP-120):** the built-in Standard font comes after every search folder, so a font file named Standard in one, such as FIGlet's own `standard.flf`, wins the name `Standard`, as the first path wins any name (OP-50). `default` in the config's default list (OP-53) and the font of last resort (OP-05) always mean the built-in font.
 - **Decided (OP-14):** the config folder is `$XDG_CONFIG_HOME/marcii` when that variable is set, otherwise `~/.config/marcii`. `--config <file>` loads a different config file for one run.
 - **Decided (OP-82):** an empty or relative `XDG_CONFIG_HOME` is ignored, as the XDG Base Directory Specification requires. When `HOME` is unset or empty too, there is no config folder: no config is read, silently, as for a missing file, and `--init` fails with an error.
 - **Settled:** the input Markdown file has no extension check. **Decided (OP-22):** `-` as an input file name means standard input.
 - **Decided (OP-54):** expand a leading `~` and `$VAR` or `${VAR}` in paths. Relative paths in `config.yaml` are resolved from the config file's folder, and those of the built-in defaults from the config folder (OP-85); relative paths given to `-p` are resolved from the current directory. A missing or unreadable folder is skipped with a warning. Only the top level of each folder is searched, not subfolders.
+- **Decided (OP-122) — expansion:** `~` is expanded alone or before a slash; `~user` stays as written. A variable's name is a POSIX shell's: letters, digits and `_`, not starting with a digit; any other `$` stays as written. An entry that uses a variable that is not set, or `~` while `HOME` is unset or empty, is skipped with a warning that names the variable, rather than expanded to nothing, which would name another folder: `$FONTS/big` would become `/big`. A variable that is set but empty expands to nothing, as in a shell. An entry that expands to nothing names no folder, and is skipped with a warning.
 - **Decided (OP-86):** a built-in search folder, `fonts/` or `themes/` in the config folder (OP-85), that does not exist is skipped silently, so a run with no files at all prints no warning. A folder the user named, in `config.yaml` or with `-p`, still warns when it is missing, and so does a built-in folder that exists but cannot be read.
 
 ## Fonts
@@ -65,6 +67,8 @@ All user data lives in one directory tree (Settled):
 
 **Decided (OP-02):** a font's name is its file name without the `.flf` or `.tlf` extension, matched case-insensitively, so `slant relief` finds `Slant Relief.flf`. If one name exists in both formats, marcii warns and uses the `.tlf` file.
 
+**Decided (OP-121) — file names:** the extension matches in any case (`BIG.FLF`), and names match case-insensitively in every script, by the C library's lower-case mapping in the UTF-8 locale of OP-71, so `élan` finds `Élan.flf`. Within one folder, two files of one format whose names differ only in case, such as `Big.flf` and `big.flf`, go to the first in byte order, with the same warning as a name in both formats, naming every file. Across folders the first folder wins, whatever the case (OP-50). These warnings are printed the first time the font is used, so a folder holding both formats of fonts nobody asks for stays quiet. A file whose name would contain a colon is skipped with a warning that names it, since a font name cannot contain one (OP-46); a file named just `.flf` or `.tlf` is skipped silently, since no list can name it (OP-92).
+
 **Decided (OP-03) — missing glyphs:** for each character, marcii tries in order:
 
 1. The current font's glyph for that character.
@@ -75,7 +79,9 @@ All user data lives in one directory tree (Settled):
 
 A character drawn in a different font sits beside its neighbors without smushing, so a small gap can appear. Since letters and digits are covered by most fonts, this mostly affects symbols.
 
-**Proposed:** the first time a character cannot be drawn in any font, marcii prints a warning on stderr.
+**Decided (OP-123) — empty glyphs:** a glyph whose rows are all empty, which the FIGfont standard lets a font give for a character it does not draw, counts as missing, so the character goes on down the list instead of vanishing. FIGcharacter 0, which the standard calls a font's missing character, plays no part: the order above stands.
+
+**Decided (OP-124) — the gap and its warning:** the gap is as wide as a space found by the same steps, normally the current font's space. When no font of the list has a space, the gap is one column wide, so it always shows. The first time a character cannot be drawn in any font, marcii prints a warning on stderr that names it, once for each such character however often it comes back. Invalid bytes, which make gaps too (OP-22, OP-72), warn once for each distinct sequence.
 
 **Decided (OP-04) — layout overrides:** the layout mode (how tightly glyphs are pushed together) can be overridden per font. In a theme, each font entry in a fallback list may carry an optional layout field. `-f` can also give an optional override for each font it names. With no override, the font's own setting applies.
 
@@ -514,11 +520,11 @@ Rules:
 | --- | --- | --- | --- |
 | CLI | `args.c` | Option syntax and every CLI rule (OP-33 to OP-37, OP-60, OP-61, OP-65, OP-66, OP-69, OP-90 to OP-97) | `argv` → Options |
 | Config | `config.c`, `defaults.c`, `yamltree.c` | Finding the config (OP-14, OP-82, OP-83), built-in defaults (OP-85), `--init` (OP-84), overlaying `config.yaml` (OP-80) | Options → Config |
-| Fonts | `fontdb.c`, `figfont.c`, `smush.c` | Search paths and naming, `.flf`/`.tlf` parsing (OP-01, OP-75, OP-76), the embedded Standard font, layout modes and smushing rules (OP-110 to OP-113) | Config, `-p` → font index |
+| Fonts | `fontdb.c`, `figfont.c`, `smush.c` | Search paths and naming (OP-120 to OP-122), `.flf`/`.tlf` parsing (OP-01, OP-75, OP-76), the embedded Standard font, layout modes and smushing rules (OP-110 to OP-113) | Config, `-p` → font index |
 | Theme | `theme.c` | Theme search, fallbacks, `ask`/`default`/`none`, validation, the style table | Options, Config → Theme |
 | Parse | `markdown.c` | The Markdown subset (OP-101 to OP-103), escapes (OP-100), emphasis, literal passthrough of anything unrecognized (OP-105), directives (OP-104, OP-106) | UTF-8 text → one block at a time |
 | Style | `style.c` | Style-key lookup (`h1.bold`, else `h1`), font chains with `default` resolved one layer down, layouts | Block, Theme → styled runs |
-| Render | `render.c` | The missing-glyph order (OP-03); drawing each word as a tile | Styled runs, fonts → tiles |
+| Render | `render.c` | The missing-glyph order (OP-03, OP-123, OP-124); drawing each word as a tile | Styled runs, fonts → tiles |
 | Layout | `layout.c` | Baselines, wrapping, indentation, list markers and numbering, rules, alignment, vertical gaps | Tiles → rows |
 | Output | `output.c` | Terminal and `-o` sinks, color downgrade, the pause prompt and its erasure, `--static` | Rows and events → bytes |
 | Terminal | `term.c`, `prompt.c` | TTY detection, width, color capability, keys from `/dev/tty`, numbered prompts and show more | Used by Theme, Output, Live |
@@ -723,6 +729,11 @@ New points are added at the end as they come up. "Leaning" means a direction is 
 | OP-111 | Fonts | How wide a character is when its rows differ in width | Decided |
 | OP-112 | Fonts | How Old_Layout is read in a font without Full_Layout, where the FIGfont standard and FIGlet disagree | Decided |
 | OP-113 | Fonts | Whether the smushing rules match a sub-character beyond ASCII by its low byte, as FIGlet does | Decided |
+| OP-120 | Fonts | Which font the name Standard finds when a search folder holds a Standard font file | Decided |
+| OP-121 | Fonts | Font file names: the extension's case, case beyond ASCII, names that differ only in case, colons, and when the two-formats warning is printed | Decided |
+| OP-122 | Fonts | Search path expansion: `~user`, variables that are not set, variable names, entries that expand to nothing | Decided |
+| OP-123 | Fonts | Whether an empty FIGcharacter, or FIGcharacter 0, plays a part in the missing-glyph order | Decided |
+| OP-124 | Fonts | How wide a missing character's gap is, and how often its warning is printed | Decided |
 
 ## Decision log
 
@@ -730,6 +741,11 @@ Each decision gets one row, newest first.
 
 | Date | ID | Decision |
 | --- | --- | --- |
+| 2026-12-10 | OP-124 | A missing character's gap is as wide as the space the font list draws, or one column when no font has one; each character that cannot be drawn warns once, as does each distinct invalid byte sequence |
+| 2026-12-10 | OP-123 | An empty FIGcharacter counts as missing, so the character goes on down the list; FIGcharacter 0 plays no part |
+| 2026-12-10 | OP-122 | `~user` stays as written; an entry that uses an unset variable, or `~` with `HOME` unset, is skipped with a warning, and so is one that expands to nothing |
+| 2026-12-10 | OP-121 | Extensions match in any case and names in every script; in one folder, names that differ only in case go to the first in byte order, with a warning when used, and across folders the first folder wins (OP-50); a name with a colon is skipped with a warning |
+| 2026-12-10 | OP-120 | A Standard font file in a search folder wins over the built-in Standard font, which comes after every folder; `default` and the last-resort font stay built in |
 | 2026-12-10 | OP-113 | The smushing rules compare whole characters, as TOIlet does: a sub-character beyond ASCII is never one of the rules' ASCII characters |
 | 2026-12-10 | OP-112 | A font without Full_Layout reads Old_Layout as FIGlet does: rule 6 (32) is ignored, and with no rule left it smushes universally |
 | 2026-12-10 | OP-111 | A character whose rows differ in width is as wide as its widest row; its shorter rows are blank to their right |
