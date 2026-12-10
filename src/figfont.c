@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <wctype.h>
 
 #include "diag.h"
 #include "gen/standard_flf.h"
@@ -450,10 +451,25 @@ static int scan_code(const struct line *line, uint32_t *code, int *usable)
 }
 
 /*
- * The description (OP-39): the first comment line, decoded like the rest
- * of the file (OP-76), as UTF-8 without the whitespace around it. It stops
- * at a NUL character, which a C string cannot hold. OP-77 asks whether a
- * later line should be used when the first is only decoration.
+ * OP-77: whether c is a letter or a digit, in any script. ASCII is decided
+ * here and the rest by iswalnum, in the UTF-8 locale that utf8_init_locale
+ * sets (OP-71); without one, only ASCII letters and digits count.
+ */
+static int is_alnum(uint32_t c)
+{
+    if (c < 0x80) {
+        return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z')
+               || (c >= 'a' && c <= 'z');
+    }
+    return iswalnum((wint_t)c) != 0;
+}
+
+/*
+ * The description a comment line gives (OP-39, OP-77): the line, decoded
+ * like the rest of the file (OP-76), as UTF-8 without the whitespace
+ * around it, when it has a letter or a digit in it; "" otherwise, so that a
+ * blank line or a row of "=" gives none. It stops at a NUL character,
+ * which a C string cannot hold.
  */
 static const char *describe(struct parser *ps, const struct line *line)
 {
@@ -461,6 +477,7 @@ static const char *describe(struct parser *ps, const struct line *line)
     size_t first = 0;
     size_t len = 0;
     size_t i;
+    int text = 0;
     char *out;
 
     for (i = 0; i < n; i++) {
@@ -468,6 +485,10 @@ static const char *describe(struct parser *ps, const struct line *line)
             n = i;
             break;
         }
+        text = text || is_alnum(ps->buf[i]);
+    }
+    if (!text) {
+        return "";
     }
     while (n > 0 && is_space(ps->buf[n - 1])) {
         n--;
@@ -683,7 +704,11 @@ struct figfont *figfont_parse(const char *data, size_t len, const char *name,
         return give_up(&ps);
     }
 
-    /* The comment lines; the first is the description (OP-39). */
+    /*
+     * The comment lines. OP-77: the first with a letter or a digit in it is
+     * the description (OP-39); a description is never "", so "" means none
+     * yet.
+     */
     if (ps.r.left < (unsigned long)ps.comment_lines) {
         refuse(&ps, "it ends inside its comments, which its header says "
                "take %d lines", ps.comment_lines);
@@ -691,7 +716,7 @@ struct figfont *figfont_parse(const char *data, size_t len, const char *name,
     }
     for (i = 0; i < ps.comment_lines; i++) {
         next_line(&ps.r, &line);
-        if (i == 0) {
+        if (f->description[0] == '\0') {
             f->description = describe(&ps, &line);
         }
     }

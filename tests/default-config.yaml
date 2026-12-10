@@ -1,0 +1,36 @@
+# marcii configuration: $XDG_CONFIG_HOME/marcii/config.yaml, or ~/.config/marcii/config.yaml (OP-14).
+# A missing key uses the built-in default shown here.
+# Relative paths start from the folder this file is in (OP-54).
+
+font_paths:                    # searched in order; first match wins (OP-06, OP-50)
+  - fonts
+theme_paths:                   # themes found the same way as fonts
+  - themes
+
+default_theme: none            # used for -t default; "none" until you add a theme
+ask_for_theme: no              # yes = ask when neither -t nor -a is given; no = use default_theme
+default_font: [Standard]       # font list; entries may carry layouts, e.g. { name: Big, layout: full }
+
+list_limit:                    # entries per page in prompts (OP-50, OP-55)
+  fonts: 32
+  themes: 32
+
+indent:                        # OP-17
+  spaces: 2                    # source spaces per indent level
+  columns: 8                   # rendered columns per indent level
+
+list_marker: ["*"]             # default marker when the theme gives none (OP-56)
+
+align: leading                 # alignment at the start of each input file (OP-63)
+
+wrap: word                     # word | char | chop | none, or a combination (OP-28)
+width:                         # OP-30
+  terminal: auto               # auto = current terminal width, or a number
+  other: 128                   # when output is not a terminal; none = unlimited
+
+spacing:                       # gap in rendered lines; may be negative (OP-20, OP-26, OP-59)
+  line: 1                      # after a single newline
+  paragraph: 3                 # after one or more blank lines
+  wrapped: 1                   # between the pieces of one wrapped line
+
+color: auto                    # auto | always | never (OP-32)

@@ -127,7 +127,7 @@ check_usage "OP-69: --version with another argument is a usage error" \
 run notes.md
 check "a valid argument list this build cannot run yet exits with 1, a\
  runtime error; a placeholder until the run sequence is built" 1 \
-    'marcii: not built yet: this build only prints --help and --version'
+    'marcii: not built yet: this build only runs --init, --help and --version'
 
 CLOSED_STDOUT=1 run --version
 check "a write error on stdout exits with 1, a runtime error, and prints\

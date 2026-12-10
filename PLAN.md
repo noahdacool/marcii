@@ -57,15 +57,17 @@ Spec references point to sections and open points (OP-NN) in `SPEC.md`.
   - Spec: Files and directories; Fonts; OP-02, OP-03, OP-06, OP-50, OP-54.
   - Done when: golden and unit tests cover each naming and fallback rule.
 
-- [ ] **M5 — Config and `--init`**
+- [x] **M5 — Config and `--init`**
   - Depends on: M1.
   - Build: `yamltree.c` over libyaml; `config.c` (finding the config through
     `$XDG_CONFIG_HOME`, `~/.config` and `--config`; overlaying it on the
     defaults; warning about an invalid file); `defaults.c`; `--init`.
-  - Spec: Configuration file; OP-13, OP-14, OP-66.
-  - Done when: the file `--init` writes is identical to the reference config in
-    `SPEC.md`, running `--init` twice reports what already exists, and a
-    missing config is silent while an invalid one warns.
+  - Spec: Configuration file; OP-13, OP-14, OP-66, OP-80 to OP-85.
+  - Done when: the file `--init` writes holds every key at its built-in
+    default and reads back as exactly those defaults (OP-85: the config in
+    `SPEC.md` is an example, not the source of the defaults), running
+    `--init` twice reports what already exists, and a missing config is
+    silent while an invalid one warns.
 
 - [x] **M6 — Command line**
   - Depends on: M1.

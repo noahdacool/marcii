@@ -41,9 +41,11 @@ COMPILE = $(CC) $(STD) $(WARN) $(CFLAGS) $(INCLUDES)
 
 # marcii's objects and headers. A new module adds its object to OBJS, its
 # header to HDRS, and a rule below.
-OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/arena.o $(B)/diag.o $(B)/utf8.o \
-	$(B)/figfont.o $(B)/args.o
-HDRS = src/arena.h src/diag.h src/utf8.h src/figfont.h src/args.h
+OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/arena.o $(B)/args.o \
+	$(B)/config.o $(B)/defaults.o $(B)/diag.o $(B)/figfont.o $(B)/utf8.o \
+	$(B)/yamltree.o
+HDRS = src/arena.h src/args.h src/config.h src/defaults.h src/diag.h \
+	src/figfont.h src/utf8.h src/yamltree.h
 
 # Every object depends on every header, on this file, and on $(B)/flags,
 # which changes whenever the compiler or the flags do.
@@ -65,16 +67,20 @@ test:
 	$(DEBUG_MAKE) build/debug/marcii build/debug/test_embed \
 		build/debug/test_arena build/debug/test_diag build/debug/test_utf8 \
 		build/debug/test_figfont build/debug/figfont_dump \
+		build/debug/test_yamltree build/debug/test_config \
 		build/debug/test_args
 	build/debug/test_embed data/standard.flf
 	build/debug/test_arena
 	build/debug/test_diag
 	build/debug/test_utf8
 	build/debug/test_figfont data/standard.flf
+	build/debug/test_yamltree
+	build/debug/test_config tests/default-config.yaml
 	build/debug/test_args
 	sh tests/standard_font.sh data/standard.flf
 	sh tests/figlet_fonts.sh build/debug/figfont_dump
 	sh tests/exit_status.sh build/debug/marcii
+	sh tests/config.sh build/debug/marcii tests/default-config.yaml
 	sh tests/run.sh build/debug/marcii
 
 install: marcii
@@ -108,6 +114,14 @@ $(B)/arena.o: src/arena.c $(DEPS)
 	@mkdir -p $(B)
 	$(COMPILE) -c src/arena.c -o $@
 
+$(B)/config.o: src/config.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/config.c -o $@
+
+$(B)/defaults.o: src/defaults.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/defaults.c -o $@
+
 $(B)/diag.o: src/diag.c $(DEPS)
 	@mkdir -p $(B)
 	$(COMPILE) -c src/diag.c -o $@
@@ -123,6 +137,10 @@ $(B)/figfont.o: src/figfont.c $(DEPS)
 $(B)/args.o: src/args.c $(DEPS)
 	@mkdir -p $(B)
 	$(COMPILE) -c src/args.c -o $@
+
+$(B)/yamltree.o: src/yamltree.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/yamltree.c -o $@
 
 # The Standard font, built into the binary (OP-05): tools/embed turns
 # data/standard.flf into a C byte array in src/gen/.
@@ -206,5 +224,18 @@ $(B)/test_args: tests/unit/test_args.c $(B)/args.o $(B)/arena.o \
 		$(B)/diag.o $(UNIT_DEPS)
 	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_args.c $(B)/unit.o \
 		$(B)/args.o $(B)/arena.o $(B)/diag.o $(LDLIBS)
+
+$(B)/test_yamltree: tests/unit/test_yamltree.c $(B)/yamltree.o \
+		$(B)/arena.o $(B)/diag.o $(B)/libyaml.a $(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_yamltree.c $(B)/unit.o \
+		$(B)/yamltree.o $(B)/arena.o $(B)/diag.o $(B)/libyaml.a $(LDLIBS)
+
+CONFIG_TEST_OBJS = $(B)/config.o $(B)/defaults.o $(B)/yamltree.o \
+	$(B)/arena.o $(B)/diag.o
+
+$(B)/test_config: tests/unit/test_config.c $(CONFIG_TEST_OBJS) \
+		$(B)/libyaml.a $(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_config.c $(B)/unit.o \
+		$(CONFIG_TEST_OBJS) $(B)/libyaml.a $(LDLIBS)
 
 .PHONY: all debug test install clean FORCE

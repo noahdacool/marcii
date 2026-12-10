@@ -2,8 +2,9 @@
  * marcii: render Markdown as large ASCII-art text with FIGlet fonts.
  *
  * main follows SPEC.md § Architecture, run sequence. So far it parses the
- * command line (args.c) and prints the help and the version; the config,
- * fonts, themes and rendering arrive in later milestones (PLAN.md).
+ * command line (args.c), runs --init, loads the config (config.c), and
+ * prints the help and the version; fonts, themes and rendering arrive in
+ * later milestones (PLAN.md).
  */
 #include <errno.h>
 #include <stdio.h>
@@ -11,6 +12,7 @@
 
 #include "arena.h"
 #include "args.h"
+#include "config.h"
 #include "diag.h"
 #include "utf8.h"
 
@@ -45,6 +47,7 @@ int main(int argc, char **argv)
 {
     struct arena setup;
     struct options opts;
+    struct config cfg;
     const char *reason;
 
     /* OP-71: display widths are measured in a UTF-8 locale. */
@@ -59,7 +62,20 @@ int main(int argc, char **argv)
         return diag_finish();
     }
 
-    /* Steps 2 and 3, --init and loading the config, come here (M5). */
+    /*
+     * Step 2. OP-66: --init creates the config folder and files at the
+     * default location, then the run goes on.
+     */
+    if (opts.init) {
+        config_init();
+    }
+
+    /*
+     * Step 3. OP-13, OP-14, OP-83: the built-in defaults, overlaid by
+     * config.yaml or by the file --config names. A missing config.yaml is
+     * silent; a missing --config file, or a file that is invalid, warns.
+     */
+    config_load(&cfg, opts.config);
 
     /*
      * Step 4: -h, --version or -l prints and exits. -h and --version stand
@@ -69,12 +85,13 @@ int main(int argc, char **argv)
         print(args_help());
     } else if (opts.version) {
         print("marcii " MARCII_VERSION "\n");
-    } else {
-        /* Until the rest of the run sequence is built (PLAN.md). */
+    } else if (opts.list != 0 || opts.example || opts.input_count > 0) {
+        /* Until listing and rendering are built (PLAN.md). */
         diag_error(DIAG_EXIT_RUNTIME,
-                   "not built yet: this build only prints --help and "
+                   "not built yet: this build only runs --init, --help and "
                    "--version");
     }
+    config_free(&cfg);
     arena_free(&setup);
     return diag_finish();
 }
