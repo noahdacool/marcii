@@ -19,7 +19,7 @@ Use this format for each entry:
 
 ## OP-90 — May `-w` be combined with `-l`?
 
-- Raised by: M6, PR #M6PR
+- Raised by: M6, PR #6
 - Question: OP-39 says `-l` output is "chopped at the terminal width or the
   `-w` width", but the option table, OP-65 and OP-66 say `-l` "may be
   combined only with --config, -p and --init". Both cannot hold: either `-w`
@@ -36,7 +36,7 @@ Use this format for each entry:
 
 ## OP-91 — Does `--` end the options?
 
-- Raised by: M6, PR #M6PR
+- Raised by: M6, PR #6
 - Question: the spec does not mention `--`. POSIX (Utility Syntax
   Guideline 10) and most programs read it as the end of the options, so
   that a file whose name begins with `-` can be named: `marcii --
@@ -51,7 +51,7 @@ Use this format for each entry:
 
 ## OP-92 — Empty names on the command line
 
-- Raised by: M6, PR #M6PR
+- Raised by: M6, PR #6
 - Question: what does an empty name mean? It can be an empty entry in a
   list (`-t a,,b`, `-t dark,`, `-p a::b`, `--theme=`), a `-f` entry with a
   layout but no name (`-f :full`), an empty `-o` or `--config` file name,
@@ -72,7 +72,7 @@ Use this format for each entry:
 
 ## OP-93 — Spaces inside a list entry
 
-- Raised by: M6, PR #M6PR
+- Raised by: M6, PR #6
 - Question: OP-34 says list arguments are "comma-separated with no
   spaces", but font names may contain spaces; OP-02's own example is
   `Slant Relief`. Does "no spaces" forbid `-f "Slant Relief"`, and what
@@ -90,7 +90,7 @@ Use this format for each entry:
 
 ## OP-94 — Values outside an option's fixed set
 
-- Raised by: M6, PR #M6PR
+- Raised by: M6, PR #6
 - Question: what happens to `--color=sometimes`, `-l colors`, or a `-f`
   layout such as `Big:wide`, `Big:` or `a:b:full`? OP-29 makes an invalid
   `-w` combination a warning, after which the configured default applies;
@@ -109,7 +109,7 @@ Use this format for each entry:
 
 ## OP-95 — An input file named twice
 
-- Raised by: M6, PR #M6PR
+- Raised by: M6, PR #6
 - Question: OP-34 drops duplicates in list arguments, so `-r a.md,a.md`
   renders `a.md` once. Bare arguments are not a list argument: is a file
   named twice among them, or once in `-r` and once bare, rendered twice?
@@ -126,7 +126,7 @@ Use this format for each entry:
 
 ## OP-96 — May `-e` be combined with bare input files?
 
-- Raised by: M6, PR #M6PR
+- Raised by: M6, PR #6
 - Question: the option table says `-e` is "not allowed with `-r`", and that
   `-r`'s flag "is optional: bare arguments are input files". Is `marcii -e
   hello notes.md` ill-formed too?
