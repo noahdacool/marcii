@@ -1,20 +1,21 @@
 #!/bin/sh
 # Checks --init and the config file on the marcii binary (SPEC.md §
-# Configuration file; OP-13, OP-14, OP-66, OP-82, OP-84).
+# Configuration file; OP-13, OP-14, OP-66, OP-82, OP-84, OP-85).
 #
-#   sh tests/config.sh MARCII SPEC.md
+#   sh tests/config.sh MARCII tests/default-config.yaml
 #
 # Each case runs MARCII in a clean environment, as tests/run.sh does, with
 # HOME and XDG_CONFIG_HOME pointing into a temporary folder, or unset, as
 # the case says. A case passes when marcii exits with the expected status
 # and prints exactly the expected lines on stderr; other checks look at the
-# files it leaves. The file --init writes is compared with the reference
-# config in SPEC.md itself.
+# files it leaves. The file --init writes is compared with its golden copy,
+# tests/default-config.yaml: the default config is decided in src/defaults.c,
+# not by the example in SPEC.md (OP-85), so change the copy only on purpose.
 
 set -u
 
 if [ $# -ne 2 ]; then
-    echo "usage: sh tests/config.sh MARCII SPEC.md" >&2
+    echo "usage: sh tests/config.sh MARCII DEFAULT_CONFIG" >&2
     exit 2
 fi
 
@@ -22,7 +23,7 @@ case $1 in
     /*) marcii=$1 ;;
     *) marcii=$(pwd)/$1 ;;
 esac
-spec=$2
+golden=$2
 if [ ! -x "$marcii" ]; then
     echo "tests/config.sh: $marcii: not an executable file" >&2
     exit 2
@@ -37,15 +38,12 @@ trap 'exit 130' INT TERM
 passed=0
 failed=0
 
-# The reference config: the first yaml block of § Configuration file.
-awk '/^## Configuration file$/ { section = 1 }
-     section && /^```yaml$/ { inside = 1; next }
-     inside && /^```$/ { exit }
-     inside' "$spec" > "$tmp/reference.yaml"
-if [ ! -s "$tmp/reference.yaml" ]; then
-    echo "tests/config.sh: no reference config found in $spec" >&2
+# The golden copy of the default config.yaml.
+if [ ! -s "$golden" ]; then
+    echo "tests/config.sh: $golden: not a file with text in it" >&2
     exit 2
 fi
+cp "$golden" "$tmp/default.yaml" || exit 2
 
 # run HOME XDG_CONFIG_HOME ARGS...: runs marcii with the two variables set
 # as given, where "-" leaves one unset. stdout goes to $tmp/out, stderr to
@@ -136,8 +134,9 @@ want "marcii: created $c" \
     "marcii: created $c/themes"
 check "OP-66, OP-84: --init creates ~/.config/marcii, config.yaml, fonts\
  and themes, and prints each path on stderr" 0
-check_that "OP-66: the config.yaml --init writes is SPEC.md's reference\
- config, byte for byte" cmp -s "$tmp/reference.yaml" "$c/config.yaml"
+check_that "OP-66, OP-85: the config.yaml --init writes is\
+ tests/default-config.yaml, byte for byte" cmp -s "$tmp/default.yaml"\
+    "$c/config.yaml"
 check_that "OP-66: --init creates fonts and themes as empty folders" \
     eval 'empty_dir "$c/fonts" && empty_dir "$c/themes"'
 check_that "OP-84: --init prints nothing on stdout" test ! -s "$tmp/out"
@@ -153,7 +152,7 @@ want "marcii: $c already exists; left alone" \
 check "OP-66, OP-84: --init run twice reports what already exists, and is\
  not an error" 0
 check_that "OP-66: --init run twice leaves config.yaml as it was" \
-    cmp -s "$tmp/reference.yaml" "$c/config.yaml"
+    cmp -s "$tmp/default.yaml" "$c/config.yaml"
 
 printf 'color: never\n' > "$c/config.yaml"
 run "$h" - --init
@@ -186,8 +185,9 @@ check_that "OP-14, OP-66: with XDG_CONFIG_HOME set, --init leaves ~/.config\
  alone" test ! -e "$h/.config"
 check_that "OP-84: --init creates a missing \$XDG_CONFIG_HOME with mode 700"\
     mode_700 "$x"
-check_that "OP-66: the config.yaml in \$XDG_CONFIG_HOME/marcii is the\
- reference config" cmp -s "$tmp/reference.yaml" "$x/marcii/config.yaml"
+check_that "OP-66, OP-85: the config.yaml in \$XDG_CONFIG_HOME/marcii is\
+ the same default config" cmp -s "$tmp/default.yaml"\
+    "$x/marcii/config.yaml"
 
 h=$tmp/h4
 mkdir "$h"

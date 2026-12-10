@@ -289,7 +289,7 @@ static const struct key spacing_keys[] = {
     { .name = NULL }
 };
 
-/* The keys of the reference config (SPEC.md § Configuration file). */
+/* The keys of the config file (SPEC.md § Configuration file). */
 static const struct key config_keys[] = {
     { .name = "font_paths", .type = T_PATHS, .offset = AT(font_paths) },
     { .name = "theme_paths", .type = T_PATHS, .offset = AT(theme_paths) },
@@ -322,7 +322,7 @@ static void *member(struct config *cfg, size_t offset)
 }
 
 /*
- * YAML 1.1's booleans, which the reference config's "no" is, in the forms
+ * YAML 1.1's booleans, which the default config's "no" is, in the forms
  * PyYAML accepts.
  */
 static const char *const yes_words[] = {
@@ -586,10 +586,14 @@ static void read_key(struct reader *r, const struct key *k, const char *name,
 
     switch (k->type) {
     case T_PATHS:
-        if (!read_strings(r, v, 0, dest, &bad)) {
+        if (!read_strings(r, v, 0, &((struct config_paths *)dest)->list,
+                          &bad)) {
             warn_at(r, bad, "'%s' must be a list of folders; " USE_DEFAULT,
                     name);
+            return;
         }
+        /* OP-54: relative paths in a file start from its folder. */
+        ((struct config_paths *)dest)->dir = cfg->dir;
         return;
     case T_MARKERS:
         if (!read_strings(r, v, 1, dest, &bad)) {
@@ -715,6 +719,7 @@ static void read_map(struct reader *r, const struct key *keys,
 void config_load(struct config *cfg, const char *file)
 {
     const char *path = file;
+    const char *default_dir;
     struct yamltree_node *root;
     struct yamltree_error err;
     struct reader r;
@@ -726,15 +731,21 @@ void config_load(struct config *cfg, const char *file)
     defaults_config(cfg);
     cfg->file = NULL;
     cfg->dir = NULL;
+    /*
+     * OP-85: the built-in folders, fonts and themes, are in the default
+     * config folder, whichever file is read; with none (OP-82), they name
+     * no folder.
+     */
+    default_dir = config_default_dir(&cfg->arena);
+    cfg->font_paths.dir = default_dir;
+    cfg->theme_paths.dir = default_dir;
 
     if (path == NULL) {
-        const char *dir = config_default_dir(&cfg->arena);
-
         /* OP-82: with no default folder, there is no config to find. */
-        if (dir == NULL) {
+        if (default_dir == NULL) {
             return;
         }
-        path = join(&cfg->arena, dir, "config.yaml");
+        path = join(&cfg->arena, default_dir, "config.yaml");
     } else {
         path = arena_strdup(&cfg->arena, path);
     }
@@ -764,21 +775,25 @@ void config_load(struct config *cfg, const char *file)
                   err.column, err.text);
         return;
     }
+    /* OP-80: a top level that is not a mapping makes the file invalid. */
+    if (root != NULL && !yamltree_is_null(root)
+        && root->kind != YAMLTREE_MAPPING) {
+        diag_warn("%s:%zu:%zu: a config file must be a mapping of keys to "
+                  "values; " USE_DEFAULTS, path, root->line, root->column);
+        return;
+    }
+    cfg->file = path;
+    /*
+     * OP-54: relative paths in the file start from its folder. Set before
+     * the keys are read, for font_paths and theme_paths take it.
+     */
+    cfg->dir = folder_of(&cfg->arena, path);
     /* An empty file, or one with only comments, sets nothing. */
     if (root != NULL && !yamltree_is_null(root)) {
-        if (root->kind != YAMLTREE_MAPPING) {
-            diag_warn("%s:%zu:%zu: a config file must be a mapping of keys "
-                      "to values; " USE_DEFAULTS,
-                      path, root->line, root->column);
-            return;
-        }
         r.cfg = cfg;
         r.file = path;
         read_map(&r, config_keys, NULL, root);
     }
-    cfg->file = path;
-    /* OP-54: relative paths in the file start from its folder. */
-    cfg->dir = folder_of(&cfg->arena, path);
 }
 
 void config_free(struct config *cfg)

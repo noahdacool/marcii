@@ -71,10 +71,10 @@ test:
 	build/debug/test_diag
 	build/debug/test_utf8
 	build/debug/test_yamltree
-	build/debug/test_config SPEC.md
+	build/debug/test_config tests/default-config.yaml
 	sh tests/standard_font.sh data/standard.flf
 	sh tests/exit_status.sh build/debug/marcii
-	sh tests/config.sh build/debug/marcii SPEC.md
+	sh tests/config.sh build/debug/marcii tests/default-config.yaml
 	sh tests/run.sh build/debug/marcii
 
 install: marcii

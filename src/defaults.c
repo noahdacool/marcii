@@ -4,21 +4,21 @@
 #include "defaults.h"
 
 /*
- * OP-66: the file --init writes, identical to the reference config in
- * SPEC.md § Configuration file. Its values are the ones defaults_config
- * sets below. Long lines are split only to fit this source file.
+ * OP-66: the file --init writes. Its values are the ones defaults_config
+ * sets below; tests/default-config.yaml is its golden copy. Long lines are
+ * split only to fit this source file.
  */
 const char defaults_config_text[] =
     "# marcii configuration: $XDG_CONFIG_HOME/marcii/config.yaml, or"
     " ~/.config/marcii/config.yaml (OP-14).\n"
     "# A missing key uses the built-in default shown here.\n"
+    "# Relative paths start from the folder this file is in (OP-54).\n"
     "\n"
     "font_paths:                    # searched in order; first match wins"
     " (OP-06, OP-50)\n"
-    "  - ~/.config/marcii/fonts\n"
-    "theme_paths:                   # NEW: themes found the same way as"
-    " fonts\n"
-    "  - ~/.config/marcii/themes\n"
+    "  - fonts\n"
+    "theme_paths:                   # themes found the same way as fonts\n"
+    "  - themes\n"
     "\n"
     "default_theme: none            # used for -t default; \"none\" until"
     " you add a theme\n"
@@ -62,12 +62,12 @@ const char defaults_config_text[] =
 const size_t defaults_config_length = sizeof defaults_config_text - 1;
 
 /*
- * OP-06, OP-13, OP-85: the default search paths are the entries the
- * reference file writes, kept as written; ~ is expanded where they are
- * used (OP-54).
+ * OP-06, OP-85: the default search paths are the fonts and themes folders
+ * of the default config folder. They are relative, as in the default file,
+ * and config_load sets the default config folder as their dir.
  */
-static const char *const font_paths[] = { "~/.config/marcii/fonts" };
-static const char *const theme_paths[] = { "~/.config/marcii/themes" };
+static const char *const font_paths[] = { "fonts" };
+static const char *const theme_paths[] = { "themes" };
 
 /* OP-53: the config's default list; Standard is also the built-in font. */
 static const struct config_font default_font[] = {
@@ -79,10 +79,12 @@ static const char *const list_marker[] = { "*" };
 
 void defaults_config(struct config *cfg)
 {
-    cfg->font_paths.items = font_paths;
-    cfg->font_paths.count = sizeof font_paths / sizeof font_paths[0];
-    cfg->theme_paths.items = theme_paths;
-    cfg->theme_paths.count = sizeof theme_paths / sizeof theme_paths[0];
+    cfg->font_paths.list.items = font_paths;
+    cfg->font_paths.list.count = sizeof font_paths / sizeof font_paths[0];
+    cfg->font_paths.dir = NULL;
+    cfg->theme_paths.list.items = theme_paths;
+    cfg->theme_paths.list.count = sizeof theme_paths / sizeof theme_paths[0];
+    cfg->theme_paths.dir = NULL;
 
     /* "none" until the user adds a theme. */
     cfg->default_theme = "none";

@@ -1,10 +1,11 @@
 /*
  * Unit tests for src/config.c and src/defaults.c: the built-in defaults and
- * the reference config (OP-13, OP-66), finding the config file (OP-14,
- * OP-82, OP-83), and how each key of a config file is read (OP-13, OP-80,
+ * the default config.yaml (OP-13, OP-66, OP-85), finding the config file
+ * (OP-14, OP-82, OP-83), the folders that relative search paths start from
+ * (OP-54, OP-85), and how each key of a config file is read (OP-13, OP-80,
  * OP-81).
  *
- *   test_config SPEC.md
+ *   test_config tests/default-config.yaml
  *
  * Each load runs in a child process with an environment of its own, so the
  * user's own files never take part, and the warnings it prints are its own.
@@ -34,8 +35,8 @@ static char case_file[300];
 
 /* The built-in defaults, as print_config prints them. */
 static const char default_dump[] =
-    "font_paths: [~/.config/marcii/fonts]\n"
-    "theme_paths: [~/.config/marcii/themes]\n"
+    "font_paths: [fonts]\n"
+    "theme_paths: [themes]\n"
     "default_theme: none\n"
     "ask_for_theme: no\n"
     "default_font: [Standard]\n"
@@ -100,9 +101,9 @@ static void print_config(const struct config *c)
     size_t i;
 
     printf("font_paths: ");
-    print_list(&c->font_paths, 0);
+    print_list(&c->font_paths.list, 0);
     printf("\ntheme_paths: ");
-    print_list(&c->theme_paths, 0);
+    print_list(&c->theme_paths.list, 0);
     printf("\ndefault_theme: %s\n", c->default_theme);
     printf("ask_for_theme: %s\n", c->ask_for_theme ? "yes" : "no");
     printf("default_font: [");
@@ -147,7 +148,7 @@ static void print_config(const struct config *c)
 /* What a child does. */
 enum mode {
     LOAD,     /* print the config config_load gives */
-    FILE_DIR, /* print the file and dir config_load gives */
+    FILE_DIR, /* print the file and folders config_load gives */
     DEFAULTS, /* print the config defaults_config gives */
     DEFAULT_DIR /* print what config_default_dir gives */
 };
@@ -207,6 +208,9 @@ static int child(void *arg)
     if (l->mode == FILE_DIR) {
         printf("file: %s\ndir: %s\n", cfg.file != NULL ? cfg.file : "(none)",
                cfg.dir != NULL ? cfg.dir : "(none)");
+        printf("font_paths.dir: %s\ntheme_paths.dir: %s\n",
+               cfg.font_paths.dir != NULL ? cfg.font_paths.dir : "(none)",
+               cfg.theme_paths.dir != NULL ? cfg.theme_paths.dir : "(none)");
     } else {
         print_config(&cfg);
     }
@@ -350,63 +354,48 @@ static void expect_text(const char *name, const char *text,
 /* The warning an invalid value gives, for the value at line:column. */
 #define BAD(pos, text) "marcii: warning: @:" pos ": " text "\n"
 
-static void test_defaults(const char *spec)
+static void test_defaults(const char *golden)
 {
     struct load l = { DEFAULTS, NULL, NULL, NULL, NULL, 1 };
     FILE *f;
-    char *text = NULL;
-    size_t cap = 0;
-    size_t len = 0;
-    const char *start;
-    const char *end;
+    char *text;
+    long size;
+    int same;
 
-    expect("OP-13: the built-in defaults are the values of the reference "
-           "config", &l, default_dump, "", NULL);
+    expect("OP-13, OP-85: the built-in defaults", &l, default_dump, "",
+           NULL);
     expect_text("OP-13, OP-66: the default config.yaml sets exactly the "
                 "built-in defaults, silently", defaults_config_text,
                 NO_CHANGES, "");
 
-    if (spec == NULL) {
-        unit_skip(&u, "OP-66: the default config.yaml is SPEC.md's "
-                  "reference config", "no SPEC.md given");
+    if (golden == NULL) {
+        unit_skip(&u, "OP-66, OP-85: the default config.yaml is "
+                  "tests/default-config.yaml", "no golden copy given");
         return;
     }
-    f = fopen(spec, "rb");
-    if (f == NULL) {
-        perror(spec);
+    f = fopen(golden, "rb");
+    if (f == NULL || fseek(f, 0, SEEK_END) != 0 || (size = ftell(f)) < 0
+        || fseek(f, 0, SEEK_SET) != 0) {
+        perror(golden);
         exit(2);
     }
-    for (;;) {
-        if (cap - len < 4096) {
-            cap = cap * 2 + 65536;
-            text = realloc(text, cap);
-            if (text == NULL) {
-                abort();
-            }
-        }
-        if (fread(text + len, 1, cap - len - 1, f) == 0) {
-            break;
-        }
-        len += strlen(text + len);
-        text[len] = '\0';
+    text = malloc((size_t)size + 1);
+    if (text == NULL
+        || fread(text, 1, (size_t)size, f) != (size_t)size) {
+        perror(golden);
+        exit(2);
     }
     fclose(f);
-    text[len] = '\0';
-    /* The first yaml block after the heading of the config section. */
-    start = strstr(text, "\n## Configuration file\n");
-    start = start != NULL ? strstr(start, "\n```yaml\n") : NULL;
-    end = start != NULL ? strstr(start + 9, "\n```\n") : NULL;
-    if (end == NULL) {
-        unit_check(&u, 0, "OP-66: SPEC.md has a reference config");
-    } else {
-        start += 9;
-        end += 1;
-        unit_check(&u, (size_t)(end - start) == defaults_config_length
-                   && memcmp(start, defaults_config_text,
-                             defaults_config_length) == 0,
-                   "OP-66: the default config.yaml is SPEC.md's reference "
-                   "config, byte for byte (%zu bytes)",
-                   defaults_config_length);
+    same = (size_t)size == defaults_config_length
+           && memcmp(text, defaults_config_text, defaults_config_length) == 0;
+    /*
+     * OP-85: this source, not SPEC.md's example, decides the default file;
+     * the golden copy makes every change to it show in review.
+     */
+    if (!unit_check(&u, same, "OP-66, OP-85: the default config.yaml is "
+                    "%s, byte for byte (%zu bytes)", golden,
+                    defaults_config_length)) {
+        unit_detail("%s has %ld bytes", golden, size);
     }
     free(text);
 }
@@ -942,40 +931,109 @@ static void test_location(void)
     free(always);
 }
 
+/*
+ * The file and folders config_load gives, as FILE_DIR prints them: file,
+ * dir, then the folders that font_paths and theme_paths start from, "-"
+ * standing for "(none)".
+ */
+static void expect_dirs(const char *name, const struct load *l,
+                        const char *file, const char *dir,
+                        const char *fonts, const char *themes,
+                        const char *err, const char *err_path)
+{
+    char want[2048];
+
+    snprintf(want, sizeof want,
+             "file: %s\ndir: %s\nfont_paths.dir: %s\ntheme_paths.dir: %s\n",
+             strcmp(file, "-") == 0 ? "(none)" : file,
+             strcmp(dir, "-") == 0 ? "(none)" : dir,
+             strcmp(fonts, "-") == 0 ? "(none)" : fonts,
+             strcmp(themes, "-") == 0 ? "(none)" : themes);
+    expect(name, l, want, err, err_path);
+}
+
 static void test_file_dir(void)
 {
     struct load l = { FILE_DIR, NULL, NULL, NULL, NULL, 1 };
-    char home2[300], sub[300];
-    char want[1024];
+    char home2[300], home3[300], sub[300], xdg[300];
+    char dir[400], xdir[400], dir3[400], tmpdef[400];
+    char file[512], xfile[512];
 
     at(home2, sizeof home2, "home2");
+    at(home3, sizeof home3, "home3");
     at(sub, sizeof sub, "sub");
+    at(xdg, sizeof xdg, "xdg");
+    snprintf(dir, sizeof dir, "%s/.config/marcii", home2);
+    snprintf(file, sizeof file, "%s/config.yaml", dir);
+    snprintf(xdir, sizeof xdir, "%s/marcii", xdg);
+    snprintf(xfile, sizeof xfile, "%s/config.yaml", xdir);
+    snprintf(tmpdef, sizeof tmpdef, "%s/.config/marcii", tmp);
 
     l.home = home2;
-    snprintf(want, sizeof want,
-             "file: %s/.config/marcii/config.yaml\ndir: %s/.config/marcii\n",
-             home2, home2);
-    expect("OP-54: the config remembers its file and folder, which relative "
-           "paths start from", &l, want, "", NULL);
+    expect_dirs("OP-54: the config remembers its file and folder, which "
+                "relative paths start from", &l, file, dir, dir, dir, "",
+                NULL);
     l.file = "sub/x.yaml";
     l.cwd = tmp;
-    expect("OP-54: a relative --config file's folder is relative too", &l,
-           "file: sub/x.yaml\ndir: sub\n", "", NULL);
+    expect_dirs("OP-54: a relative --config file's folder is relative too",
+                &l, "sub/x.yaml", "sub", dir, dir, "", NULL);
     l.file = "x.yaml";
     l.cwd = sub;
-    expect("OP-54: a --config file in the current folder has the folder .",
-           &l, "file: x.yaml\ndir: .\n", "", NULL);
-    l.file = NULL;
+    expect_dirs("OP-54: a --config file in the current folder has the "
+                "folder .", &l, "x.yaml", ".", dir, dir, "", NULL);
     l.cwd = NULL;
+
+    /* OP-85: the built-in folders are in the default config folder. */
+    write_file(case_file, "font_paths: [f]\n", 16);
+    l.file = case_file;
+    expect_dirs("OP-54, OP-85: font_paths read from a file starts from the "
+                "file's folder, and the built-in theme_paths from the default "
+                "config folder", &l, case_file, tmp, tmp, dir, "", NULL);
+    write_file(case_file, "theme_paths: []\ncolor: never\n", 29);
+    expect_dirs("OP-85: a --config file without font_paths keeps the "
+                "built-in folders in the default config folder, not in the "
+                "file's", &l, case_file, tmp, dir, tmp, "", NULL);
+    write_file(case_file, "font_paths: f\n", 14);
+    expect_dirs("OP-80, OP-85: an invalid font_paths keeps the built-in "
+                "folders in the default config folder", &l, case_file, tmp,
+                dir, dir,
+                BAD("1:13", "'font_paths' must be a list of folders; using "
+                    "the built-in default"), case_file);
+    l.file = NULL;
+    l.xdg = xdg;
+    expect_dirs("OP-14, OP-85: with XDG_CONFIG_HOME set, the built-in "
+                "folders are in $XDG_CONFIG_HOME/marcii", &l,
+                xfile, xdir, xdir, xdir, "", NULL);
+    l.xdg = NULL;
+
+    /* The default config.yaml, where --init puts it. */
+    make_dir(home3);
+    snprintf(dir3, sizeof dir3, "%s/.config", home3);
+    make_dir(dir3);
+    snprintf(dir3, sizeof dir3, "%s/.config/marcii", home3);
+    make_dir(dir3);
+    snprintf(file, sizeof file, "%s/config.yaml", dir3);
+    write_file(file, defaults_config_text, defaults_config_length);
+    l.home = home3;
+    expect_dirs("OP-85: the default config.yaml in the default config "
+                "folder searches the built-in folders", &l, file, dir3, dir3,
+                dir3, "", NULL);
+
     l.home = tmp;
-    expect("OP-13: with no config file, there is no file or folder", &l,
-           "file: (none)\ndir: (none)\n", "", NULL);
+    expect_dirs("OP-13, OP-85: with no config file, there is no file or "
+                "folder, and the built-in folders are in the default config "
+                "folder", &l, "-", "-", tmpdef, tmpdef, "", NULL);
     write_file(case_file, "[", 1);
     l.file = case_file;
-    expect("OP-13: with an invalid config file, there is no file or folder",
-           &l, "file: (none)\ndir: (none)\n",
-           BAD("2:1", "did not find expected node content; using the "
-               "built-in defaults"), case_file);
+    expect_dirs("OP-13: with an invalid config file, there is no file or "
+                "folder", &l, "-", "-", tmpdef, tmpdef,
+                BAD("2:1", "did not find expected node content; using the "
+                    "built-in defaults"), case_file);
+    l.file = NULL;
+    l.home = NULL;
+    expect_dirs("OP-82, OP-85: with no config folder, the built-in folders "
+                "have no folder to start from", &l, "-", "-", "-", "-", "",
+                NULL);
 }
 
 static void expect_dir(const char *name, const char *xdg, const char *home,

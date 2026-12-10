@@ -27,10 +27,24 @@
 
 #include "arena.h"
 
-/* A list of strings: font_paths, theme_paths, list_marker. */
+/* A list of strings, such as list_marker. */
 struct config_list {
     const char *const *items;
     size_t count;
+};
+
+/*
+ * A list of folders to search, font_paths or theme_paths (OP-06, OP-50).
+ * The entries are kept as written: ~ and $VAR are expanded where they are
+ * used (OP-54). A relative entry starts from dir: the config file's folder
+ * for a list read from that file (OP-54), or the default config folder for
+ * the built-in default (OP-85). dir is NULL for the built-in default when
+ * there is no default config folder (OP-82); its relative entries then
+ * name no folder.
+ */
+struct config_paths {
+    struct config_list list;
+    const char *dir;
 };
 
 /*
@@ -102,13 +116,11 @@ enum config_color {
 
 /*
  * Every config key, built-in defaults filled in (§ Architecture, key data
- * structures). The members follow the keys of the reference config.yaml.
+ * structures). The members follow the keys of the default config.yaml.
  */
 struct config {
-    struct config_list font_paths;  /* as written: ~ and $VAR are expanded,
-                                       and relative paths resolved from dir,
-                                       where they are used (OP-54) */
-    struct config_list theme_paths;
+    struct config_paths font_paths;
+    struct config_paths theme_paths;
     const char *default_theme;      /* a theme name, or none */
     int ask_for_theme;              /* 1 for yes */
     struct config_font_list default_font;
@@ -139,7 +151,8 @@ struct config {
     const char *file;   /* the config file whose keys were applied, or NULL
                            when the built-in defaults were used */
     const char *dir;    /* that file's folder, or NULL */
-    struct arena arena; /* holds every string and list read from the file */
+    struct arena arena; /* holds every string and list read from the file,
+                           and the default config folder */
 };
 
 /*
