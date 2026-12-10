@@ -22,7 +22,7 @@ Spec references point to sections and open points (OP-NN) in `SPEC.md`.
   - Done when: CI is green on every job, and `./marcii --version` prints the
     version.
 
-- [ ] **M1 — Support modules**
+- [x] **M1 — Support modules**
   - Depends on: M0.
   - Build: `utf8.c` (decoding, BOM skip, invalid bytes, `wcwidth`); `diag.c`
     (warnings printed once, errors, exit codes 0, 1, 2 and 130); `arena.c`.
