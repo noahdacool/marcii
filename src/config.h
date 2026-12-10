@@ -41,10 +41,15 @@ struct config_list {
  * the built-in default (OP-85). dir is NULL for the built-in default when
  * there is no default config folder (OP-82); its relative entries then
  * name no folder.
+ *
+ * builtin is 1 for the built-in default, and 0 for a list read from a
+ * file. OP-86: a folder of the built-in list that does not exist is
+ * skipped silently, while one the user named warns when it is missing.
  */
 struct config_paths {
     struct config_list list;
     const char *dir;
+    int builtin;
 };
 
 /*

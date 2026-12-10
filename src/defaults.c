@@ -82,9 +82,11 @@ void defaults_config(struct config *cfg)
     cfg->font_paths.list.items = font_paths;
     cfg->font_paths.list.count = sizeof font_paths / sizeof font_paths[0];
     cfg->font_paths.dir = NULL;
+    cfg->font_paths.builtin = 1;
     cfg->theme_paths.list.items = theme_paths;
     cfg->theme_paths.list.count = sizeof theme_paths / sizeof theme_paths[0];
     cfg->theme_paths.dir = NULL;
+    cfg->theme_paths.builtin = 1;
 
     /* "none" until the user adds a theme. */
     cfg->default_theme = "none";

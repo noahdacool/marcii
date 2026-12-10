@@ -208,9 +208,11 @@ static int child(void *arg)
     if (l->mode == FILE_DIR) {
         printf("file: %s\ndir: %s\n", cfg.file != NULL ? cfg.file : "(none)",
                cfg.dir != NULL ? cfg.dir : "(none)");
-        printf("font_paths.dir: %s\ntheme_paths.dir: %s\n",
+        printf("font_paths.dir: %s%s\ntheme_paths.dir: %s%s\n",
                cfg.font_paths.dir != NULL ? cfg.font_paths.dir : "(none)",
-               cfg.theme_paths.dir != NULL ? cfg.theme_paths.dir : "(none)");
+               cfg.font_paths.builtin ? " (built-in)" : "",
+               cfg.theme_paths.dir != NULL ? cfg.theme_paths.dir : "(none)",
+               cfg.theme_paths.builtin ? " (built-in)" : "");
     } else {
         print_config(&cfg);
     }
@@ -931,24 +933,34 @@ static void test_location(void)
     free(always);
 }
 
+/* Which of the two search lists expect_dirs expects to be built in. */
+#define NONE_BUILTIN 0
+#define FONTS_BUILTIN 1
+#define THEMES_BUILTIN 2
+#define BOTH_BUILTIN 3
+
 /*
  * The file and folders config_load gives, as FILE_DIR prints them: file,
  * dir, then the folders that font_paths and theme_paths start from, "-"
- * standing for "(none)".
+ * standing for "(none)", each marked when its list is the built-in one
+ * (OP-86).
  */
 static void expect_dirs(const char *name, const struct load *l,
                         const char *file, const char *dir,
-                        const char *fonts, const char *themes,
+                        const char *fonts, const char *themes, int builtin,
                         const char *err, const char *err_path)
 {
     char want[2048];
 
     snprintf(want, sizeof want,
-             "file: %s\ndir: %s\nfont_paths.dir: %s\ntheme_paths.dir: %s\n",
+             "file: %s\ndir: %s\nfont_paths.dir: %s%s\n"
+             "theme_paths.dir: %s%s\n",
              strcmp(file, "-") == 0 ? "(none)" : file,
              strcmp(dir, "-") == 0 ? "(none)" : dir,
              strcmp(fonts, "-") == 0 ? "(none)" : fonts,
-             strcmp(themes, "-") == 0 ? "(none)" : themes);
+             builtin & FONTS_BUILTIN ? " (built-in)" : "",
+             strcmp(themes, "-") == 0 ? "(none)" : themes,
+             builtin & THEMES_BUILTIN ? " (built-in)" : "");
     expect(name, l, want, err, err_path);
 }
 
@@ -971,39 +983,43 @@ static void test_file_dir(void)
 
     l.home = home2;
     expect_dirs("OP-54: the config remembers its file and folder, which "
-                "relative paths start from", &l, file, dir, dir, dir, "",
-                NULL);
+                "relative paths start from; the lists it leaves out are the "
+                "built-in ones (OP-86)", &l, file, dir, dir, dir, BOTH_BUILTIN,
+                "", NULL);
     l.file = "sub/x.yaml";
     l.cwd = tmp;
     expect_dirs("OP-54: a relative --config file's folder is relative too",
-                &l, "sub/x.yaml", "sub", dir, dir, "", NULL);
+                &l, "sub/x.yaml", "sub", dir, dir, BOTH_BUILTIN, "", NULL);
     l.file = "x.yaml";
     l.cwd = sub;
     expect_dirs("OP-54: a --config file in the current folder has the "
-                "folder .", &l, "x.yaml", ".", dir, dir, "", NULL);
+                "folder .", &l, "x.yaml", ".", dir, dir, BOTH_BUILTIN, "",
+                NULL);
     l.cwd = NULL;
 
     /* OP-85: the built-in folders are in the default config folder. */
     write_file(case_file, "font_paths: [f]\n", 16);
     l.file = case_file;
-    expect_dirs("OP-54, OP-85: font_paths read from a file starts from the "
-                "file's folder, and the built-in theme_paths from the default "
-                "config folder", &l, case_file, tmp, tmp, dir, "", NULL);
+    expect_dirs("OP-54, OP-85, OP-86: font_paths read from a file starts "
+                "from the file's folder and is the user's, and the built-in "
+                "theme_paths starts from the default config folder", &l,
+                case_file, tmp, tmp, dir, THEMES_BUILTIN, "", NULL);
     write_file(case_file, "theme_paths: []\ncolor: never\n", 29);
     expect_dirs("OP-85: a --config file without font_paths keeps the "
                 "built-in folders in the default config folder, not in the "
-                "file's", &l, case_file, tmp, dir, tmp, "", NULL);
+                "file's", &l, case_file, tmp, dir, tmp, FONTS_BUILTIN, "",
+                NULL);
     write_file(case_file, "font_paths: f\n", 14);
     expect_dirs("OP-80, OP-85: an invalid font_paths keeps the built-in "
                 "folders in the default config folder", &l, case_file, tmp,
-                dir, dir,
+                dir, dir, BOTH_BUILTIN,
                 BAD("1:13", "'font_paths' must be a list of folders; using "
                     "the built-in default"), case_file);
     l.file = NULL;
     l.xdg = xdg;
     expect_dirs("OP-14, OP-85: with XDG_CONFIG_HOME set, the built-in "
                 "folders are in $XDG_CONFIG_HOME/marcii", &l,
-                xfile, xdir, xdir, xdir, "", NULL);
+                xfile, xdir, xdir, xdir, BOTH_BUILTIN, "", NULL);
     l.xdg = NULL;
 
     /* The default config.yaml, where --init puts it. */
@@ -1015,25 +1031,26 @@ static void test_file_dir(void)
     snprintf(file, sizeof file, "%s/config.yaml", dir3);
     write_file(file, defaults_config_text, defaults_config_length);
     l.home = home3;
-    expect_dirs("OP-85: the default config.yaml in the default config "
-                "folder searches the built-in folders", &l, file, dir3, dir3,
-                dir3, "", NULL);
+    expect_dirs("OP-85, OP-86: the default config.yaml in the default "
+                "config folder names the built-in folders, as its own entries",
+                &l, file, dir3, dir3, dir3, NONE_BUILTIN, "", NULL);
 
     l.home = tmp;
     expect_dirs("OP-13, OP-85: with no config file, there is no file or "
                 "folder, and the built-in folders are in the default config "
-                "folder", &l, "-", "-", tmpdef, tmpdef, "", NULL);
+                "folder", &l, "-", "-", tmpdef, tmpdef, BOTH_BUILTIN, "",
+                NULL);
     write_file(case_file, "[", 1);
     l.file = case_file;
     expect_dirs("OP-13: with an invalid config file, there is no file or "
-                "folder", &l, "-", "-", tmpdef, tmpdef,
+                "folder", &l, "-", "-", tmpdef, tmpdef, BOTH_BUILTIN,
                 BAD("2:1", "did not find expected node content; using the "
                     "built-in defaults"), case_file);
     l.file = NULL;
     l.home = NULL;
     expect_dirs("OP-82, OP-85: with no config folder, the built-in folders "
-                "have no folder to start from", &l, "-", "-", "-", "-", "",
-                NULL);
+                "have no folder to start from", &l, "-", "-", "-", "-",
+                BOTH_BUILTIN, "", NULL);
 }
 
 static void expect_dir(const char *name, const char *xdg, const char *home,

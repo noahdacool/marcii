@@ -592,8 +592,12 @@ static void read_key(struct reader *r, const struct key *k, const char *name,
                     name);
             return;
         }
-        /* OP-54: relative paths in a file start from its folder. */
+        /*
+         * OP-54: relative paths in a file start from its folder. OP-86:
+         * the user named these folders, so a missing one warns.
+         */
         ((struct config_paths *)dest)->dir = cfg->dir;
+        ((struct config_paths *)dest)->builtin = 0;
         return;
     case T_MARKERS:
         if (!read_strings(r, v, 1, dest, &bad)) {
