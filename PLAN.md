@@ -30,7 +30,7 @@ Spec references point to sections and open points (OP-NN) in `SPEC.md`.
   - Done when: unit tests cover valid, invalid and wide UTF-8, warn-once
     behavior and the exit codes.
 
-- [ ] **M2 — FIGfont parser**
+- [x] **M2 — FIGfont parser**
   - Depends on: M1.
   - Build: `figfont.c` reading `.flf` v2 and `.tlf` files: header, hardblank,
     comment lines (the first becomes the font's description), the required
