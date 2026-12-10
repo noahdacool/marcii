@@ -77,7 +77,7 @@ Spec references point to sections and open points (OP-NN) in `SPEC.md`.
     including grouped flags, `=` forms, the `-e` rules, repeated options and
     the allowed combinations with `-h` and `-l`.
 
-- [ ] **M7 — Markdown parser**
+- [x] **M7 — Markdown parser**
   - Depends on: M1.
   - Build: `markdown.c` producing blocks and inline runs one block at a time:
     escapes, `*` emphasis using CommonMark's delimiter-run algorithm, literal
