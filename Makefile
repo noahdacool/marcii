@@ -43,11 +43,11 @@ COMPILE = $(CC) $(STD) $(WARN) $(CFLAGS) $(INCLUDES)
 # header to HDRS, and a rule below.
 OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/arena.o $(B)/args.o \
 	$(B)/config.o $(B)/defaults.o $(B)/diag.o $(B)/figfont.o \
-	$(B)/fontdb.o $(B)/markdown.o $(B)/render.o $(B)/utf8.o \
-	$(B)/yamltree.o
+	$(B)/fontdb.o $(B)/markdown.o $(B)/render.o $(B)/smush.o \
+	$(B)/utf8.o $(B)/yamltree.o
 HDRS = src/arena.h src/args.h src/config.h src/defaults.h src/diag.h \
-	src/figfont.h src/fontdb.h src/markdown.h src/render.h src/utf8.h \
-	src/yamltree.h
+	src/figfont.h src/fontdb.h src/markdown.h src/render.h src/smush.h \
+	src/utf8.h src/yamltree.h
 
 # Every object depends on every header, on this file, and on $(B)/flags,
 # which changes whenever the compiler or the flags do.
@@ -71,6 +71,7 @@ test:
 		build/debug/test_figfont build/debug/figfont_dump \
 		build/debug/test_yamltree build/debug/test_config \
 		build/debug/test_args build/debug/test_markdown \
+		build/debug/test_smush build/debug/smush_dump \
 		build/debug/test_fontdb build/debug/test_render
 	build/debug/test_embed data/standard.flf
 	build/debug/test_arena
@@ -81,10 +82,12 @@ test:
 	build/debug/test_config tests/default-config.yaml
 	build/debug/test_args
 	build/debug/test_markdown tests/parser/*.txt
+	build/debug/test_smush
 	build/debug/test_fontdb
 	build/debug/test_render
 	sh tests/standard_font.sh data/standard.flf
 	sh tests/figlet_fonts.sh build/debug/figfont_dump
+	sh tests/figlet_render.sh build/debug/smush_dump tests/figlet_samples.txt
 	sh tests/exit_status.sh build/debug/marcii
 	sh tests/config.sh build/debug/marcii tests/default-config.yaml
 	sh tests/run.sh build/debug/marcii
@@ -139,6 +142,10 @@ $(B)/utf8.o: src/utf8.c $(DEPS)
 $(B)/figfont.o: src/figfont.c $(DEPS)
 	@mkdir -p $(B)
 	$(COMPILE) -c src/figfont.c -o $@
+
+$(B)/smush.o: src/smush.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/smush.c -o $@
 
 $(B)/args.o: src/args.c $(DEPS)
 	@mkdir -p $(B)
@@ -237,6 +244,17 @@ $(B)/test_figfont: tests/unit/test_figfont.c $(FIGFONT_OBJS) $(UNIT_DEPS)
 $(B)/figfont_dump: tests/figfont_dump.c $(FIGFONT_OBJS) $(DEPS)
 	$(COMPILE) $(LDFLAGS) -o $@ tests/figfont_dump.c $(FIGFONT_OBJS) \
 		$(LDLIBS)
+
+# Smushing, and drawing one string in one font.
+$(B)/test_smush: tests/unit/test_smush.c $(B)/smush.o $(FIGFONT_OBJS) \
+		$(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_smush.c $(B)/unit.o \
+		$(B)/smush.o $(FIGFONT_OBJS) $(LDLIBS)
+
+# tests/figlet_render.sh's helper: draws strings as figlet does.
+$(B)/smush_dump: tests/smush_dump.c $(B)/smush.o $(FIGFONT_OBJS) $(DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/smush_dump.c $(B)/smush.o \
+		$(FIGFONT_OBJS) $(LDLIBS)
 
 $(B)/test_args: tests/unit/test_args.c $(B)/args.o $(B)/arena.o \
 		$(B)/diag.o $(UNIT_DEPS)
