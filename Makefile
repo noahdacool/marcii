@@ -39,12 +39,14 @@ PROG = marcii
 
 COMPILE = $(CC) $(STD) $(WARN) $(CFLAGS) $(INCLUDES)
 
-# marcii's objects. A new module adds its object here and a rule below.
-OBJS = $(B)/main.o $(B)/standard_flf.o
+# marcii's objects and headers. A new module adds its object to OBJS, its
+# header to HDRS, and a rule below.
+OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/diag.o
+HDRS = src/diag.h
 
 # Every object depends on every header, on this file, and on $(B)/flags,
 # which changes whenever the compiler or the flags do.
-DEPS = Makefile $(B)/flags src/gen/standard_flf.h
+DEPS = Makefile $(B)/flags src/gen/standard_flf.h $(HDRS)
 
 # CC, AR and LDLIBS are passed on explicitly: GNU make 3.81, the make that
 # macOS ships, drops the caller's command-line macros when a sub-make gets
@@ -59,8 +61,10 @@ debug:
 	$(DEBUG_MAKE) build/debug/marcii
 
 test:
-	$(DEBUG_MAKE) build/debug/marcii build/debug/test_embed
+	$(DEBUG_MAKE) build/debug/marcii build/debug/test_embed \
+		build/debug/test_diag
 	build/debug/test_embed data/standard.flf
+	build/debug/test_diag
 	sh tests/standard_font.sh data/standard.flf
 	sh tests/run.sh build/debug/marcii
 
@@ -90,6 +94,10 @@ $(PROG): $(OBJS) $(B)/libyaml.a
 $(B)/main.o: src/main.c $(DEPS)
 	@mkdir -p $(B)
 	$(COMPILE) -c src/main.c -o $@
+
+$(B)/diag.o: src/diag.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/diag.c -o $@
 
 # The Standard font, built into the binary (OP-05): tools/embed turns
 # data/standard.flf into a C byte array in src/gen/.
@@ -131,9 +139,20 @@ $(B)/libyaml.a: $(YAML_SRCS) vendor/libyaml/src/yaml_private.h \
 	rm -f $@
 	$(AR) -rcs $@ $(YAML_OBJS)
 
-# Tests.
+# Tests. Each unit test program links the modules it tests, and
+# tests/unit/unit.c, the helpers they share.
+
+UNIT_DEPS = tests/unit/unit.h $(B)/unit.o $(DEPS)
 
 $(B)/test_embed: tests/unit/test_embed.c $(B)/standard_flf.o $(DEPS)
 	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_embed.c $(B)/standard_flf.o
+
+$(B)/unit.o: tests/unit/unit.c tests/unit/unit.h $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c tests/unit/unit.c -o $@
+
+$(B)/test_diag: tests/unit/test_diag.c $(B)/diag.o $(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_diag.c $(B)/unit.o \
+		$(B)/diag.o $(LDLIBS)
 
 .PHONY: all debug test install clean FORCE
