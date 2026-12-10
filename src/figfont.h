@@ -1,6 +1,6 @@
 /*
  * figfont: reading FIGfont (.flf) and TOIlet (.tlf) font files (SPEC.md
- * § Fonts; § Architecture, Fonts; OP-01, OP-05, OP-39).
+ * § Fonts; § Architecture, Fonts; OP-01, OP-05, OP-39, OP-75 to OP-77).
  *
  * The format is the FIGfont Version 2 standard (figfont.txt in FIGlet
  * 2.2.5). A font file holds a header line, comment lines, then the
@@ -102,9 +102,10 @@ struct figfont {
                                    none */
     int codetag_count;          /* as given, or -1 when the header has
                                    none; marcii does not use it */
-    const char *description;    /* the first comment line, with the
-                                   whitespace around it removed; "" when
-                                   there is none (OP-39, OP-77) */
+    const char *description;    /* the first comment line with a letter
+                                   or digit in it, in any script, without
+                                   the whitespace around it; "" when there
+                                   is none (OP-39, OP-77) */
     size_t codetags_read;       /* complete code-tagged characters in the
                                    file, dropped codes and repeats
                                    included: what Codetag_Count should
