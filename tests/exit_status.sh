@@ -1,0 +1,93 @@
+#!/bin/sh
+# Checks marcii's exit status and messages on stderr, for the cases this
+# build can produce (SPEC.md § Errors and exit codes; OP-43, OP-73).
+#
+#   sh tests/exit_status.sh MARCII
+#
+# Each case runs MARCII in a clean environment, as tests/run.sh does, and
+# passes when it exits with the expected status and prints the expected
+# text on stderr. The golden tests cover what goes to stdout.
+
+set -u
+
+if [ $# -ne 1 ]; then
+    echo "usage: sh tests/exit_status.sh MARCII" >&2
+    exit 2
+fi
+
+case $1 in
+    /*) marcii=$1 ;;
+    *) marcii=$(pwd)/$1 ;;
+esac
+if [ ! -x "$marcii" ]; then
+    echo "tests/exit_status.sh: $marcii: not an executable file" >&2
+    exit 2
+fi
+
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/marcii-exit.XXXXXX") || exit 1
+trap 'rm -rf "$tmp"' EXIT
+trap 'exit 130' INT TERM
+
+passed=0
+failed=0
+
+# Runs marcii with the given arguments; stdout goes to $tmp/out, stderr to
+# $tmp/err, and the exit status to $status. With CLOSED_STDOUT=1, stdout is
+# closed instead.
+run() {
+    if [ "${CLOSED_STDOUT:-0}" = 1 ]; then
+        env -i PATH="$PATH" HOME="$tmp" \
+            ASAN_OPTIONS="${ASAN_OPTIONS-}" \
+            UBSAN_OPTIONS="${UBSAN_OPTIONS-}" \
+            LSAN_OPTIONS="${LSAN_OPTIONS-}" \
+            "$marcii" "$@" < /dev/null >&- 2> "$tmp/err"
+    else
+        env -i PATH="$PATH" HOME="$tmp" \
+            ASAN_OPTIONS="${ASAN_OPTIONS-}" \
+            UBSAN_OPTIONS="${UBSAN_OPTIONS-}" \
+            LSAN_OPTIONS="${LSAN_OPTIONS-}" \
+            "$marcii" "$@" < /dev/null > "$tmp/out" 2> "$tmp/err"
+    fi
+    status=$?
+}
+
+# check NAME WANT_STATUS WANT_STDERR
+# WANT_STDERR is a shell pattern that the whole of stderr must match.
+check() {
+    err=$(cat "$tmp/err")
+    lines=$(wc -l < "$tmp/err" | tr -d ' ')
+    case $err in
+        $3) err_ok=1 ;;
+        *) err_ok=0 ;;
+    esac
+    if [ -z "$3" ] && [ -s "$tmp/err" ]; then
+        err_ok=0
+    fi
+    if [ -n "$3" ] && [ "$lines" != 1 ]; then
+        err_ok=0
+    fi
+    if [ "$status" -eq "$2" ] && [ "$err_ok" = 1 ]; then
+        echo "ok - exit status: $1"
+        passed=$((passed + 1))
+    else
+        echo "not ok - exit status: $1"
+        echo "    exit status $status, want $2"
+        sed 's/^/    stderr: /' "$tmp/err"
+        failed=$((failed + 1))
+    fi
+}
+
+run --version
+check "OP-68: --version exits with 0 and prints nothing on stderr" 0 ''
+
+run notes.md
+check "a usage error exits with 2 and prints \"marcii: <text>\" (OP-73);\
+ the M0 placeholder until args.c (M6)" 2 \
+    'marcii: only `marcii --version` is available in this build'
+
+CLOSED_STDOUT=1 run --version
+check "a write error on stdout exits with 1, a runtime error, and prints\
+ \"marcii: write error: <reason>\"" 1 'marcii: write error: ?*'
+
+echo "exit status: $passed passed, $failed failed"
+[ "$failed" -eq 0 ] && [ "$passed" -gt 0 ]

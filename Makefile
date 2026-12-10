@@ -68,6 +68,7 @@ test:
 	build/debug/test_diag
 	build/debug/test_utf8
 	sh tests/standard_font.sh data/standard.flf
+	sh tests/exit_status.sh build/debug/marcii
 	sh tests/run.sh build/debug/marcii
 
 install: marcii
