@@ -113,3 +113,25 @@ Use this format for each entry:
   has text, and gives 60 of the other 61 a real description.
 - Interim: option 1, the spec's proposal, with the whitespace around the
   line removed, in `describe()` in `src/figfont.c`.
+
+## OP-86 — A built-in search folder that does not exist yet
+
+- Raised by: M5, PR #7
+- Question: OP-85 makes the `fonts/` and `themes/` folders in the config
+  folder the built-in search paths, so marcii searches them even before
+  `--init` has created them. OP-54 says a missing or unreadable folder "is
+  skipped with a warning". Should someone who has never run `--init`, and
+  has no config file, get that warning on every run?
+- Options:
+  1. Yes: OP-54 applies to every folder, the built-in ones included.
+  2. A built-in folder that does not exist is skipped silently. A folder the
+     user named, in `config.yaml` or with `-p`, still warns, and so does a
+     built-in folder that exists but cannot be read.
+  3. No missing folder warns, whoever named it.
+- Recommendation: 2. With no files at all, marcii should run as quietly as
+  OP-13 promises for a missing config, and a folder the user named is still
+  checked, which catches a mistyped path.
+- Interim: not built. M5 only sets the built-in paths, in `src/defaults.c`
+  and `config_load()`; M4 builds the font search. For option 2, M4 needs to
+  know whether a list is the built-in one, which `struct config_paths` does
+  not say yet.
