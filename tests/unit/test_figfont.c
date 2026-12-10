@@ -24,7 +24,7 @@
 
 static struct unit u;
 
-/* --- Showing a font as text --------------------------------------------- */
+/* --- Showing a font as text ---------------------------------------------- */
 
 /* Printable ASCII as it is; anything else as <U+XXXX>. */
 static void show_char(uint32_t c)
@@ -96,7 +96,7 @@ static void show_font(const struct figfont *f, const char *codes)
     }
 }
 
-/* --- Cases ---------------------------------------------------------------- */
+/* --- Cases --------------------------------------------------------------- */
 
 struct font_case {
     const char *text; /* the font file */
@@ -637,7 +637,7 @@ static void test_description(void)
                "");
 }
 
-/* --- The built-in Standard font (OP-05) ----------------------------------- */
+/* --- The built-in Standard font (OP-05) ---------------------------------- */
 
 static int show_standard(void *arg)
 {
@@ -707,7 +707,7 @@ static void test_lookup(void)
     diag_finish();
 }
 
-/* --- figfont_load ----------------------------------------------------------- */
+/* --- figfont_load -------------------------------------------------------- */
 
 static int load_file(void *arg)
 {
@@ -781,7 +781,7 @@ static void test_load(const char *standard_path)
     free(want_warn);
 }
 
-/* --- Malformed fonts produce a warning instead of a crash ----------------- */
+/* --- Malformed fonts produce a warning instead of a crash ---------------- */
 
 /*
  * Checks what every loaded font promises, touching all its memory so the

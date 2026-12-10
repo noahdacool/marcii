@@ -151,9 +151,11 @@ static int rest_is_blank(const struct reader *r)
  * The character that starts s[0..len), len > 0, with its length in *n.
  * OP-76: the file is read as UTF-8, and a byte that does not start a
  * well-formed sequence is the Latin-1 character with its value. FIGfonts
- * predate UTF-8, and the standard reads input as Latin-1 by default, so a
- * font with such bytes was written in Latin-1. A byte of a sequence cut
- * short counts on its own, so each of its bytes becomes a character.
+ * predate UTF-8: the standard treats sub-characters as bytes of the
+ * system's 8-bit character set and names Latin-1 as the usual one, so a
+ * font with such bytes was most likely written in Latin-1. A byte of a
+ * sequence cut short counts on its own, so each of its bytes becomes a
+ * character.
  */
 static uint32_t decode(const char *s, size_t len, size_t *n)
 {
