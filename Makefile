@@ -43,9 +43,9 @@ COMPILE = $(CC) $(STD) $(WARN) $(CFLAGS) $(INCLUDES)
 # header to HDRS, and a rule below.
 OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/arena.o $(B)/args.o \
 	$(B)/config.o $(B)/defaults.o $(B)/diag.o $(B)/figfont.o \
-	$(B)/markdown.o $(B)/utf8.o $(B)/yamltree.o
+	$(B)/markdown.o $(B)/smush.o $(B)/utf8.o $(B)/yamltree.o
 HDRS = src/arena.h src/args.h src/config.h src/defaults.h src/diag.h \
-	src/figfont.h src/markdown.h src/utf8.h src/yamltree.h
+	src/figfont.h src/markdown.h src/smush.h src/utf8.h src/yamltree.h
 
 # Every object depends on every header, on this file, and on $(B)/flags,
 # which changes whenever the compiler or the flags do.
@@ -134,6 +134,10 @@ $(B)/utf8.o: src/utf8.c $(DEPS)
 $(B)/figfont.o: src/figfont.c $(DEPS)
 	@mkdir -p $(B)
 	$(COMPILE) -c src/figfont.c -o $@
+
+$(B)/smush.o: src/smush.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/smush.c -o $@
 
 $(B)/args.o: src/args.c $(DEPS)
 	@mkdir -p $(B)
