@@ -8,17 +8,16 @@
 #include <string.h>
 
 /*
- * OP-68 (open): the version number and the format of the --version line.
- * Interim: "marcii X.Y.Z", starting at 0.1.0 until the v1 release.
+ * OP-68: --version prints "marcii X.Y.Z". The number follows Semantic
+ * Versioning: 0.x while v1 is being built, then 1.0.0 at its release.
  */
 #define MARCII_VERSION "0.1.0"
 
 int main(int argc, char **argv)
 {
     /*
-     * OP-38: --version prints the version.
-     * OP-69 (open): whether --version may be combined with other arguments.
-     * Interim: it must stand alone.
+     * OP-38, OP-68: --version prints the version.
+     * OP-69: it stands alone, like -h.
      */
     if (argc == 2 && strcmp(argv[1], "--version") == 0) {
         if (printf("marcii %s\n", MARCII_VERSION) < 0 || fflush(stdout) != 0) {

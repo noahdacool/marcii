@@ -4,7 +4,7 @@ Dec 9, 2026 · @Noah
 
 ## How this document tracks decisions
 
-Every open point (OP-01 to OP-67) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
+Every open point (OP-01 to OP-70) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
 
 - **Settled** — stated by the project owner, with no known conflict.
 - **Proposed** — a recommendation that has not been agreed yet.
@@ -349,7 +349,7 @@ Settled combinations (comma-separated):
 
 ## Command-line interface
 
-All options below are Settled; `--version` was added in OP-38.
+All options below are Settled; `--version` was added in OP-38, and its output and use were decided in OP-68 and OP-69.
 
 | Option | Argument | Behavior |
 | --- | --- | --- |
@@ -365,13 +365,13 @@ All options below are Settled; `--version` was added in OP-38.
 | `-w`, `--wrap` | mode list | See Wrapping |
 | `--config` | file | Use this config file for one run (OP-14) |
 | `--color` | `auto`, `always`, `never` | Override color detection (OP-32) |
-| `--version` | — | Print the version (OP-38) |
+| `--version` | — | Print the version (OP-38, OP-68); no other arguments allowed (OP-69) |
 | `--static` | — | On a terminal, skip the directives that piped output skips, such as pause; others, such as align, still apply (OP-64) |
 | `--init` | — | Create the marcii folder, default config and subfolders at the default location, then continue with any other options (OP-66) |
 
 Rules:
 
-- **Settled:** an input file is required unless --init or `-h`, `-l` or `-e` is used.
+- **Settled, OP-69:** an input file is required unless --init or `-h`, `-l`, `-e` or `--version` is used.
 - **Settled, OP-34:** every list argument is comma-separated with no spaces, and duplicates are ignored.
 - **Decided (OP-35):** bare, space-separated arguments, such as the ones a shell wildcard produces, are always input files. `-p` separates paths with `:`, the Unix convention for search paths; every other list uses commas.
 - **Settled:** with both `-t ask` and `-f ask`, the theme prompt comes first.
@@ -380,6 +380,8 @@ Rules:
 - **Decided (OP-36, OP-61):** an ill-formed argument list, including any option given twice, prints the help message and exits with an error.
 - **Decided (OP-39):** `-l` prints three columns: a number starting at 1, the name, and the description (from the theme file), chopped at the terminal width or the `-w` width. It is never paged. Fonts have no description column unless the font format has an equivalent. **Proposed:** FIGfont and TOIlet files carry comment lines after their header, so the first comment line serves as a font's description.
 - **Decided (OP-64, OP-65):** `--static` applies the not-a-terminal rules while on a terminal: directives that are skipped for piped output, such as `pause`, are skipped, while others, such as `align`, still apply. It has no short flag. `-l` may be combined with `--config`, `-p` and `--init`, since they change what it lists.
+- **Decided (OP-68):** `--version` prints one line on stdout, `marcii` followed by the version number, such as `marcii 0.1.0`, and exits with code 0. The number follows Semantic Versioning: `0.x` while v1 is being built, then `1.0.0` at its release.
+- **Decided (OP-69):** `--version` stands alone, like `-h`: given with any other argument, the argument list is ill-formed (OP-36).
 
 **Decided (OP-35):** consecutive input files have no visible separator. A file boundary is spaced like a blank line, using the config's `paragraph` gap; an author who wants more can end a file with a rule or a `pause`.
 
@@ -422,7 +424,7 @@ Rules:
 
 | Module | Files | Owns | Takes → gives |
 | --- | --- | --- | --- |
-| CLI | `args.c` | Option syntax and every CLI rule (OP-33 to OP-37, OP-60, OP-61, OP-65, OP-66) | `argv` → Options |
+| CLI | `args.c` | Option syntax and every CLI rule (OP-33 to OP-37, OP-60, OP-61, OP-65, OP-66, OP-69) | `argv` → Options |
 | Config | `config.c`, `defaults.c`, `yamltree.c` | Finding the config (OP-14), built-in defaults, `--init`, overlaying `config.yaml` | Options → Config |
 | Fonts | `fontdb.c`, `figfont.c`, `smush.c` | Search paths and naming, `.flf`/`.tlf` parsing, the embedded Standard font, layout modes and smushing rules | Config, `-p` → font index |
 | Theme | `theme.c` | Theme search, fallbacks, `ask`/`default`/`none`, validation, the style table | Options, Config → Theme |
@@ -440,7 +442,7 @@ Rules:
 1. Parse the arguments. Any error prints the help message and exits with code 2.
 2. If `--init` is given, create the config folder and files.
 3. Load the config: built-in defaults, overlaid by `config.yaml` when one is found.
-4. If `-h` or `-l` is given, print and exit.
+4. If `-h`, `--version` or `-l` is given, print and exit.
 5. Index the font search paths. Only names are read here; a font is parsed the first time it is used, then cached for the run.
 6. Resolve the theme (prompting for `ask`), then the default font (prompting for `-f ask`).
 7. For each input: reset alignment to the config default, read and decode it, then parse, style, render, lay out and output it one block at a time. Consecutive inputs are separated by the `paragraph` gap.
@@ -507,6 +509,8 @@ marcii/
 | Platforms | Linux and macOS for v1; the BSDs will likely work; Windows only through WSL | Native Windows | Windows has no `termios`, `/dev/tty` or `ioctl`, so pauses, prompts and width detection would need a separate console layer. That is a real port, left for later |
 | Build | Plain POSIX Makefile: `make`, `make test`, `make install PREFIX=…` | CMake; Meson; Autotools | Nothing extra to install on Linux or macOS for about 20 source files. CMake becomes worthwhile if a Windows port happens |
 | Testing | Golden-file tests plus parser tests (`tests/`) | Unit tests only | Golden files catch layout regressions: each test renders a Markdown file with a fixed theme, a fixed width and `--color=never`, and compares the result with saved output. Parser tests use the relevant cases from the CommonMark spec's suite |
+
+**Decided (OP-70) — sanitizers:** the tests run against a debug build with AddressSanitizer and UndefinedBehaviorSanitizer. GCC on macOS has no working AddressSanitizer: on Apple Silicon, Homebrew's GCC 13 and 14 ship none, and GCC 15's hangs at start-up. So CI tests GCC on macOS with UndefinedBehaviorSanitizer only, and every platform still runs AddressSanitizer through Clang.
 
 ## Licensing
 
@@ -593,6 +597,9 @@ New points are added at the end as they come up. "Leaning" means a direction is 
 | OP-65 | CLI | May -l be combined with --config and -p? | Decided |
 | OP-66 | Config | Create-config question: behavior with no terminal; how a user stops it recurring after answering no | Decided |
 | OP-67 | Architecture | Approve the module split, run sequence, design rules, source layout and data structures | Decided |
+| OP-68 | CLI | The version number and the text `--version` prints | Decided |
+| OP-69 | CLI | May `--version` be combined with other arguments? Does it need an input file? | Decided |
+| OP-70 | Build | AddressSanitizer with GCC on macOS, where it does not work | Decided |
 
 ## Decision log
 
@@ -600,6 +607,9 @@ Each decision gets one row, newest first.
 
 | Date | ID | Decision |
 | --- | --- | --- |
+| 2026-12-09 | OP-70 | GCC on macOS has no working AddressSanitizer: CI tests it with UndefinedBehaviorSanitizer only; Clang keeps both sanitizers on every platform |
+| 2026-12-09 | OP-69 | `--version` stands alone, like `-h`, and needs no input file |
+| 2026-12-09 | OP-68 | `--version` prints `marcii X.Y.Z`; Semantic Versioning, `0.x` until `1.0.0` at the v1 release |
 | 2026-12-09 | OP-67 | Architecture approved: block-by-block pipeline, module split, run sequence, design rules, source layout and data structures |
 | 2026-12-09 | OP-13, OP-57, OP-27, OP-66 | Key review done: `theme_when_omitted` becomes yes/no `ask_for_theme`; all other key names approved. `align default` returns to the config's alignment. `--init` may be combined with `-l`; `-h` stays alone |
 | 2026-12-09 | OP-13, OP-66 | Revised: a missing config is silent and uses built-in defaults; an invalid one warns. New `--init` creates the default folder, config and subfolders, reports anything that already exists, and runs before other options |
