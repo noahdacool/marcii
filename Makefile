@@ -68,7 +68,8 @@ test:
 		build/debug/test_arena build/debug/test_diag build/debug/test_utf8 \
 		build/debug/test_figfont build/debug/figfont_dump \
 		build/debug/test_yamltree build/debug/test_config \
-		build/debug/test_args build/debug/test_markdown
+		build/debug/test_args build/debug/test_markdown \
+		build/debug/smush_dump
 	build/debug/test_embed data/standard.flf
 	build/debug/test_arena
 	build/debug/test_diag
@@ -80,6 +81,7 @@ test:
 	build/debug/test_markdown tests/parser/*.txt
 	sh tests/standard_font.sh data/standard.flf
 	sh tests/figlet_fonts.sh build/debug/figfont_dump
+	sh tests/figlet_render.sh build/debug/smush_dump tests/figlet_samples.txt
 	sh tests/exit_status.sh build/debug/marcii
 	sh tests/config.sh build/debug/marcii tests/default-config.yaml
 	sh tests/run.sh build/debug/marcii
@@ -228,6 +230,11 @@ $(B)/test_figfont: tests/unit/test_figfont.c $(FIGFONT_OBJS) $(UNIT_DEPS)
 $(B)/figfont_dump: tests/figfont_dump.c $(FIGFONT_OBJS) $(DEPS)
 	$(COMPILE) $(LDFLAGS) -o $@ tests/figfont_dump.c $(FIGFONT_OBJS) \
 		$(LDLIBS)
+
+# tests/figlet_render.sh's helper: draws strings as figlet does.
+$(B)/smush_dump: tests/smush_dump.c $(B)/smush.o $(FIGFONT_OBJS) $(DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/smush_dump.c $(B)/smush.o \
+		$(FIGFONT_OBJS) $(LDLIBS)
 
 $(B)/test_args: tests/unit/test_args.c $(B)/args.o $(B)/arena.o \
 		$(B)/diag.o $(UNIT_DEPS)
