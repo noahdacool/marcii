@@ -49,7 +49,7 @@ Spec references point to sections and open points (OP-NN) in `SPEC.md`.
     marcii's output matches `figlet -f <font>` byte for byte. `full` matches
     `figlet -W` and `kern` matches `figlet -k`.
 
-- [ ] **M4 — Font index and glyph fallback**
+- [x] **M4 — Font index and glyph fallback**
   - Depends on: M2.
   - Build: `fontdb.c` (search paths, path expansion, naming, duplicates,
     loading on first use); the missing-glyph order in `render.c` (other case,
