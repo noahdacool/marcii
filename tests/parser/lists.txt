@@ -1,0 +1,386 @@
+# Lists (SPEC.md § Markdown support; OP-21, OP-56). Items nest as in
+# CommonMark: an item's content column is where the text after its marker
+# starts, and a line indented to it belongs to the item. More cases from
+# the CommonMark spec are in commonmark-blocks.txt.
+
+%%% OP-56: -, * and + make items, and each keeps its source character
+- a
+* b
++ c
+%%%
+item -
+  | "a"
+item *
+  | "b"
+item +
+  | "c"
+%%%
+
+%%% OP-56: ordered items are numbered from the first item's number
+3. a
+1. b
+7. c
+%%%
+item 3.
+  | "a"
+item 4.
+  | "b"
+item 5.
+  | "c"
+%%%
+
+%%% OP-56: the delimiter follows the source, and a new delimiter starts a new list
+1) a
+2) b
+1. c
+5. d
+%%%
+item 1)
+  | "a"
+item 2)
+  | "b"
+item 1.
+  | "c"
+item 2.
+  | "d"
+%%%
+
+%%% OP-56: blank lines between items keep the list and its numbering
+1. a
+
+1. b
+
+
+1. c
+%%%
+item 1.
+  | "a"
+item 2. blank
+  | "b"
+item 3. blank
+  | "c"
+%%%
+
+%%% OP-56: a paragraph between items ends the list, so numbering starts again
+1. a
+2. b
+
+text
+
+5. c
+6. d
+%%%
+item 1.
+  | "a"
+item 2.
+  | "b"
+paragraph blank
+  | "text"
+item 5. blank
+  | "c"
+item 6.
+  | "d"
+%%%
+
+%%% OP-56: a heading, a rule or a code block between items ends the list
+1. a
+---
+1. b
+# h
+1. c
+%%%
+item 1.
+  | "a"
+rule
+item 1.
+  | "b"
+heading 1
+  | "h"
+item 1.
+  | "c"
+%%%
+
+%%% OP-56: a nested list is numbered on its own, and the outer one carries on
+1. a
+   1. x
+   2. y
+2. b
+%%%
+item 1.
+  | "a"
+item 1. depth=1
+  | "x"
+item 2. depth=1
+  | "y"
+item 2.
+  | "b"
+%%%
+
+%%% OP-56: a large start number keeps counting
+999999999. a
+1. b
+%%%
+item 999999999.
+  | "a"
+item 1000000000.
+  | "b"
+%%%
+
+%%% OP-56: letter and Roman-numeral markers are text
+a. one
+b) two
+iv. four
+%%%
+paragraph
+  | "a. one"
+  | "b) two"
+  | "iv. four"
+%%%
+
+%%% OP-21: an item nests in another when its marker is at the other's content column
+- a
+  - b
+    - c
+  - d
+- e
+%%%
+item -
+  | "a"
+item - depth=1
+  | "b"
+item - depth=2
+  | "c"
+item - depth=1
+  | "d"
+item -
+  | "e"
+%%%
+
+%%% OP-21: an ordered item's content column is after its number and the spaces after it
+10. a
+    - b
+   - c
+%%%
+item 10.
+  | "a"
+item - depth=1
+  | "b"
+item - indent=1
+  | "c"
+%%%
+
+%%% OP-21: up to four spaces after a marker set the content column
+-    a
+     b
+%%%
+item -
+  | "a"
+  | "b"
+%%%
+
+%%% OP-21: an item's text continues on indented lines, and lazily on others
+- first line
+  second line
+third line, lazy
+%%%
+item -
+  | "first line"
+  | "second line"
+  | "third line, lazy"
+%%%
+
+%%% OP-21: after a blank line, text that is not indented ends the list
+- a
+
+b
+%%%
+item -
+  | "a"
+paragraph blank
+  | "b"
+%%%
+
+%%% OP-21: after a blank line, indented text is a new paragraph in the item
+- a
+
+  b
+- c
+%%%
+item -
+  | "a"
+paragraph depth=1 blank
+  | "b"
+item -
+  | "c"
+%%%
+
+%%% OP-21: a heading, a rule or a code block may start on an item's marker line
+- # Title
+* ---
+1. ```
+   code
+   ```
+%%%
+item -
+heading 1 depth=1
+  | "Title"
+item *
+rule depth=1
+item 1.
+code depth=1
+  | code"code"
+%%%
+
+%%% OP-19, OP-21: - followed by dashes is a rule, which wins over an item, as in CommonMark
+- ---
+- - -
+%%%
+rule
+rule
+%%%
+
+%%% OP-21: an item may start on another item's marker line
+- 1. - a
+%%%
+item -
+item 1. depth=1
+item - depth=2
+  | "a"
+%%%
+
+%%% OP-21: an empty item has one empty line
+-
+- b
+1.
+%%%
+item -
+  |
+item -
+  | "b"
+item 1.
+  |
+%%%
+
+%%% OP-20, OP-21: an item whose marker line is empty keeps that line
+-
+  text
+%%%
+item -
+  |
+  | "text"
+%%%
+
+%%% OP-21: an item can begin with at most one blank line
+-
+
+  text
+%%%
+item -
+  |
+paragraph indent=1 blank
+  | indent=1 "text"
+%%%
+
+%%% OP-21: an empty item cannot interrupt a paragraph
+text
+-
+%%%
+paragraph
+  | "text"
+  | "-"
+%%%
+
+%%% OP-21: only an ordered item numbered 1 can interrupt a paragraph
+text
+2. no
+1. yes
+%%%
+paragraph
+  | "text"
+  | "2. no"
+item 1.
+  | "yes"
+%%%
+
+%%% OP-21: inside an item, an ordered item must start at 1 to interrupt its text
+- a
+  2. b
+%%%
+item -
+  | "a"
+  | "2. b"
+%%%
+
+%%% OP-21: an item that does not continue the open one may start at any number
+- a
+2. b
+%%%
+item -
+  | "a"
+item 2.
+  | "b"
+%%%
+
+%%% OP-21: a marker needs a space, a tab or the end of the line after it
+-a
+1.b
++→c
+%%%
+paragraph
+  | "-a"
+  | "1.b"
+item +
+  | "c"
+%%%
+
+%%% OP-21: a code block in an item ends with the item
+- ```
+  code
+- next
+%%%
+item -
+code depth=1
+  | code"code"
+item -
+  | "next"
+%%%
+
+%%% OP-21: the blocks after an item's first come one level deeper
+- a
+
+  # h
+
+  ---
+
+  ```
+  c
+  ```
+%%%
+item -
+  | "a"
+heading 1 depth=1 blank
+  | "h"
+rule depth=1 blank
+code depth=1 blank
+  | code"c"
+%%%
+
+%%% OP-21: a blank line inside a nested item's code block keeps both items open
+- a
+  - ```
+    x
+
+    y
+    ```
+  - b
+%%%
+item -
+  | "a"
+item - depth=1
+code depth=2
+  | code"x"
+  |
+  | code"y"
+item - depth=1
+  | "b"
+%%%

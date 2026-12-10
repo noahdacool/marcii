@@ -1,0 +1,559 @@
+# CommonMark 0.31.2 examples that marcii reads differently, on purpose.
+#
+# marcii has no indented code blocks (OP-17), no setext headings, no `***`
+# or `___` rules and no `~~~` fences (OP-16, OP-101), and block syntax works
+# at any indentation (OP-103). Every newline starts a new line (OP-20),
+# inside code spans too. Each case names the rule that makes the
+# difference; the CommonMark example number says where the input comes
+# from.
+
+%%% OP-17: a tab before text indents it, with no indented code (CommonMark example 1)
+→foo→baz→→bim
+%%%
+paragraph indent=2
+  | indent=2 "foo\tbaz\t\tbim"
+%%%
+
+%%% OP-17: indented lines are a paragraph, not code (CommonMark example 3)
+    a→a
+    ὐ→a
+%%%
+paragraph indent=2
+  | indent=2 "a\ta"
+  | indent=2 "ὐ\ta"
+%%%
+
+%%% OP-17, OP-102: indentation inside a list item counts from its content column (CommonMark example 5)
+- foo
+
+→→bar
+%%%
+item -
+  | "foo"
+paragraph depth=1 indent=3 blank
+  | indent=3 "bar"
+%%%
+
+%%% OP-17, OP-102: tabs after a marker beyond four columns indent the item's text (CommonMark example 7)
+-→→foo
+%%%
+item -
+  | indent=3 "foo"
+%%%
+
+%%% OP-17: a tab counts to the next multiple of four columns (CommonMark example 8)
+    foo
+→bar
+%%%
+paragraph indent=2
+  | indent=2 "foo"
+  | indent=2 "bar"
+%%%
+
+%%% OP-101: * * * is not a rule but three nested items (CommonMark example 11)
+*→*→*→
+%%%
+item *
+item * depth=1
+item * depth=2
+  |
+%%%
+
+%%% OP-101: only - makes a rule; *** and ___ are text (CommonMark example 43)
+***
+---
+___
+%%%
+paragraph
+  | "***"
+rule
+paragraph
+  | "___"
+%%%
+
+%%% OP-101: *** is text at any indentation (CommonMark example 47)
+ ***
+  ***
+   ***
+%%%
+paragraph
+  | "***"
+  | indent=1 "***"
+  | indent=1 "***"
+%%%
+
+%%% OP-101: a line of * and spaces is not a rule (CommonMark example 52)
+ **  * ** * ** * **
+%%%
+paragraph
+  | "**  * ** * ** * **"
+%%%
+
+%%% OP-101: *** continues an item's text lazily (CommonMark example 57)
+- foo
+***
+- bar
+%%%
+item -
+  | "foo"
+  | "***"
+item -
+  | "bar"
+%%%
+
+%%% OP-16: no setext headings; --- under text is a rule (CommonMark example 59)
+Foo
+---
+bar
+%%%
+paragraph
+  | "Foo"
+rule
+paragraph
+  | "bar"
+%%%
+
+%%% OP-101: - * * * is four nested items (CommonMark example 61)
+- Foo
+- * * *
+%%%
+item -
+  | "Foo"
+item -
+item * depth=1
+item * depth=2
+item * depth=3
+  |
+%%%
+
+%%% OP-103: four spaces before # still make a heading (CommonMark example 69)
+    # foo
+%%%
+heading 1 indent=2
+  | indent=2 "foo"
+%%%
+
+%%% OP-103: an indented heading interrupts a paragraph (CommonMark example 70)
+foo
+    # bar
+%%%
+paragraph
+  | "foo"
+heading 1 indent=2
+  | indent=2 "bar"
+%%%
+
+%%% OP-101: **** around a heading is text (CommonMark example 77)
+****
+## foo
+****
+%%%
+paragraph
+  | "****"
+heading 2
+  | "foo"
+paragraph
+  | "****"
+%%%
+
+%%% OP-16: setext underlines: === is text, --- a rule (CommonMark example 80)
+Foo *bar*
+=========
+
+Foo *bar*
+---------
+%%%
+paragraph
+  | "Foo " italic"bar"
+  | "========="
+paragraph blank
+  | "Foo " italic"bar"
+rule
+%%%
+
+%%% OP-103: an indented --- is still a rule (CommonMark example 87)
+Foo
+    ---
+%%%
+paragraph
+  | "Foo"
+rule indent=2
+%%%
+
+%%% OP-16: --- after two lines of text is a rule (CommonMark example 95)
+Foo
+Bar
+---
+%%%
+paragraph
+  | "Foo"
+  | "Bar"
+rule
+%%%
+
+%%% OP-16: --- lines between text are rules (CommonMark example 96)
+---
+Foo
+---
+Bar
+---
+Baz
+%%%
+rule
+paragraph
+  | "Foo"
+rule
+paragraph
+  | "Bar"
+rule
+paragraph
+  | "Baz"
+%%%
+
+%%% OP-62: an escaped > before --- is text, then a rule (CommonMark example 102)
+\> foo
+------
+%%%
+paragraph
+  | "> foo"
+rule
+%%%
+
+%%% OP-17: an indented code block is an indented paragraph (CommonMark example 107)
+    a simple
+      indented code block
+%%%
+paragraph indent=2
+  | indent=2 "a simple"
+  | indent=3 "indented code block"
+%%%
+
+%%% OP-17: blank lines split indented text into paragraphs (CommonMark example 111)
+    chunk1
+
+    chunk2
+␣␣
+␣
+␣
+    chunk3
+%%%
+paragraph indent=2
+  | indent=2 "chunk1"
+paragraph indent=2 blank
+  | indent=2 "chunk2"
+paragraph indent=2 blank
+  | indent=2 "chunk3"
+%%%
+
+%%% OP-17: a blank line of spaces between indented lines (CommonMark example 112)
+    chunk1
+␣␣␣␣␣␣
+      chunk2
+%%%
+paragraph indent=2
+  | indent=2 "chunk1"
+paragraph indent=3 blank
+  | indent=3 "chunk2"
+%%%
+
+%%% OP-17, OP-102: an indented line and a line that is not, in one paragraph (CommonMark example 114)
+    foo
+bar
+%%%
+paragraph indent=2
+  | indent=2 "foo"
+  | "bar"
+%%%
+
+%%% OP-17, OP-102: each line of a paragraph keeps its own indentation (CommonMark example 116)
+        foo
+    bar
+%%%
+paragraph indent=4
+  | indent=4 "foo"
+  | indent=2 "bar"
+%%%
+
+%%% OP-17: trailing spaces of indented text go (CommonMark example 118)
+    foo␣␣
+%%%
+paragraph indent=2
+  | indent=2 "foo"
+%%%
+
+%%% OP-101: ~~~ does not open a code block (CommonMark example 120)
+~~~
+<
+ >
+~~~
+%%%
+paragraph
+  | "~~~"
+  | "<"
+  | ">"
+  | "~~~"
+%%%
+
+%%% OP-20: a code span over three lines keeps its line breaks (CommonMark example 121)
+``
+foo
+``
+%%%
+paragraph
+  |
+  | code"foo"
+  |
+%%%
+
+%%% OP-101: ~~~ is text, and a backtick fence after it opens a block (CommonMark example 123)
+~~~
+aaa
+```
+~~~
+%%%
+paragraph
+  | "~~~"
+  | "aaa"
+code
+  | code"~~~"
+%%%
+
+%%% OP-103: a fence indented four spaces still opens a code block (CommonMark example 134)
+    ```
+    aaa
+    ```
+%%%
+code indent=2
+  | indent=2 code"aaa"
+%%%
+
+%%% OP-103: a closing fence indented four spaces still closes (CommonMark example 137)
+```
+aaa
+    ```
+%%%
+code
+  | code"aaa"
+%%%
+
+%%% OP-101: a ~~~~ fence with an info string is text (CommonMark example 143)
+~~~~    ruby startline=3 $%@#$
+def foo(x)
+  return 3
+end
+~~~~~~~
+%%%
+paragraph
+  | "~~~~    ruby startline=3 $%@#$"
+  | "def foo(x)"
+  | indent=1 "return 3"
+  | "end"
+  | "~~~~~~~"
+%%%
+
+%%% OP-17, OP-102: an indented line then an unindented one, in one paragraph (CommonMark example 225)
+    aaa
+bbb
+%%%
+paragraph indent=2
+  | indent=2 "aaa"
+  | "bbb"
+%%%
+
+%%% OP-17: text indented past an item's content is a paragraph inside it (CommonMark example 257)
+ -    one
+
+     two
+%%%
+item -
+  | "one"
+paragraph indent=2 blank
+  | indent=2 "two"
+%%%
+
+%%% OP-17, OP-102: indented paragraphs inside an item (CommonMark example 264)
+- Foo
+
+      bar
+
+
+      baz
+%%%
+item -
+  | "Foo"
+paragraph depth=1 indent=2 blank
+  | indent=2 "bar"
+paragraph depth=1 indent=2 blank
+  | indent=2 "baz"
+%%%
+
+%%% OP-17, OP-102: indented text on an ordered item's marker line (CommonMark example 273)
+1.     indented code
+
+   paragraph
+
+       more code
+%%%
+item 1.
+  | indent=2 "indented code"
+paragraph depth=1 blank
+  | "paragraph"
+paragraph depth=1 indent=2 blank
+  | indent=2 "more code"
+%%%
+
+%%% OP-20: an item whose marker line is empty keeps that line (CommonMark example 278)
+-
+  foo
+-
+  ```
+  bar
+  ```
+-
+      baz
+%%%
+item -
+  |
+  | "foo"
+item -
+  |
+code depth=1
+  | code"bar"
+item -
+  |
+  | indent=2 "baz"
+%%%
+
+%%% OP-20: an item marker followed by spaces keeps its empty line (CommonMark example 279)
+-␣␣␣
+  foo
+%%%
+item -
+  |
+  | "foo"
+%%%
+
+%%% OP-103: a list indented four spaces is still a list (CommonMark example 289)
+    1.  A paragraph
+        with two lines.
+
+            indented code
+
+        > A block quote.
+%%%
+item 1. indent=2
+  | "A paragraph"
+  | "with two lines."
+paragraph depth=1 indent=2 blank
+  | indent=2 "indented code"
+paragraph depth=1 blank
+  | "> A block quote."
+%%%
+
+%%% OP-16: --- inside an item is a rule, not a setext underline (CommonMark example 300)
+- # Foo
+- Bar
+  ---
+  baz
+%%%
+item -
+heading 1 depth=1
+  | "Foo"
+item -
+  | "Bar"
+rule depth=1
+paragraph depth=1
+  | "baz"
+%%%
+
+%%% OP-16: an ordinary comment is text, and ends the list (CommonMark example 308)
+- foo
+- bar
+
+<!-- -->
+
+- baz
+- bim
+%%%
+item -
+  | "foo"
+item -
+  | "bar"
+paragraph blank
+  | "<!-- -->"
+item - blank
+  | "baz"
+item -
+  | "bim"
+%%%
+
+%%% OP-103: an item indented four spaces is still an item (CommonMark example 312)
+- a
+ - b
+  - c
+   - d
+    - e
+%%%
+item -
+  | "a"
+item -
+  | "b"
+item - indent=1
+  | "c"
+item - indent=1
+  | "d"
+item - indent=2
+  | "e"
+%%%
+
+%%% OP-103: an ordered item indented four spaces is still an item (CommonMark example 313)
+1. a
+
+  2. b
+
+    3. c
+%%%
+item 1.
+  | "a"
+item 2. indent=1 blank
+  | "b"
+item 3. indent=2 blank
+  | "c"
+%%%
+
+%%% OP-16: a link reference definition is text inside the item (CommonMark example 317)
+- a
+- b
+
+  [ref]: /url
+- d
+%%%
+item -
+  | "a"
+item -
+  | "b"
+paragraph depth=1 blank
+  | "[ref]: /url"
+item -
+  | "d"
+%%%
+
+%%% OP-18: blank lines at the end of a code block in an item stay (CommonMark example 318)
+- a
+- ```
+  b
+
+
+  ```
+- c
+%%%
+item -
+  | "a"
+item -
+code depth=1
+  | code"b"
+  |
+  |
+item -
+  | "c"
+%%%
