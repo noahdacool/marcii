@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.os }}, ${{ matrix.compiler }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        compiler: [gcc, clang]
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install figlet
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo apt-get update
+            sudo apt-get install -y figlet
+          else
+            brew install figlet
+          fi
+          echo "figlet $(figlet -I1), fonts in $(figlet -I2)"
+
+      - name: Choose the compiler
+        run: |
+          cc=${{ matrix.compiler }}
+          if [ "$RUNNER_OS" = macOS ] && [ "$cc" = gcc ]; then
+            # On macOS, gcc is Apple Clang; use Homebrew's newest real GCC.
+            prefix=$(brew --prefix)
+            if ! ls "$prefix"/bin/gcc-[0-9]* > /dev/null 2>&1; then
+              brew install gcc
+            fi
+            cc=$(ls "$prefix"/bin/gcc-[0-9]* | sed 's/.*gcc-//' | sort -n | tail -n 1)
+            cc=$prefix/bin/gcc-$cc
+          fi
+          "$cc" --version
+          echo "CC=$cc" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: make CC="$CC"
+
+      - name: Print the version
+        run: ./marcii --version
+
+      - name: Test
+        run: make test CC="$CC"
+
+      - name: Install
+        run: |
+          make install CC="$CC" PREFIX="$RUNNER_TEMP/prefix"
+          "$RUNNER_TEMP/prefix/bin/marcii" --version
+
+      - name: Check that build output is ignored by git
+        run: |
+          git status --porcelain --untracked-files=all > "$RUNNER_TEMP/status"
+          cat "$RUNNER_TEMP/status"
+          test ! -s "$RUNNER_TEMP/status"
+
+      - name: Clean
+        run: |
+          make clean
+          test ! -e marcii && test ! -e build && test ! -e src/gen && test ! -e tests/out
