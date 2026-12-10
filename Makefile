@@ -69,7 +69,7 @@ test:
 		build/debug/test_figfont build/debug/figfont_dump \
 		build/debug/test_yamltree build/debug/test_config \
 		build/debug/test_args build/debug/test_markdown \
-		build/debug/smush_dump
+		build/debug/test_smush build/debug/smush_dump
 	build/debug/test_embed data/standard.flf
 	build/debug/test_arena
 	build/debug/test_diag
@@ -79,6 +79,7 @@ test:
 	build/debug/test_config tests/default-config.yaml
 	build/debug/test_args
 	build/debug/test_markdown tests/parser/*.txt
+	build/debug/test_smush
 	sh tests/standard_font.sh data/standard.flf
 	sh tests/figlet_fonts.sh build/debug/figfont_dump
 	sh tests/figlet_render.sh build/debug/smush_dump tests/figlet_samples.txt
@@ -230,6 +231,12 @@ $(B)/test_figfont: tests/unit/test_figfont.c $(FIGFONT_OBJS) $(UNIT_DEPS)
 $(B)/figfont_dump: tests/figfont_dump.c $(FIGFONT_OBJS) $(DEPS)
 	$(COMPILE) $(LDFLAGS) -o $@ tests/figfont_dump.c $(FIGFONT_OBJS) \
 		$(LDLIBS)
+
+# Smushing, and drawing one string in one font.
+$(B)/test_smush: tests/unit/test_smush.c $(B)/smush.o $(FIGFONT_OBJS) \
+		$(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_smush.c $(B)/unit.o \
+		$(B)/smush.o $(FIGFONT_OBJS) $(LDLIBS)
 
 # tests/figlet_render.sh's helper: draws strings as figlet does.
 $(B)/smush_dump: tests/smush_dump.c $(B)/smush.o $(FIGFONT_OBJS) $(DEPS)
