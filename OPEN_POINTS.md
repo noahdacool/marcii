@@ -20,7 +20,7 @@ Use this format for each entry:
 
 ## OP-120 — A Standard font file in a search folder
 
-- Raised by: M4 (font index and glyph fallback), PR #PRNUM
+- Raised by: M4 (font index and glyph fallback), PR #15
 - Question: the built-in Standard font is always available (OP-05, OP-06),
   and the default config's `default_font` is `[Standard]`. When a search
   folder also holds a font named Standard, such as FIGlet's own
@@ -39,7 +39,7 @@ Use this format for each entry:
 
 ## OP-121 — Font file names: case, colons and clashes
 
-- Raised by: M4 (font index and glyph fallback), PR #PRNUM
+- Raised by: M4 (font index and glyph fallback), PR #15
 - Question: OP-02 says a font's name is its file name without `.flf` or
   `.tlf`, matched case-insensitively, and that a name in both formats warns
   and uses the `.tlf` file. It leaves open: (1) whether the extension's case
@@ -69,7 +69,7 @@ Use this format for each entry:
 
 ## OP-122 — Search path expansion: ~user, unset variables, empty results
 
-- Raised by: M4 (font index and glyph fallback), PR #PRNUM
+- Raised by: M4 (font index and glyph fallback), PR #15
 - Question: OP-54 says to expand a leading `~` and `$VAR` or `${VAR}` in
   paths. It does not say what `~user` means, what a variable that is not
   set gives, or `~` when `HOME` is not set, which characters make a
@@ -90,7 +90,7 @@ Use this format for each entry:
 
 ## OP-123 — Empty FIGcharacters and FIGcharacter 0 in the missing-glyph order
 
-- Raised by: M4 (font index and glyph fallback), PR #PRNUM
+- Raised by: M4 (font index and glyph fallback), PR #15
 - Question: OP-03's first step is the current font's glyph for the
   character. The FIGfont standard lets an author put an "empty"
   FIGcharacter, every row empty, where a required character is not drawn,
@@ -113,7 +113,7 @@ Use this format for each entry:
 
 ## OP-124 — The gap for a missing character: its width and its warning
 
-- Raised by: M4 (font index and glyph fallback), PR #PRNUM
+- Raised by: M4 (font index and glyph fallback), PR #15
 - Question: OP-03's step 5 leaves "a gap the width of a space", and a
   Proposed line adds that "the first time a character cannot be drawn in
   any font, marcii prints a warning". Whose space sets the width, when the
