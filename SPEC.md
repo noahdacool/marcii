@@ -4,7 +4,7 @@ Dec 9, 2026 · @Noah
 
 ## How this document tracks decisions
 
-Every open point (OP-01 to OP-74, and OP-90 to OP-96) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
+Every open point (OP-01 to OP-77, OP-80 to OP-86 and OP-90 to OP-96) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
 
 - **Settled** — stated by the project owner, with no known conflict.
 - **Proposed** — a recommendation that has not been agreed yet.
@@ -39,15 +39,25 @@ All user data lives in one directory tree (Settled):
 
 - **Settled:** a theme's name is its file name without the extension.
 - **Decided (OP-02):** a font's name is its file name without `.flf` or `.tlf`, matched case-insensitively.
-- **Decided (OP-06):** fonts are found through a list of search paths in `config.yaml`. `~/.config/marcii/fonts/` is only the default entry written in that file; no path is built into the binary. With no paths configured, the built-in Standard font is the only font available. `-p/--path` replaces the configured list for one run.
+- **Decided (OP-06, OP-85):** fonts are found through a list of search paths in `config.yaml`. The built-in default is the `fonts/` folder in the config folder, which is also the entry `--init` writes; no other path, such as `/usr/share/figlet`, is built into the binary. With no paths configured, the built-in Standard font is the only font available. `-p/--path` replaces the configured list for one run.
 - **Decided (OP-50):** paths are searched in the order listed. When the same font name exists in several paths, the first path wins. Within one folder, `.tlf` still wins over `.flf` (OP-02).
 - **Decided (OP-14):** the config folder is `$XDG_CONFIG_HOME/marcii` when that variable is set, otherwise `~/.config/marcii`. `--config <file>` loads a different config file for one run.
+- **Decided (OP-82):** an empty or relative `XDG_CONFIG_HOME` is ignored, as the XDG Base Directory Specification requires. When `HOME` is unset or empty too, there is no config folder: no config is read, silently, as for a missing file, and `--init` fails with an error.
 - **Settled:** the input Markdown file has no extension check. **Decided (OP-22):** `-` as an input file name means standard input.
-- **Decided (OP-54):** expand a leading `~` and `$VAR` or `${VAR}` in paths. Relative paths in `config.yaml` are resolved from the config file's folder; relative paths given to `-p` are resolved from the current directory. A missing or unreadable folder is skipped with a warning. Only the top level of each folder is searched, not subfolders.
+- **Decided (OP-54):** expand a leading `~` and `$VAR` or `${VAR}` in paths. Relative paths in `config.yaml` are resolved from the config file's folder, and those of the built-in defaults from the config folder (OP-85); relative paths given to `-p` are resolved from the current directory. A missing or unreadable folder is skipped with a warning. Only the top level of each folder is searched, not subfolders.
+- **Decided (OP-86):** a built-in search folder, `fonts/` or `themes/` in the config folder (OP-85), that does not exist is skipped silently, so a run with no files at all prints no warning. A folder the user named, in `config.yaml` or with `-p`, still warns when it is missing, and so does a built-in folder that exists but cannot be read.
 
 ## Fonts
 
 **Decided (OP-01):** marcii reads FIGfont version 2 files (`.flf`) and TOIlet font files (`.tlf`), a UTF-8 superset that allows Unicode glyphs. Zipped fonts are not supported. A FIGfont is plain text: a header giving the glyph height, the baseline, a hardblank character and the layout (smushing) rules, followed by each glyph drawn row by row. The reference is the *FIGfont Version 2 FIGfont and FIGdriver Standard*.
+
+**Decided (OP-75) — malformed fonts:** a broken font never crashes marcii. What is wrong with it decides what happens:
+
+- A font that cannot be used is refused with a warning, so the next font in its list is used: a file that cannot be read, a zipped font, a file that does not start with `flf2` or `tlf2` (as in FIGlet, the `a` that follows is not checked), a header without its hardblank or one of its five required numbers, a header value outside the range the FIGfont standard gives, a file that ends inside its comments, or one with no complete character.
+- A font that loses part of its file, or needs a value changed, loads with a warning that names the line: a Baseline outside the glyph is moved to the nearest row, a character the file cuts short is left out, and a line that is not a code tag where one should be ends the font, as it does in FIGlet.
+- A defect that loses nothing loads silently. A font may end after any complete character, even before the seven Deutsch characters, as in FIGlet; those it lacks are left out, so OP-03's fallback draws them. Max_Length and Codetag_Count are not used, and the rows of one character may differ in width. Blank lines between code-tagged characters are skipped, as TOIlet does (FIGlet stops reading there). A code tag whose code no character can have (negative, a surrogate, or above U+10FFFF) is read, and its character dropped.
+
+**Decided (OP-76) — bytes outside UTF-8:** a font file is read as UTF-8, and a byte that is not part of a well-formed sequence is the Latin-1 character with its value. A font written in Latin-1, such as FIGlet's `term.flf`, then draws what its author drew.
 
 **Settled:** wherever a font is named (theme, config, `-f`), a list of fonts may be given; the first one that loads is used.
 
@@ -158,18 +168,47 @@ Open:
 
 **Decided (OP-13, OP-44, OP-66) — missing or broken config:** every default value is written into marcii's C source, so marcii works with no files at all. A missing config file is not an error and produces no warning; marcii simply uses the built-in defaults. A config file that exists but cannot be parsed produces a warning, and marcii uses the built-in defaults for that run without touching the file. A key missing from a valid file takes its built-in default.
 
+**Decided (OP-80) — mistakes in a valid file:** a file that parses is read key by key. A key with an invalid value gives a warning and keeps its built-in default, an unknown key gives a warning and is ignored, and the rest of the file applies. A file counts as one that cannot be parsed, with one warning and all the built-in defaults, when libyaml rejects it, or when it holds a second document, repeats a key in a mapping, uses a list or a mapping as a key, nests more than 1,000 levels deep, or is not a mapping at its top level. Each warning names the file, line and column. The values each key accepts:
+
+- `font_paths`, `theme_paths`: a list of non-empty strings, kept as written and expanded when used (OP-54); `[]` is allowed.
+- `default_theme`: a non-empty string.
+- `ask_for_theme`: YAML 1.1's booleans as PyYAML reads them, `yes`/`no`, `true`/`false` and `on`/`off`, each in lower case, Capitalized or UPPER CASE.
+- `default_font`: a list whose entries are each a name, or a mapping with `name` and an optional `layout` (`full`, `kern`, `smush` or `default`); `[]` is allowed. One bad entry makes the whole key invalid.
+- `list_limit.fonts`, `list_limit.themes` and `indent.spaces`: a whole number from 1; `indent.columns`: from 0; `spacing.line`, `spacing.paragraph` and `spacing.wrapped`: any whole number. Numbers are decimal, may be quoted, and must fit in an `int`.
+- `list_marker`: a list of strings of any length, the empty string included.
+- `align`: `leading`, `trailing`, `hcenter` or `justify`. `default` is not accepted, since it means this key's own value.
+- `wrap`: one string in `-w`'s form, its entries separated by commas without spaces (OP-34), such as `word,chop,100` (see also OP-81).
+- `width.terminal`: `auto` or a whole number from 1; `width.other`: `none` or a whole number from 1.
+- `color`: `auto`, `always` or `never`.
+
+Other words are matched exactly, in lower case. A key with no value, such as `color:`, has an invalid value; it does not count as missing.
+
+**Decided (OP-83):** a file named by `--config` that does not exist gives a warning, and the run uses the built-in defaults. Only a missing file at the default location is silent.
+
 **Decided (OP-66) — `--init`:** creates the `marcii` folder at the default location (`$XDG_CONFIG_HOME/marcii`, or `~/.config/marcii`), with the default `config.yaml` and the `fonts/` and `themes/` subfolders, and prints the path. It always uses the default location, even when `--config` names another file. Anything that already exists is left alone, with a short message saying so; this is not an error. `--init` may appear with other options, including `-l`, and runs first; `-h` still stands alone.
 
-**Leaning (OP-13) — the keys, awaiting approval.** The complete proposed file, which is also the built-in default; comments name the open point behind each key:
+**Decided (OP-84) — what `--init` prints:** its messages go to stderr, as marcii's other messages do, so they never mix with `-l` or rendered output on stdout (OP-43). Each item gets one line with its full path, the folder first:
+
+```
+marcii: created /home/u/.config/marcii
+marcii: created /home/u/.config/marcii/config.yaml
+marcii: created /home/u/.config/marcii/fonts
+marcii: created /home/u/.config/marcii/themes
+```
+
+An item that is already there gives `marcii: <path> already exists; left alone`, which is not an error. Missing folders above the config folder, such as `~/.config` on a new Mac, are created with mode 700, as the XDG Base Directory Specification asks. `config.yaml` is created only when nothing by that name exists, so it is never overwritten or written through a symbolic link, and a write that fails part-way removes the partial file. Anything that cannot be created is an error, `marcii: cannot create <path>: <reason>`, with exit code 1. It stops `--init`, and the run goes on with the other options.
+
+**Decided (OP-13, OP-85) — the keys.** An example file with every key; comments name the open point behind each key. Like the other YAML files in this spec, it is an example of what a file can hold, not the source of truth for default values: the built-in defaults are written in marcii's C source, together with the `config.yaml` that `--init` writes.
 
 ```yaml
 # marcii configuration: $XDG_CONFIG_HOME/marcii/config.yaml, or ~/.config/marcii/config.yaml (OP-14).
 # A missing key uses the built-in default shown here.
+# Relative paths start from the folder this file is in (OP-54).
 
 font_paths:                    # searched in order; first match wins (OP-06, OP-50)
-  - ~/.config/marcii/fonts
-theme_paths:                   # NEW: themes found the same way as fonts
-  - ~/.config/marcii/themes
+  - fonts
+theme_paths:                   # themes found the same way as fonts
+  - themes
 
 default_theme: none            # used for -t default; "none" until you add a theme
 ask_for_theme: no              # yes = ask when neither -t nor -a is given; no = use default_theme
@@ -199,6 +238,8 @@ spacing:                       # gap in rendered lines; may be negative (OP-20, 
 
 color: auto                    # auto | always | never (OP-32)
 ```
+
+**Decided (OP-85) — the default font and theme folders:** with no config file, marcii searches the `fonts/` and `themes/` folders in the config folder, so fonts put there are found before any config exists. The default `config.yaml` lists them as relative entries, `fonts` and `themes`, which resolve from the config file's own folder (OP-54), so the same file works wherever the config folder is, `$XDG_CONFIG_HOME` included. A built-in default always resolves from the config folder, so a `--config` file that leaves these keys out still searches it. With no config folder (OP-82), the built-in defaults search no folder.
 
 ## Markdown support
 
@@ -335,6 +376,8 @@ Settled combinations (comma-separated):
 
 **Decided (OP-28):** the config sets the default mode. The built-in default is `word` at the terminal width.
 
+**Decided (OP-81):** a positive integer on its own, such as `-w 60` or `wrap: 60`, is valid. It sets the width, and the mode comes from the layer below: the config's mode for `-w`, and the built-in `word` for the config's `wrap`.
+
 **Decided (OP-29):** an invalid combination produces a warning and is not applied; the configured default is used instead. Under `word`, a word wider than the line breaks between characters, with a hyphen at each break. Under `char`, no hyphen is added. If the width is narrower than a single character, that character is chopped.
 
 **Decided (OP-30):** the config sets the width separately for terminal output (default: the terminal's width) and other output (default 128). If no width applies at all, the width is unlimited.
@@ -385,7 +428,7 @@ Rules:
 - **Decided (OP-33, OP-60):** after whitespace, the next argument is `-e`'s text only if it does not begin with `-`. Joined by `=` (`-e=-hello`, `--example=-hello`), any text is accepted. Otherwise `-e` has no text and starts live mode.
 - **Decided (OP-36, OP-61):** an ill-formed argument list, including any option given twice, prints the help message and exits with an error.
 - **Decided (OP-94):** a value outside an option's fixed set is ill-formed: `--color` other than `auto`, `always` or `never`; a `-l` type other than `font`, `fonts`, `theme`, `themes` or `all`; and a `-f` layout other than `full`, `kern`, `smush` or `default`, including an empty one (`Big:`) and one that follows a second colon. Values are matched exactly, in lowercase. `-w` is the exception: an invalid combination is a warning (OP-29).
-- **Decided (OP-39):** `-l` prints three columns: a number starting at 1, the name, and the description (from the theme file), chopped at the terminal width or the `-w` width. It is never paged. Fonts have no description column unless the font format has an equivalent. **Proposed:** FIGfont and TOIlet files carry comment lines after their header, so the first comment line serves as a font's description.
+- **Decided (OP-39):** `-l` prints three columns: a number starting at 1, the name, and the description (from the theme file), chopped at the terminal width or the `-w` width. It is never paged. Fonts have no description column unless the font format has an equivalent. **Decided (OP-77):** FIGfont and TOIlet files carry comment lines after their header, and a font's description is the first of them that has a letter or digit in it, in any script, without the whitespace around it. A blank line or a row of `=` is passed over, and a font with no such line has no description.
 - **Decided (OP-64, OP-65):** `--static` applies the not-a-terminal rules while on a terminal: directives that are skipped for piped output, such as `pause`, are skipped, while others, such as `align`, still apply. It has no short flag. `-l` may be combined with `--config`, `-p` and `--init`, since they change what it lists, and with `-w`, which sets the width it is chopped at (OP-39, OP-90).
 - **Decided (OP-68):** `--version` prints one line on stdout, `marcii` followed by the version number, such as `marcii 0.1.0`, and exits with code 0. The number follows Semantic Versioning: `0.x` while v1 is being built, then `1.0.0` at its release.
 - **Decided (OP-69):** `--version` stands alone, like `-h`: given with any other argument, the argument list is ill-formed (OP-36).
@@ -448,8 +491,8 @@ Rules:
 | Module | Files | Owns | Takes → gives |
 | --- | --- | --- | --- |
 | CLI | `args.c` | Option syntax and every CLI rule (OP-33 to OP-37, OP-60, OP-61, OP-65, OP-66, OP-69, OP-90 to OP-96) | `argv` → Options |
-| Config | `config.c`, `defaults.c`, `yamltree.c` | Finding the config (OP-14), built-in defaults, `--init`, overlaying `config.yaml` | Options → Config |
-| Fonts | `fontdb.c`, `figfont.c`, `smush.c` | Search paths and naming, `.flf`/`.tlf` parsing, the embedded Standard font, layout modes and smushing rules | Config, `-p` → font index |
+| Config | `config.c`, `defaults.c`, `yamltree.c` | Finding the config (OP-14, OP-82, OP-83), built-in defaults (OP-85), `--init` (OP-84), overlaying `config.yaml` (OP-80) | Options → Config |
+| Fonts | `fontdb.c`, `figfont.c`, `smush.c` | Search paths and naming, `.flf`/`.tlf` parsing (OP-01, OP-75, OP-76), the embedded Standard font, layout modes and smushing rules | Config, `-p` → font index |
 | Theme | `theme.c` | Theme search, fallbacks, `ask`/`default`/`none`, validation, the style table | Options, Config → Theme |
 | Parse | `markdown.c` | The Markdown subset, escapes, emphasis, literal passthrough of anything unrecognized, directives | UTF-8 text → one block at a time |
 | Style | `style.c` | Style-key lookup (`h1.bold`, else `h1`), font chains with `default` resolved one layer down, layouts | Block, Theme → styled runs |
@@ -629,6 +672,16 @@ New points are added at the end as they come up. "Leaning" means a direction is 
 | OP-72 | Markdown | How many gaps a run of invalid UTF-8 bytes makes | Decided |
 | OP-73 | Errors | The form of warnings and errors | Decided |
 | OP-74 | Errors | The exit code when Ctrl+C follows an error | Decided |
+| OP-75 | Fonts | What a malformed font does: which defects refuse it, which load with a warning, which load silently | Decided |
+| OP-76 | Fonts | How a byte outside UTF-8 in a font file is read | Decided |
+| OP-77 | CLI | A font's description when its first comment line is blank or decoration | Decided |
+| OP-80 | Config | Unknown keys and invalid values in a config file that parses; the values each key accepts | Decided |
+| OP-81 | Wrapping | A wrap setting that gives only a width | Decided |
+| OP-82 | Config | An empty or relative `XDG_CONFIG_HOME`, and no `HOME` | Decided |
+| OP-83 | Config | A `--config` file that does not exist | Decided |
+| OP-84 | Config | What `--init` prints, where, and how it fails | Decided |
+| OP-85 | Config | The default font and theme paths, and the review notes in the example config | Decided |
+| OP-86 | Fonts | A built-in search folder that does not exist yet | Decided |
 | OP-90 | CLI | May `-w` be combined with `-l`, given OP-39's "`-w` width"? How to state which options go together | Decided |
 | OP-91 | CLI | Does `--` end the options? | Decided |
 | OP-92 | CLI | Empty names: list entries, file names, bare arguments | Decided |
@@ -650,6 +703,16 @@ Each decision gets one row, newest first.
 | 2026-12-09 | OP-92 | An empty name on the command line is ill-formed; `-e ""` stays valid |
 | 2026-12-09 | OP-91 | `--` ends the options |
 | 2026-12-09 | OP-90 | Pairings are set per primary option (`-r`, `-e`, `-l`, `-h`, `--version`); `-l` goes with `-w`, but not with `-r` |
+| 2026-12-09 | OP-86 | A built-in search folder that does not exist is skipped silently; a folder the user named, or a built-in one that exists but cannot be read, still warns |
+| 2026-12-09 | OP-85 | With no config file, marcii searches `fonts/` and `themes/` in the config folder; the default `config.yaml` lists them as the relative entries `fonts` and `themes`; review notes dropped; the YAML files in this spec are examples, not the source of truth for default values |
+| 2026-12-09 | OP-84 | `--init` prints one line per item on stderr, `created` or `already exists; left alone`; folders above are made with mode 700; `config.yaml` is never overwritten; a failure is an error with exit code 1 that stops `--init` |
+| 2026-12-09 | OP-83 | A `--config` file that does not exist gives a warning, then the built-in defaults |
+| 2026-12-09 | OP-82 | An empty or relative `XDG_CONFIG_HOME` is ignored; with no `HOME` either, there is no config folder, so no config is read and `--init` fails |
+| 2026-12-09 | OP-81 | A wrap setting with only a width keeps the mode of the layer below |
+| 2026-12-09 | OP-80 | In a config file that parses, an invalid value warns and keeps its default, an unknown key warns and is ignored, and the rest applies |
+| 2026-12-09 | OP-77 | A font's description is its first comment line with a letter or digit in it, without the whitespace around it; a font with none has no description |
+| 2026-12-09 | OP-76 | A byte outside well-formed UTF-8 in a font file is the Latin-1 character with its value |
+| 2026-12-09 | OP-75 | A broken font never crashes marcii: it is refused with a warning when it cannot be used, loads with a warning when part of the file is lost or a value is changed, and loads silently when nothing is lost |
 | 2026-12-09 | OP-74 | Ctrl+C ends the run at once with 130, even after an earlier error |
 | 2026-12-09 | OP-73 | Warnings read `marcii: warning: <text>` and errors `marcii: <text>`; always the name `marcii`; stdout flushed before each message |
 | 2026-12-09 | OP-72 | Invalid bytes make one gap per maximal subpart (Unicode § 3.9), so a character cut short is one gap |

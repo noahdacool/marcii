@@ -1,7 +1,7 @@
 /*
  * Unit tests for src/figfont.c: reading FIGfont (.flf) and TOIlet (.tlf)
- * files (SPEC.md § Fonts; OP-01, OP-05, OP-39), with the interim rules of
- * OP-75 (malformed fonts), OP-76 (bytes outside UTF-8) and OP-77 (the
+ * files (SPEC.md § Fonts; OP-01, OP-05, OP-39), with the rules of OP-75
+ * (malformed fonts), OP-76 (bytes outside UTF-8) and OP-77 (the
  * description). tests/figlet_fonts.sh checks the parser against figlet on
  * the fonts of the FIGlet 2.2.5 distribution.
  *
@@ -21,6 +21,7 @@
 #include "figfont.h"
 #include "gen/standard_flf.h"
 #include "unit.h"
+#include "utf8.h"
 
 static struct unit u;
 
@@ -595,10 +596,13 @@ static void test_code_tags(void)
 
 static void test_description(void)
 {
-    static const char with_nul[] = "flf2a$ 1 1 4 0 1\nab \0cd\n$@\n";
+    /* The first comment line is cut at its NUL to "== ", which has no
+     * letter; the second to "ab ". */
+    static const char with_nul[] =
+        "flf2a$ 1 1 4 0 2\n== \0ab\nab \0cd\n$@\n";
 
-    expect("OP-39: the description is the first comment line, without the "
-           "whitespace around it",
+    expect("OP-39, OP-77: the description is the first comment line, "
+           "without the whitespace around it",
            "flf2a$ 1 1 4 0 2\r\n  Test font \t\r\nsecond line\r\n$@\r\n",
            NULL,
            FLF1("1", "0", "1")
@@ -608,19 +612,44 @@ static void test_description(void)
     expect("OP-39: with no comment lines, the description is empty",
            "flf2a$ 1 1 4 0 0\n$@\n", NULL,
            FLF1("1", "0", "1") NO_DESCRIPTION "U+0020 [$]\n", "");
-    expect("OP-77 (interim): a blank first comment line gives an empty "
-           "description",
-           "flf2a$ 1 1 4 0 2\n\nTest font\n$@\n", NULL,
-           FLF1("1", "0", "1") NO_DESCRIPTION "U+0020 [$]\n", "");
-    expect("OP-77 (interim): a first comment line of decoration, as in "
-           "TOIlet's fonts, is the description",
-           "tlf2a$ 1 1 4 0 2\n=====\n  This is future.tlf\n$@\n", NULL,
+    expect("OP-77: blank comment lines are passed over",
+           "flf2a$ 1 1 4 0 3\n\n \t\n  Test font\n$@\n", NULL,
+           FLF1("1", "0", "1")
+           "description \"Test font\"\n"
+           "U+0020 [$]\n",
+           "");
+    expect("OP-77: comment lines of decoration, such as the row of = that "
+           "starts TOIlet's fonts, are passed over",
+           "tlf2a$ 1 1 4 0 4\n=====\n- - -\n  This is future.tlf\nmore\n"
+           "$@\n", NULL,
            "tlf hardblank U+0024 height 1 baseline 1 max_length 4 "
            "old_layout 0 print_direction 0 full_layout -1 codetag_count -1 "
            "codetags_read 0 glyphs 1\n"
-           "description \"=====\"\n"
+           "description \"This is future.tlf\"\n"
            "U+0020 [$]\n",
            "");
+    expect("OP-77: a digit is enough",
+           "flf2a$ 1 1 4 0 2\n-- * --\n 2006/10/01 --\n$@\n", NULL,
+           FLF1("1", "0", "1")
+           "description \"2006/10/01 --\"\n"
+           "U+0020 [$]\n",
+           "");
+    expect("OP-77: a letter outside ASCII counts, and a symbol outside "
+           "ASCII does not",
+           "tlf2a$ 1 1 4 0 2\n"
+           "\342\225\220\342\225\220\342\225\220\n"   /* three U+2550 */
+           "~ \316\273 ~\n"                           /* ~ U+03BB ~ */
+           "$@\n", NULL,
+           "tlf hardblank U+0024 height 1 baseline 1 max_length 4 "
+           "old_layout 0 print_direction 0 full_layout -1 codetag_count -1 "
+           "codetags_read 0 glyphs 1\n"
+           "description \"~ \316\273 ~\"\n"
+           "U+0020 [$]\n",
+           "");
+    expect("OP-77: with no comment line that has a letter or digit, the "
+           "description is empty",
+           "flf2a$ 1 1 4 0 2\n=====\n_ _ _\n$@\n", NULL,
+           FLF1("1", "0", "1") NO_DESCRIPTION "U+0020 [$]\n", "");
     expect("OP-76: the description is UTF-8, with Latin-1 bytes converted",
            "flf2a$ 1 1 4 0 1\nCaf\351 \342\200\234Bold\342\200\235\n$@\n",
            NULL,
@@ -628,7 +657,8 @@ static void test_description(void)
            "description \"Caf\303\251 \342\200\234Bold\342\200\235\"\n"
            "U+0020 [$]\n",
            "");
-    expect_len("the description stops at a NUL character, and loses the "
+    expect_len("a comment line stops at a NUL character, so a letter after "
+               "it does not count, and the description loses the "
                "whitespace before it",
                with_nul, sizeof with_nul - 1, NULL,
                FLF1("1", "0", "1")
@@ -969,6 +999,8 @@ int main(int argc, char **argv)
         fprintf(stderr, "usage: test_figfont data/standard.flf\n");
         return 2;
     }
+    /* As in marcii (OP-71); OP-77 classifies letters in this locale. */
+    utf8_init_locale();
     unit_begin(&u, "figfont");
     test_header();
     test_header_refused();
