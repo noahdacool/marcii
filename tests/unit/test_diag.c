@@ -1,7 +1,7 @@
 /*
- * Unit tests for src/diag.c: warnings printed once, errors, and the exit
- * codes 0, 1, 2 and 130 (SPEC.md § Errors and exit codes; OP-43, OP-73,
- * OP-74).
+ * Unit tests for src/diag.c: warnings printed once, errors, notes, and the
+ * exit codes 0, 1, 2 and 130 (SPEC.md § Errors and exit codes; OP-43,
+ * OP-73, OP-74, OP-84).
  *
  * Each case runs in a child process, so the real stderr and the real exit
  * status are checked.
@@ -113,6 +113,17 @@ static int error_usage(void *arg)
 {
     (void)arg;
     diag_error(DIAG_EXIT_USAGE, "unknown option '%s'", "--bogus");
+    return diag_finish();
+}
+
+static int notes(void *arg)
+{
+    (void)arg;
+    fputs("before\n", stdout);
+    diag_note("created %s", "/home/u/.config/marcii");
+    diag_note("created %s", "/home/u/.config/marcii");
+    diag_warn("a warning");
+    diag_note("%s already exists; left alone", "/home/u/.config/marcii");
     return diag_finish();
 }
 
@@ -256,6 +267,15 @@ int main(void)
            "marcii: cannot read a.md\nmarcii: cannot read a.md\n");
     expect("exit code 2 for a usage error", error_usage, 0, 2, "",
            "marcii: unknown option '--bogus'\n");
+    expect("OP-84: a note goes to stderr as \"marcii: ...\", every time, "
+           "after the output before it, and leaves the exit code at 0",
+           notes, 1, 0,
+           "before\n"
+           "marcii: created /home/u/.config/marcii\n"
+           "marcii: created /home/u/.config/marcii\n"
+           "marcii: warning: a warning\n"
+           "marcii: /home/u/.config/marcii already exists; left alone\n",
+           "");
     expect("exit code 130 for Ctrl+C, recorded without a message",
            interrupted, 0, 130, "", "");
     expect("run sequence step 8: the run exits with the code of the first "

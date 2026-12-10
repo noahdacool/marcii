@@ -189,6 +189,18 @@ void diag_error(int code, const char *fmt, ...)
     record_exit(code);
 }
 
+void diag_note(const char *fmt, ...)
+{
+    va_list ap;
+    char *line;
+
+    va_start(ap, fmt);
+    line = format_line("", fmt, ap);
+    va_end(ap);
+    print_line(line);
+    free(line);
+}
+
 void diag_set_exit(int code)
 {
     record_exit(code);
