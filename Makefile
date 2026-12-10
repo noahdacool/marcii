@@ -41,8 +41,9 @@ COMPILE = $(CC) $(STD) $(WARN) $(CFLAGS) $(INCLUDES)
 
 # marcii's objects and headers. A new module adds its object to OBJS, its
 # header to HDRS, and a rule below.
-OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/arena.o $(B)/diag.o $(B)/utf8.o
-HDRS = src/arena.h src/diag.h src/utf8.h
+OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/arena.o $(B)/diag.o $(B)/utf8.o \
+	$(B)/args.o
+HDRS = src/arena.h src/diag.h src/utf8.h src/args.h
 
 # Every object depends on every header, on this file, and on $(B)/flags,
 # which changes whenever the compiler or the flags do.
@@ -109,6 +110,10 @@ $(B)/diag.o: src/diag.c $(DEPS)
 $(B)/utf8.o: src/utf8.c $(DEPS)
 	@mkdir -p $(B)
 	$(COMPILE) -c src/utf8.c -o $@
+
+$(B)/args.o: src/args.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/args.c -o $@
 
 # The Standard font, built into the binary (OP-05): tools/embed turns
 # data/standard.flf into a C byte array in src/gen/.
