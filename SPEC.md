@@ -172,10 +172,6 @@ abcabcab
 
 **Decided (OP-58) — nesting depth:** a style key is at most one block style plus one inline style (`h1.bold`, `list.italic`). Bold and italic together are always `bold_italic`, so bold-italic inside an h1 is `h1.bold_italic`.
 
-Open:
-
-- OP-57 — names for theme and config keys, to be reviewed once the other points close.
-
 ## Configuration file
 
 `~/.config/marcii/config.yaml` holds user settings. The settings named so far:
