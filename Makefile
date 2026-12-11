@@ -43,11 +43,13 @@ COMPILE = $(CC) $(STD) $(WARN) $(CFLAGS) $(INCLUDES)
 # header to HDRS, and a rule below.
 OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/arena.o $(B)/args.o \
 	$(B)/config.o $(B)/defaults.o $(B)/diag.o $(B)/figfont.o \
-	$(B)/fontdb.o $(B)/markdown.o $(B)/render.o $(B)/smush.o \
-	$(B)/style.o $(B)/theme.o $(B)/utf8.o $(B)/yamltree.o
+	$(B)/fontdb.o $(B)/layout.o $(B)/markdown.o $(B)/output.o \
+	$(B)/render.o $(B)/smush.o $(B)/style.o $(B)/theme.o $(B)/utf8.o \
+	$(B)/yamltree.o
 HDRS = src/arena.h src/args.h src/config.h src/defaults.h src/diag.h \
-	src/figfont.h src/fontdb.h src/markdown.h src/render.h src/smush.h \
-	src/style.h src/theme.h src/utf8.h src/yamltree.h
+	src/figfont.h src/fontdb.h src/layout.h src/markdown.h src/output.h \
+	src/render.h src/smush.h src/style.h src/theme.h src/utf8.h \
+	src/yamltree.h
 
 # Every object depends on every header, on this file, and on $(B)/flags,
 # which changes whenever the compiler or the flags do.
@@ -178,6 +180,14 @@ $(B)/style.o: src/style.c $(DEPS)
 	@mkdir -p $(B)
 	$(COMPILE) -c src/style.c -o $@
 
+$(B)/layout.o: src/layout.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/layout.c -o $@
+
+$(B)/output.o: src/output.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/output.c -o $@
+
 # The Standard font, built into the binary (OP-05): tools/embed turns
 # data/standard.flf into a C byte array in src/gen/.
 
@@ -293,10 +303,10 @@ $(B)/test_fontdb: tests/unit/test_fontdb.c $(B)/fontdb.o $(FIGFONT_OBJS) \
 		$(B)/fontdb.o $(B)/figfont.o $(B)/standard_flf.o $(B)/utf8.o \
 		$(CONFIG_TEST_OBJS) $(B)/libyaml.a $(LDLIBS)
 
-$(B)/test_render: tests/unit/test_render.c $(B)/render.o $(FIGFONT_OBJS) \
-		$(UNIT_DEPS)
+$(B)/test_render: tests/unit/test_render.c $(B)/render.o $(B)/smush.o \
+		$(FIGFONT_OBJS) $(UNIT_DEPS)
 	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_render.c $(B)/unit.o \
-		$(B)/render.o $(FIGFONT_OBJS) $(LDLIBS)
+		$(B)/render.o $(B)/smush.o $(FIGFONT_OBJS) $(LDLIBS)
 
 # Themes (M8): the theme index, reading themes and choosing one. Themes
 # find their folders as fonts do, so fontdb.o comes along.
