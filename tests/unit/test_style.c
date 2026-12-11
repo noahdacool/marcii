@@ -2,7 +2,7 @@
  * Unit tests for src/style.c: style keys, font chains and the default font
  * (SPEC.md § Themes; § Fonts, layout overrides; OP-03, OP-05, OP-09,
  * OP-18, OP-19, OP-20, OP-26, OP-42, OP-47, OP-49, OP-53, OP-56, OP-58,
- * OP-131, OP-134 to OP-136).
+ * OP-131, OP-134 to OP-137).
  *
  * The fonts are files in one folder, given to the font index as -p gives
  * it: Big, Small, Slant, "Slant Relief", Mini and Term, one row high. There
@@ -673,8 +673,8 @@ static void test_lookup(void)
         "default", "bold", NULL
     };
 
-    expect("OP-09: in a heading, h1.bold, else simply the h1 style, even "
-           "with a top-level bold",
+    expect("OP-09, OP-134: in a heading, h1.bold, else simply the h1 "
+           "style, even with a top-level bold",
            &(struct scase){
                .theme = "h1: {}\nh1.bold: {}\nbold: {}\nitalic: {}\n",
                .keys = LIST("h1", "h1.bold", "h1.italic", "h1.code") },
@@ -719,21 +719,21 @@ static void test_lookup(void)
            "paragraph.bold_italic -> default\n",
            NO_WARNINGS);
 
-    expect("OP-134: in a paragraph, paragraph.bold, else the top-level bold, "
-           "else the paragraph style",
+    expect("OP-134: in a paragraph, paragraph.bold, else the paragraph "
+           "style, never the top-level bold",
            &(struct scase){
-               .theme = "paragraph: {}\nparagraph.bold: {}\nitalic: {}\n",
+               .theme = "paragraph: {}\nparagraph.bold: {}\nitalic: {}\n"
+                        "code: {}\n",
                .keys = LIST("paragraph", "paragraph.bold",
                             "paragraph.italic", "paragraph.code") },
            "default font: Standard\n"
            "paragraph -> paragraph\n"
            "paragraph.bold -> paragraph.bold\n"
-           "paragraph.italic -> italic\n"
+           "paragraph.italic -> paragraph\n"
            "paragraph.code -> paragraph\n",
            NO_WARNINGS);
 
-    expect("OP-58, OP-134: list text works as paragraph text: list.bold, "
-           "else bold, else list",
+    expect("OP-58, OP-134: list text the same way: list.bold, else list",
            &(struct scase){
                .theme = "list: {}\nlist.bold: {}\ncode: {}\n",
                .keys = LIST("list", "list.bold", "list.code",
@@ -741,36 +741,59 @@ static void test_lookup(void)
            "default font: Standard\n"
            "list -> list\n"
            "list.bold -> list.bold\n"
-           "list.code -> code\n"
+           "list.code -> list\n"
            "list.italic -> list\n",
            NO_WARNINGS);
 
-    expect("OP-09, OP-134: a block with no key of its own is default text: "
-           "bold, which is default.bold, else default",
+    expect("OP-134: with neither a.b nor a, the default style, not the "
+           "top-level b",
            &(struct scase){
-               .theme = "default.bold: {}\nh1: {}\n",
-               .keys = LIST("h3", "h3.bold", "h3.italic", "paragraph.bold",
-                            "list.bold", "bold", "italic") },
+               .theme = "default.bold: {}\nitalic: {}\nh1: {}\n",
+               .keys = LIST("h3", "h3.bold", "h3.italic", "paragraph",
+                            "paragraph.bold", "list.bold", "list.italic") },
            "default font: Standard\n"
            "h3 -> default\n"
-           "h3.bold -> bold\n"
+           "h3.bold -> default\n"
            "h3.italic -> default\n"
-           "paragraph.bold -> bold\n"
-           "list.bold -> bold\n"
+           "paragraph -> default\n"
+           "paragraph.bold -> default\n"
+           "list.bold -> default\n"
+           "list.italic -> default\n",
+           NO_WARNINGS);
+    expect("OP-09, OP-134: the top-level bold is default.bold, the style "
+           "of bold text in the default block, else the default style",
+           &(struct scase){
+               .theme = "default.bold: {}\nitalic: {}\n",
+               .keys = LIST("bold", "italic", "code", "default") },
+           "default font: Standard\n"
            "bold -> bold\n"
-           "italic -> default\n",
+           "italic -> italic\n"
+           "code -> default\n"
+           "default -> default\n",
            NO_WARNINGS);
 
-    expect("OP-134: a code block takes code_block, else the top-level code, "
-           "else default",
+    expect("OP-134: a theme may give a.b without a: list.bold styles bold "
+           "list text, and other list text takes the default style",
+           &(struct scase){
+               .theme = "list.bold: { fonts: [Big], color: red }\n",
+               .styles = LIST("list", "list.bold", "list.italic") },
+           "default font: Standard\n"
+           "list -> default: [] + Standard\n"
+           "list.bold -> list.bold: [Big] + Standard, color red\n"
+           "list.italic -> default: [] + Standard\n",
+           NO_WARNINGS);
+
+    expect("OP-131, OP-134: a code block's lines take code_block, else the "
+           "default style, never the top-level code",
            &(struct scase){
                .theme = "code: {}\n",
                .keys = LIST("code_block", "code_block.code") },
            "default font: Standard\n"
-           "code_block -> code\n"
-           "code_block.code -> code\n",
+           "code_block -> default\n"
+           "code_block.code -> default\n",
            NO_WARNINGS);
-    expect("OP-08, OP-51: a code block's own key wins over inline code's",
+    expect("OP-08, OP-51: a code block has a key of its own, apart from "
+           "inline code's",
            &(struct scase){
                .theme = "code: {}\ncode_block: {}\n",
                .keys = LIST("code_block", "code_block.code", "code") },
@@ -793,7 +816,11 @@ static void test_lookup(void)
            "bold -> default\n",
            NO_WARNINGS);
 
-    expect("OP-09, OP-134: the reference theme's keys, run by run",
+    /*
+     * SPEC.md's reference theme, with fonts this test has. Its top-level
+     * italic, bold and code style no text, since every run is in a block.
+     */
+    expect("OP-09, OP-134, OP-137: the reference theme's keys, run by run",
            &(struct scase){
                .theme = "default: [Small]\n"
                         "h1: { fonts: [Slant], color: cyan }\n"
@@ -828,19 +855,19 @@ static void test_lookup(void)
            "h2 'D ' -> h2, color blue\n"
            "h2 'e' -> h2, color blue\n"
            "h3 'F ' -> default\n"
-           "h3 'g' -> italic\n"
+           "h3 'g' -> default\n"
            "paragraph 'Body ' -> paragraph\n"
-           "paragraph 'bold' -> bold, color bright_white\n"
+           "paragraph 'bold' -> paragraph\n"
            "paragraph ' ' -> paragraph\n"
-           "paragraph 'it' -> italic\n"
+           "paragraph 'it' -> paragraph\n"
            "paragraph ' ' -> paragraph\n"
-           "paragraph 'code' -> code, color green\n"
+           "paragraph 'code' -> paragraph\n"
            "item 'item ' -> list\n"
            "item 'bold' -> list.bold\n"
            "item ' ' -> list\n"
-           "item 'it' -> italic\n"
+           "item 'it' -> list\n"
            "paragraph (depth 1) 'more ' -> list\n"
-           "paragraph (depth 1) 'text' -> code, color green\n"
+           "paragraph (depth 1) 'text' -> list\n"
            "h1 (depth 1) 'inner' -> h1, color cyan\n"
            "code block 'x = 1' -> code_block, color green, background "
            "#202020\n",

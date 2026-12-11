@@ -1,24 +1,23 @@
 /*
  * style: what each piece of text is drawn with (SPEC.md § Themes; § Fonts,
  * layout overrides; § Architecture, Style; OP-03, OP-04, OP-05, OP-09,
- * OP-47, OP-49, OP-53, OP-56, OP-58, OP-134 to OP-136).
+ * OP-47, OP-49, OP-53, OP-56, OP-58, OP-134 to OP-137).
  *
  * style_open resolves the run's default font once (§ Architecture, run
  * sequence, step 6). Then each run of a block gets a style: a font chain,
  * colors, attributes and padding, from the theme's style table.
  *
- * Style keys (OP-09, OP-58, OP-134). A run inside a block looks up its key
- * in the theme, and a key the theme does not define falls back:
- *
- * - In a heading, bold text takes h1.bold, else the h1 style (OP-09).
- * - In body text, a paragraph or a list item, bold text takes
- *   paragraph.bold (or list.bold), else the top-level bold, which is
- *   default.bold, else the paragraph (or list) style. A paragraph inside a
- *   list item is list text.
- * - A code block's lines take code_block, else the top-level code.
- * - A block whose own key the theme does not define is default text: bold
- *   takes bold, else the default style.
- * - The default style is the default font, with no color or padding.
+ * Style keys (OP-09, OP-58, OP-134). A run looks up the key of its block
+ * and its inline kind, such as h1.bold or paragraph.bold. When the theme
+ * does not define it, the run takes the block's own style, h1 or
+ * paragraph, and when the theme does not define that either, the default
+ * style: the default font, with no color or padding. A nested style is a
+ * case of its own: paragraph.bold bears no relation to the top-level bold,
+ * which is default.bold (OP-09), so bold text in a paragraph never falls
+ * back to it. A theme may define list.bold without list, which leaves other
+ * list text in the default style. A code block's lines take code_block,
+ * since code_block takes no inline kind (OP-131), and a paragraph inside a
+ * list item is list text (OP-137).
  *
  * Font chains (OP-03, OP-49, OP-53). A style's chain is its fonts list with
  * every font that loads, in order, then the resolved default font, the
@@ -157,8 +156,8 @@ void style_open(struct styles *s, const struct theme *theme,
 
 /*
  * OP-09, OP-58, OP-134: the key of theme t whose style a run of inline kind
- * i inside block b takes, by the fallbacks above, in *ob and *oi. With no
- * key defined, (THEME_DEFAULT, THEME_PLAIN): the default style.
+ * i inside block b takes, in *ob and *oi: b.i, else b, else
+ * (THEME_DEFAULT, THEME_PLAIN), the default style.
  */
 void style_lookup(const struct theme *t, enum theme_block b,
                   enum theme_inline i, enum theme_block *ob,
@@ -167,8 +166,8 @@ void style_lookup(const struct theme *t, enum theme_block b,
 /*
  * The block whose keys the text of block b looks up: a heading's level, a
  * paragraph, a list item's text (a paragraph inside a list item included,
- * OP-134) or a code block. THEME_DEFAULT for a rule or a directive, which
- * hold no text.
+ * OP-137) or a code block. THEME_DEFAULT for a rule or a directive, which
+ * hold no text, so no text takes the top-level inline keys.
  */
 enum theme_block style_block(const struct md_block *b);
 

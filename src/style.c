@@ -230,57 +230,35 @@ void style_open(struct styles *s, const struct theme *theme,
 /* ------------------------------------------------------------------ */
 /* Style keys (OP-09, OP-58, OP-134).                                   */
 
-static int is_heading(enum theme_block b)
-{
-    return b >= THEME_H1 && b <= THEME_H6;
-}
-
 void style_lookup(const struct theme *t, enum theme_block b,
                   enum theme_inline i, enum theme_block *ob,
                   enum theme_inline *oi)
 {
-#define DEFINED(bb, ii) (t->styles[bb][ii].defined)
-#define FOUND(bb, ii)                                                   \
-    do {                                                                \
-        *ob = (bb);                                                     \
-        *oi = (ii);                                                     \
-        return;                                                         \
-    } while (0)
-
     /*
-     * OP-134: a code block's lines are code: code_block, else default
-     * text's code.
+     * OP-09, OP-134: a nested style is a case of its own. Bold text in a
+     * paragraph takes paragraph.bold; without it, the paragraph style.
+     * It never takes the top-level bold, which is default.bold (OP-09),
+     * and bears no relation to paragraph.bold. A code block's lines are
+     * code runs, and code_block.code is not a key (OP-131), so they take
+     * code_block.
      */
-    if (b == THEME_CODE_BLOCK) {
-        if (DEFINED(THEME_CODE_BLOCK, THEME_PLAIN)) {
-            FOUND(THEME_CODE_BLOCK, THEME_PLAIN);
-        }
-        b = THEME_DEFAULT;
-        i = THEME_CODE;
+    if (i != THEME_PLAIN && t->styles[b][i].defined) {
+        *ob = b;
+        *oi = i;
+        return;
     }
-    /* OP-09: bold inside an h1 is styled by h1.bold. */
-    if (i != THEME_PLAIN && b != THEME_DEFAULT && DEFINED(b, i)) {
-        FOUND(b, i);
-    }
-    /* OP-09: without h1.bold, the text simply gets the h1 style. */
-    if (is_heading(b) && DEFINED(b, THEME_PLAIN)) {
-        FOUND(b, THEME_PLAIN);
+    if (t->styles[b][THEME_PLAIN].defined) {
+        *ob = b;
+        *oi = THEME_PLAIN;
+        return;
     }
     /*
-     * OP-134: in body text, and in a block with no key of its own, the
-     * top-level inline keys apply: bold is default.bold (OP-09).
+     * OP-134: without the block's own style either, the default style,
+     * the default font (Settled: text with no mapping of its own), never
+     * the top-level bold. So a theme may give list.bold without list.
      */
-    if (i != THEME_PLAIN && DEFINED(THEME_DEFAULT, i)) {
-        FOUND(THEME_DEFAULT, i);
-    }
-    if (b != THEME_DEFAULT && DEFINED(b, THEME_PLAIN)) {
-        FOUND(b, THEME_PLAIN);
-    }
-    /* Settled: text with no mapping of its own takes the default font. */
-    FOUND(THEME_DEFAULT, THEME_PLAIN);
-
-#undef FOUND
-#undef DEFINED
+    *ob = THEME_DEFAULT;
+    *oi = THEME_PLAIN;
 }
 
 enum theme_block style_block(const struct md_block *b)
@@ -292,7 +270,7 @@ enum theme_block style_block(const struct md_block *b)
         }
         return THEME_DEFAULT;
     case MD_PARAGRAPH:
-        /* OP-134: a paragraph inside a list item is the item's text. */
+        /* OP-137: a paragraph inside a list item is the item's text. */
         return b->depth > 0 ? THEME_LIST : THEME_PARAGRAPH;
     case MD_ITEM:
         return THEME_LIST;
