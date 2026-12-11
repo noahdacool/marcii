@@ -203,4 +203,11 @@ int config_parse_wrap(const char *const *items, size_t count,
  */
 int config_parse_layout(const char *s, enum config_layout *out);
 
+/*
+ * Parses a whole number as config.yaml writes one (OP-80): decimal digits,
+ * with an optional sign, from min to INT_MAX. Returns 1 and sets *out, or
+ * 0. Theme files read their numbers the same way (theme.c, OP-131).
+ */
+int config_parse_number(const char *s, int min, int *out);
+
 #endif

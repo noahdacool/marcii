@@ -128,4 +128,15 @@ void fontdb_free(struct fontdb *db);
  */
 char *fontdb_expand(struct arena *a, const char *entry, const char **why);
 
+/*
+ * OP-02, OP-121: name in the form names are matched in, in a: each
+ * character in lower case, in every script; bytes that are not UTF-8 stay
+ * as they are. Two names match when these forms are equal, and the index
+ * is sorted by them, as -l and the prompts list fonts (OP-42).
+ *
+ * The theme search (theme.c) matches and sorts theme names the same way
+ * (OP-132).
+ */
+char *fontdb_fold(struct arena *a, const char *name);
+
 #endif

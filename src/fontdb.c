@@ -259,6 +259,11 @@ static char *fold(struct arena *a, const char *name)
     return out;
 }
 
+char *fontdb_fold(struct arena *a, const char *name)
+{
+    return fold(a, name);
+}
+
 /* The file formats, by extension. */
 enum { NOT_A_FONT = -1, FLF, TLF };
 
