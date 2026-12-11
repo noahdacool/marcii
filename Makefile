@@ -44,10 +44,10 @@ COMPILE = $(CC) $(STD) $(WARN) $(CFLAGS) $(INCLUDES)
 OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/arena.o $(B)/args.o \
 	$(B)/config.o $(B)/defaults.o $(B)/diag.o $(B)/figfont.o \
 	$(B)/fontdb.o $(B)/markdown.o $(B)/render.o $(B)/smush.o \
-	$(B)/utf8.o $(B)/yamltree.o
+	$(B)/style.o $(B)/theme.o $(B)/utf8.o $(B)/yamltree.o
 HDRS = src/arena.h src/args.h src/config.h src/defaults.h src/diag.h \
 	src/figfont.h src/fontdb.h src/markdown.h src/render.h src/smush.h \
-	src/utf8.h src/yamltree.h
+	src/style.h src/theme.h src/utf8.h src/yamltree.h
 
 # Every object depends on every header, on this file, and on $(B)/flags,
 # which changes whenever the compiler or the flags do.
@@ -72,7 +72,8 @@ test:
 		build/debug/test_yamltree build/debug/test_config \
 		build/debug/test_args build/debug/test_markdown \
 		build/debug/test_smush build/debug/smush_dump \
-		build/debug/test_fontdb build/debug/test_render
+		build/debug/test_fontdb build/debug/test_render \
+		build/debug/test_theme build/debug/test_style
 	build/debug/test_embed data/standard.flf
 	build/debug/test_arena
 	build/debug/test_diag
@@ -85,6 +86,8 @@ test:
 	build/debug/test_smush
 	build/debug/test_fontdb
 	build/debug/test_render
+	build/debug/test_theme
+	build/debug/test_style
 	sh tests/standard_font.sh data/standard.flf
 	sh tests/figlet_fonts.sh build/debug/figfont_dump
 	sh tests/figlet_render.sh build/debug/smush_dump tests/figlet_samples.txt
@@ -166,6 +169,14 @@ $(B)/fontdb.o: src/fontdb.c $(DEPS)
 $(B)/render.o: src/render.c $(DEPS)
 	@mkdir -p $(B)
 	$(COMPILE) -c src/render.c -o $@
+
+$(B)/theme.o: src/theme.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/theme.c -o $@
+
+$(B)/style.o: src/style.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/style.c -o $@
 
 # The Standard font, built into the binary (OP-05): tools/embed turns
 # data/standard.flf into a C byte array in src/gen/.
@@ -286,6 +297,25 @@ $(B)/test_render: tests/unit/test_render.c $(B)/render.o $(FIGFONT_OBJS) \
 		$(UNIT_DEPS)
 	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_render.c $(B)/unit.o \
 		$(B)/render.o $(FIGFONT_OBJS) $(LDLIBS)
+
+# Themes (M8): the theme index, reading themes and choosing one. Themes
+# find their folders as fonts do, so fontdb.o comes along.
+THEME_OBJS = $(B)/theme.o $(B)/fontdb.o $(FIGFONT_OBJS) $(CONFIG_TEST_OBJS)
+
+$(B)/test_theme: tests/unit/test_theme.c $(THEME_OBJS) $(B)/libyaml.a \
+		$(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_theme.c $(B)/unit.o \
+		$(B)/theme.o $(B)/fontdb.o $(B)/figfont.o $(B)/standard_flf.o \
+		$(B)/utf8.o $(CONFIG_TEST_OBJS) $(B)/libyaml.a $(LDLIBS)
+
+# Styles: style keys, font chains and the default font. test_style reads
+# blocks with the Markdown parser, as marcii will.
+$(B)/test_style: tests/unit/test_style.c $(B)/style.o $(B)/markdown.o \
+		$(THEME_OBJS) $(B)/libyaml.a $(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_style.c $(B)/unit.o \
+		$(B)/style.o $(B)/markdown.o $(B)/theme.o $(B)/fontdb.o \
+		$(B)/figfont.o $(B)/standard_flf.o $(B)/utf8.o \
+		$(CONFIG_TEST_OBJS) $(B)/libyaml.a $(LDLIBS)
 
 # The parser tests read their cases from tests/parser/*.txt.
 $(B)/test_markdown: tests/unit/test_markdown.c $(B)/markdown.o \
