@@ -685,6 +685,30 @@ static void test_lookup(void)
            "h1.code -> h1\n",
            NO_WARNINGS);
 
+    expect("OP-09: a nested style is a case of its own, not a combination: "
+           "h1.bold takes nothing from h1",
+           &(struct scase){
+               .theme = "h1: { fonts: [Big], color: cyan, pad_below: 1 }\n"
+                        "h1.bold: { fonts: [Small] }\n",
+               .styles = LIST("h1", "h1.bold") },
+           "default font: Standard\n"
+           "h1 -> h1: [Big] + Standard, color cyan, pad_below 1\n"
+           "h1.bold -> h1.bold: [Small] + Standard\n",
+           NO_WARNINGS);
+    expect("OP-09, OP-131: a key whose mapping is empty, or whose fields "
+           "are all invalid, is still defined, so h1.bold does not fall "
+           "back to h1",
+           &(struct scase){
+               .theme = "h1: { color: cyan }\nh1.bold: {}\n"
+                        "h1.italic: { color: purple }\n",
+               .styles = LIST("h1.bold", "h1.italic") },
+           "default font: Standard\n"
+           "h1.bold -> h1.bold: [] + Standard\n"
+           "h1.italic -> h1.italic: [] + Standard\n",
+           W "t.yaml:3:21: 'h1.italic.color' must be a color: a name such as "
+           "cyan or bright_cyan, a number from 0 to 255, or #RRGGBB; "
+           "ignored\n");
+
     expect("OP-58: bold and italic together are always bold_italic, a case "
            "of its own",
            &(struct scase){
