@@ -1,0 +1,6 @@
+# OP-141: a block that starts on its item's marker line, such as a
+# heading, takes the item's place in the gap above it: the gap is the
+# list's pad_above (1) plus the line gap, not the heading's pad_above (5).
+# The heading's own pad_below then follows it.
+-f
+none

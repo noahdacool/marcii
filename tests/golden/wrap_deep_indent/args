@@ -1,0 +1,8 @@
+# OP-143: a line indented past the width starts one column before it, so
+# that it still has a column to draw in: here at column 9 of 10, where a
+# word breaks after each character, with no hyphen, since not even one
+# character fits with it.
+-f
+none
+-w
+10

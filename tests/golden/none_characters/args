@@ -1,0 +1,7 @@
+# OP-144: the pseudo-font none never prints a character that has no
+# display width, such as the control character ESC, which could change
+# the terminal's state: it is a missing glyph, a gap with a warning. A
+# character of no width that combines with the one before it, such as
+# U+0301 COMBINING ACUTE ACCENT, is printed after it.
+-f
+none

@@ -93,6 +93,8 @@ test:
 	sh tests/standard_font.sh data/standard.flf
 	sh tests/figlet_fonts.sh build/debug/figfont_dump
 	sh tests/figlet_render.sh build/debug/smush_dump tests/figlet_samples.txt
+	sh tests/figlet_lines.sh build/debug/marcii build/debug/smush_dump \
+		tests/figlet_samples.txt
 	sh tests/exit_status.sh build/debug/marcii
 	sh tests/config.sh build/debug/marcii tests/default-config.yaml
 	sh tests/run.sh build/debug/marcii

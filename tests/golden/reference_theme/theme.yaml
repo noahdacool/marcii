@@ -1,0 +1,19 @@
+description: Bold headings, quiet body text          # shown by -l themes (OP-39)
+default:     [Standard]
+h1:          { fonts: [{ name: Slant Relief, layout: full }, Slant, { name: default, layout: kern }], color: cyan, pad_below: 1 }
+h1.bold:     { fonts: [Big], color: bright_cyan }     # bold inside an h1 (OP-09)
+h2:          { fonts: [Slant], color: blue }
+paragraph:   { fonts: [default] }
+italic:      { fonts: [Slant] }                       # italic in a paragraph: paragraph.italic (OP-138)
+bold:        { fonts: [Big, Standard], color: bright_white }
+bold_italic: { fonts: [Slant Relief] }
+code:        { fonts: [none], color: green }
+code_block:  { fonts: [none], color: green, background: "#202020" }
+list:        { fonts: [default] }                     # item text: all list types and levels (OP-58)
+list.bold:   { fonts: [Big] }
+list_marker:                                          # one entry per level; levels repeat when deeper (OP-58)
+  - { fonts: [Standard], color: yellow, marker: ["-->", ">"] }
+  - { fonts: [Small], marker: ["--"] }
+  - { fonts: [Small], marker: ["•", "*"] }
+hr:          { pattern: ["abc", "="], length: 8, repeat: 2 }
+spacing:     { line: 1, paragraph: 3, wrapped: 1 }   # overrides the config (OP-20, OP-26)
