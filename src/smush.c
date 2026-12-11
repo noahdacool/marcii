@@ -107,6 +107,12 @@ static uint32_t *row_at(const struct smush_figure *fig, int r)
     return fig->cells + (size_t)r * fig->cap + fig->start;
 }
 
+/* The tags of row r, from its first column. */
+static uint32_t *tags_at(const struct smush_figure *fig, int r)
+{
+    return fig->tags + (size_t)r * fig->cap + fig->start;
+}
+
 /*
  * Whether c is one of the ASCII characters in set. OP-113: the rules
  * compare whole characters. FIGlet passes a sub-character to strchr, which
@@ -345,6 +351,7 @@ static void reserve(struct smush_figure *fig, size_t left, size_t right)
     size_t cap;
     size_t start;
     uint32_t *cells;
+    uint32_t *tags;
     int r;
 
     if (fig->start >= left && fig->cap - fig->start - fig->width >= right) {
@@ -364,14 +371,18 @@ static void reserve(struct smush_figure *fig, size_t left, size_t right)
     }
     cells = arena_alloc(fig->arena,
                         (size_t)fig->height * cap * sizeof *cells);
+    tags = arena_alloc(fig->arena, (size_t)fig->height * cap * sizeof *tags);
     start = left > 0 ? cap - fig->width - right : 0;
     for (r = 0; r < fig->height; r++) {
         if (fig->width > 0) {
             memcpy(cells + (size_t)r * cap + start, row_at(fig, r),
                    fig->width * sizeof *cells);
+            memcpy(tags + (size_t)r * cap + start, tags_at(fig, r),
+                   fig->width * sizeof *tags);
         }
     }
     fig->cells = cells;
+    fig->tags = tags;
     fig->cap = cap;
     fig->start = start;
 }
@@ -390,13 +401,36 @@ void smush_begin(struct smush_figure *fig, const struct figfont *f,
     fig->cap = FIRST_CAP;
     fig->cells = arena_alloc(a, (size_t)f->height * FIRST_CAP
                                     * sizeof *fig->cells);
+    fig->tags = arena_alloc(a, (size_t)f->height * FIRST_CAP
+                                   * sizeof *fig->tags);
     /* Every row of an empty figure is blank: 0 either way. */
     fig->edges = arena_calloc(a, (size_t)f->height, sizeof *fig->edges);
     /* A right-to-left figure grows to the left. */
     fig->start = fig->mode.right_to_left ? FIRST_CAP : 0;
 }
 
+/*
+ * Where the glyph's sub-character c lands on old, a cell of the figure that
+ * held tag *tag and now shows shown: the glyph's tag, unless the cell still
+ * shows old, because c is blank or gives way to it (a hardblank under
+ * universal smushing).
+ */
+static void retag(uint32_t *cell_tag, uint32_t tag, uint32_t c, uint32_t old,
+                  uint32_t shown)
+{
+    if (c == ' ' || (shown == old && shown != c)) {
+        return;
+    }
+    *cell_tag = tag;
+}
+
 void smush_add(struct smush_figure *fig, const struct figfont_glyph *g)
+{
+    smush_add_tagged(fig, g, 0);
+}
+
+void smush_add_tagged(struct smush_figure *fig, const struct figfont_glyph *g,
+                      uint32_t tag)
 {
     size_t width = smush_glyph_width(fig->font, g);
     size_t moved = overlap(fig, g, width);
@@ -416,6 +450,7 @@ void smush_add(struct smush_figure *fig, const struct figfont_glyph *g)
         reserve(fig, added, 0);
         for (r = 0; r < fig->height; r++) {
             uint32_t *row = row_at(fig, r);
+            uint32_t *tags = tags_at(fig, r);
             uint32_t *out = row - added;
             size_t first = fig->edges[r] + added;
 
@@ -427,8 +462,12 @@ void smush_add(struct smush_figure *fig, const struct figfont_glyph *g)
                 }
                 if (k < added) {
                     out[k] = c;
+                    tags[(ptrdiff_t)k - (ptrdiff_t)added] = tag;
                 } else if (k - added < fig->width) {
-                    row[k - added] = overlay(fig, c, row[k - added], width);
+                    uint32_t old = row[k - added];
+
+                    row[k - added] = overlay(fig, c, old, width);
+                    retag(&tags[k - added], tag, c, old, row[k - added]);
                 }
             }
             fig->edges[r] = first;
@@ -438,6 +477,7 @@ void smush_add(struct smush_figure *fig, const struct figfont_glyph *g)
         reserve(fig, 0, added);
         for (r = 0; r < fig->height; r++) {
             uint32_t *row = row_at(fig, r);
+            uint32_t *tags = tags_at(fig, r);
 
             for (k = 0; k < width; k++) {
                 uint32_t c = glyph_at(g, r, k);
@@ -447,9 +487,15 @@ void smush_add(struct smush_figure *fig, const struct figfont_glyph *g)
                     continue;
                 }
                 col = fig->width + k - moved;
-                row[col] = col < fig->width
-                               ? overlay(fig, row[col], c, width)
-                               : c;
+                if (col < fig->width) {
+                    uint32_t old = row[col];
+
+                    row[col] = overlay(fig, old, c, width);
+                    retag(&tags[col], tag, c, old, row[col]);
+                } else {
+                    row[col] = c;
+                    tags[col] = tag;
+                }
                 if (c != ' ' && col + 1 > fig->edges[r]) {
                     fig->edges[r] = col + 1;
                 }
@@ -479,4 +525,9 @@ size_t smush_add_chars(struct smush_figure *fig, const uint32_t *chars,
 const uint32_t *smush_row(const struct smush_figure *fig, int r)
 {
     return row_at(fig, r);
+}
+
+const uint32_t *smush_tags(const struct smush_figure *fig, int r)
+{
+    return tags_at(fig, r);
 }
