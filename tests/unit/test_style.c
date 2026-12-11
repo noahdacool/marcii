@@ -580,7 +580,8 @@ static void test_chains(void)
     expect("OP-47, OP-49: a layout applies only to that font in that list",
            &(struct scase){
                .theme = "h1: { fonts: [{ name: Big, layout: full }, Small] }\n"
-                        "h2: { fonts: [Big, { name: Small, layout: smush }] }\n",
+                        "h2: { fonts: [Big, { name: Small, layout: smush "
+                        "}] }\n",
                .config = LIST("Big:kern"),
                .styles = LIST("h1", "h2") },
            "default font: Big:kern\n"
@@ -816,29 +817,71 @@ static void test_lookup(void)
            "bold -> default\n",
            NO_WARNINGS);
 
-    /*
-     * SPEC.md's reference theme, with fonts this test has. Its top-level
-     * italic, bold and code style no text, since every run is in a block.
-     */
-    expect("OP-09, OP-134, OP-137: the reference theme's keys, run by run",
+    expect("OP-134: the top-level italic, bold, bold_italic and code style "
+           "no text of a document, since every run is in a block",
            &(struct scase){
-               .theme = "default: [Small]\n"
-                        "h1: { fonts: [Slant], color: cyan }\n"
-                        "h1.bold: { fonts: [Big], color: bright_cyan }\n"
-                        "h2: { fonts: [Slant], color: blue }\n"
-                        "paragraph: { fonts: [default] }\n"
-                        "italic: { fonts: [Slant] }\n"
-                        "bold: { fonts: [Big, Standard], color: "
-                        "bright_white }\n"
-                        "code: { fonts: [none], color: green }\n"
-                        "code_block: { fonts: [none], color: green, "
-                        "background: \"#202020\" }\n"
-                        "list: { fonts: [default] }\n"
-                        "list.bold: { fonts: [Big] }\n",
+               .theme = "italic: { color: red }\nbold: { color: red }\n"
+                        "bold_italic: { color: red }\ncode: { color: red }\n",
+               .markdown = "# H **b**\n"
+                           "Body **bold** *it* ***both*** `code`\n"
+                           "- item *it*\n"
+                           "```\n"
+                           "x\n"
+                           "```\n" },
+           "default font: Standard\n"
+           "h1 'H ' -> default\n"
+           "h1 'b' -> default\n"
+           "paragraph 'Body ' -> default\n"
+           "paragraph 'bold' -> default\n"
+           "paragraph ' ' -> default\n"
+           "paragraph 'it' -> default\n"
+           "paragraph ' ' -> default\n"
+           "paragraph 'both' -> default\n"
+           "paragraph ' ' -> default\n"
+           "paragraph 'code' -> default\n"
+           "item 'item ' -> default\n"
+           "item 'it' -> default\n"
+           "code block 'x' -> default\n",
+           NO_WARNINGS);
+
+    /* SPEC.md § Themes: the reference theme, verbatim. */
+    expect("OP-09, OP-131, OP-134, OP-137: SPEC.md's reference theme reads "
+           "with no warnings, and styles each run of a document",
+           &(struct scase){
+               .theme =
+        "description: Bold headings, quiet body text          # shown by -l "
+        "themes (OP-39)\n"
+        "default:     [Standard]\n"
+        "h1:          { fonts: [{ name: Slant Relief, layout: full }, Slant, "
+        "{ name: default, layout: kern }], color: cyan, pad_below: 1 }\n"
+        "h1.bold:     { fonts: [Big], color: bright_cyan }     # bold inside "
+        "an h1 (OP-09)\n"
+        "h2:          { fonts: [Slant], color: blue }\n"
+        "paragraph:             { fonts: [default] }\n"
+        "paragraph.italic:      { fonts: [Slant] }             # italic "
+        "inside a paragraph (OP-134)\n"
+        "paragraph.bold:        { fonts: [Big, Standard], color: bright_white "
+        "}\n"
+        "paragraph.bold_italic: { fonts: [Slant Relief] }\n"
+        "paragraph.code:        { fonts: [none], color: green }\n"
+        "code_block:  { fonts: [none], color: green, background: \"#202020\" "
+        "}\n"
+        "list:        { fonts: [default] }                     # item text: "
+        "all list types and levels (OP-58)\n"
+        "list.bold:   { fonts: [Big] }\n"
+        "list_marker:                                          # one entry "
+        "per level; levels repeat when deeper (OP-58)\n"
+        "  - { fonts: [Standard], color: yellow, marker: [\"-->\", \">\"] }\n"
+        "  - { fonts: [Small], marker: [\"--\"] }\n"
+        "  - { fonts: [Small], marker: [\"\xE2\x80\xA2\", \"*\"] }\n"
+        "hr:          { pattern: [\"abc\", \"=\"], length: 8, repeat: 2 }\n"
+        "spacing:     { line: 1, paragraph: 3, wrapped: 1 }   # overrides the "
+        "config (OP-20, OP-26)\n",
+               .styles = LIST("h1", "paragraph.bold", "paragraph.code"),
                .markdown = "# A **b** `c`\n"
                            "## D **e**\n"
                            "### F *g*\n"
-                           "Body **bold** *it* `code`\n"
+                           "Body **bold** *it* ***both*** `code`\n"
                            "\n"
                            "- item **bold** *it*\n"
                            "\n"
@@ -846,31 +889,49 @@ static void test_lookup(void)
                            "  # inner\n"
                            "```\n"
                            "x = 1\n"
-                           "```\n" },
-           "default font: Small\n"
-           "h1 'A ' -> h1, color cyan\n"
+                           "```\n",
+               .markers_to = 4, .rule = 1, .spacing = 1 },
+           "default font: Standard\n"
+           "h1 -> h1: [Slant Relief:full, Slant, Standard:kern] + Standard, "
+           "color cyan, pad_below 1\n"
+           "paragraph.bold -> paragraph.bold: [Big, Standard] + Standard, "
+           "color bright_white\n"
+           "paragraph.code -> paragraph.code: [none] + Standard, color "
+           "green\n"
+           "h1 'A ' -> h1, color cyan, pad_below 1\n"
            "h1 'b' -> h1.bold, color bright_cyan\n"
-           "h1 ' ' -> h1, color cyan\n"
-           "h1 'c' -> h1, color cyan\n"
+           "h1 ' ' -> h1, color cyan, pad_below 1\n"
+           "h1 'c' -> h1, color cyan, pad_below 1\n"
            "h2 'D ' -> h2, color blue\n"
            "h2 'e' -> h2, color blue\n"
            "h3 'F ' -> default\n"
            "h3 'g' -> default\n"
            "paragraph 'Body ' -> paragraph\n"
-           "paragraph 'bold' -> paragraph\n"
+           "paragraph 'bold' -> paragraph.bold, color bright_white\n"
            "paragraph ' ' -> paragraph\n"
-           "paragraph 'it' -> paragraph\n"
+           "paragraph 'it' -> paragraph.italic\n"
            "paragraph ' ' -> paragraph\n"
-           "paragraph 'code' -> paragraph\n"
+           "paragraph 'both' -> paragraph.bold_italic\n"
+           "paragraph ' ' -> paragraph\n"
+           "paragraph 'code' -> paragraph.code, color green\n"
            "item 'item ' -> list\n"
            "item 'bold' -> list.bold\n"
            "item ' ' -> list\n"
            "item 'it' -> list\n"
            "paragraph (depth 1) 'more ' -> list\n"
            "paragraph (depth 1) 'text' -> list\n"
-           "h1 (depth 1) 'inner' -> h1, color cyan\n"
+           "h1 (depth 1) 'inner' -> h1, color cyan, pad_below 1\n"
            "code block 'x = 1' -> code_block, color green, background "
-           "#202020\n",
+           "#202020\n"
+           "marker 0: level 0, [\"-->\", \">\"], list_marker: [Standard] + "
+           "Standard, color yellow\n"
+           "marker 1: level 1, [\"--\"], list_marker: [Small] + Standard\n"
+           "marker 2: level 2, [\"\xE2\x80\xA2\", \"*\"], list_marker: "
+           "[Small] + Standard\n"
+           "marker 3: level 0, [\"-->\", \">\"], list_marker: [Standard] + "
+           "Standard, color yellow\n"
+           "rule: [\"abc\", \"=\"], length 8, repeat 2, hr\n"
+           "spacing: line 1, paragraph 3, wrapped 1\n",
            NO_WARNINGS);
 }
 
