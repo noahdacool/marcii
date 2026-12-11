@@ -97,7 +97,7 @@ Spec references point to sections and open points (OP-NN) in `SPEC.md`.
   - Done when: unit tests cover each resolution rule, including the OP-49
     example, plus missing and invalid themes.
 
-- [ ] **M9 — Layout**
+- [x] **M9 — Layout**
   - Depends on: M3, M7, M8.
   - Build: `layout.c` (baseline composition, indentation, list markers and
     numbering, rules, vertical gaps and padding, wrapping, alignment including
