@@ -4,7 +4,7 @@ Dec 9, 2026 · @Noah
 
 ## How this document tracks decisions
 
-Every open point (OP-01 to OP-77, OP-80 to OP-86, OP-90 to OP-97, OP-100 to OP-106, OP-110 to OP-113 and OP-120 to OP-124) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
+Every open point (OP-01 to OP-77, OP-80 to OP-86, OP-90 to OP-97, OP-100 to OP-106, OP-110 to OP-113, OP-120 to OP-124 and OP-130 to OP-136) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
 
 - **Settled** — stated by the project owner, with no known conflict.
 - **Proposed** — a recommendation that has not been agreed yet.
@@ -38,6 +38,7 @@ All user data lives in one directory tree (Settled):
 ```
 
 - **Settled:** a theme's name is its file name without the extension.
+- **Decided (OP-132):** theme names follow the rules for font names (OP-121). The `.yaml` extension matches in any case, and names match case-insensitively in every script, so `-t dark` finds `Dark.yaml`. Across folders the first folder wins, whatever the case (OP-50). Within one folder, files whose names differ only in case, such as `Dark.yaml` and `dark.yaml`, go to the first in byte order, with a warning that names every file, printed the first time the theme is used. A file named just `.yaml` is skipped silently, and so is anything that is not a regular file, such as a folder. Unlike a font's name, a theme's name may contain a colon, since no theme syntax uses one. Theme folders are searched as font folders are (OP-54, OP-86, OP-122).
 - **Decided (OP-02):** a font's name is its file name without `.flf` or `.tlf`, matched case-insensitively.
 - **Decided (OP-06, OP-85):** fonts are found through a list of search paths in `config.yaml`. The built-in default is the `fonts/` folder in the config folder, which is also the entry `--init` writes; no other path, such as `/usr/share/figlet`, is built into the binary. With no paths configured, the built-in Standard font is the only font available. `-p/--path` replaces the configured list for one run.
 - **Decided (OP-50):** paths are searched in the order listed. When the same font name exists in several paths, the first path wins. Within one folder, `.tlf` still wins over `.flf` (OP-02).
@@ -102,6 +103,8 @@ The special font name `default` may appear in any font list. Beyond acting as a 
 
 Following a `default` entry down the layers, the first layout found, starting from the top, wins. Example: with `h1: [Slant Relief, { name: default, layout: kern }]` and `-f Big:full`, an h1 that falls back is drawn in Big with `kern`, because the h1 entry is the most specific.
 
+**Decided (OP-135) — `none` and `ask` in font lists:** the pseudo-font `none` (OP-18) may appear in any font list, `-f`, a theme's `default` list and the config's `default_font` included. It ends its list, since it draws every character, so `-f none` prints a document as plain text in the theme's colors. `ask` is special only in `-f` (OP-42); in any other list it names a font. The special names `default`, `none` and `ask` are matched exactly, in lower case, as other fixed values are (OP-94), so `-f Default` names a font.
+
 **Decided (OP-110) — right-to-left fonts:** a font whose header sets Print_Direction to 1, such as FIGlet's `ivrit.flf`, draws its characters from right to left, as the FIGfont standard says and FIGlet does (TOIlet ignores the setting): the first character is rightmost, each later glyph joins on the left, and every layout rule applies with left and right swapped. That includes one case where FIGlet's output is undefined: under `kern` and `smush`, the blank columns that end every row of the first glyph are dropped, as those that start every row are in a left-to-right font.
 
 **Decided (OP-112) — fonts without Full_Layout:** a font whose header has no Full_Layout takes its layout from Old_Layout as FIGlet 2.2.5 reads it, so it draws as it does in figlet: -1 is full width, 0 is `kern`, and a positive value smushes by the rules it adds up, except rule 6 (32, hardblank smushing), which FIGlet ignores there. With no rule left, as with Old_Layout 32 alone, the font smushes universally. The FIGfont standard counts 32 as rule 6; TOIlet follows neither and draws such a font in an overlap mode of its own.
@@ -109,6 +112,8 @@ Following a `default` entry down the layers, the first layout found, starting fr
 **Decided (OP-113) — sub-characters beyond ASCII:** the smushing rules compare whole characters, as TOIlet does, so a sub-character beyond ASCII, which a `.tlf` font may contain, is never taken for one of the rules' ASCII characters. FIGlet compares only a character's low byte, so it would smush `ż` (U+017C) as if it were `|`.
 
 **Decided (OP-05):** if no font can be loaded at all, marcii uses FIGlet's Standard font, built into the binary, and prints a warning.
+
+**Decided (OP-136) — when the default font runs out:** `-f`'s list, the theme's default list and the config's each end, implicitly, in `default`, one layer down (OP-03, OP-49). So the resolved default font is the first font that loads along the three lists, and the built-in Standard font when none does. The warning of OP-05 is printed only when a font on the way could not be used: lists that name no font, such as `default_font: []` with no `-f` and no theme default, reach the built-in font silently, as `default` in the config's list does (OP-53).
 
 ## Themes
 
@@ -129,11 +134,11 @@ default:     [Standard]
 h1:          { fonts: [{ name: Slant Relief, layout: full }, Slant, { name: default, layout: kern }], color: cyan, pad_below: 1 }
 h1.bold:     { fonts: [Big], color: bright_cyan }     # bold inside an h1 (OP-09)
 h2:          { fonts: [Slant], color: blue }
-paragraph:   { fonts: [default] }
-italic:      { fonts: [Slant] }
-bold:        { fonts: [Big, Standard], color: bright_white }
-bold_italic: { fonts: [Slant Relief] }
-code:        { fonts: [none], color: green }
+paragraph:             { fonts: [default] }
+paragraph.italic:      { fonts: [Slant] }             # italic inside a paragraph (OP-134)
+paragraph.bold:        { fonts: [Big, Standard], color: bright_white }
+paragraph.bold_italic: { fonts: [Slant Relief] }
+paragraph.code:        { fonts: [none], color: green }
 code_block:  { fonts: [none], color: green, background: "#202020" }
 list:        { fonts: [default] }                     # item text: all list types and levels (OP-58)
 list.bold:   { fonts: [Big] }
@@ -148,6 +153,8 @@ spacing:     { line: 1, paragraph: 3, wrapped: 1 }   # overrides the config (OP-
 **Decided (OP-08, OP-51, OP-58) — themeable elements:** default, h1–h6, paragraph, italic, bold, bold-italic, inline code, code block, list text, list markers and horizontal rule. List text has one style for all list types and levels; list markers have one entry per nesting level (see Markdown support). Code blocks are styled separately from inline code, so a theme can give them their own color and background. Alignment is not themeable; a directive sets it (OP-27).
 
 **Decided (OP-09) — nested styles:** a nested style is a case of its own, not a combination. Bold inside an h1 is styled only by the key `h1.bold`. If the theme does not define `h1.bold`, that text simply gets the h1 style. Every top-level key carries an implied `default.` prefix: `bold` and `default.bold` mean the same thing, and either may be written.
+
+**Decided (OP-134) — style key fallback:** the rule above holds for every block. Text of inline kind `b` inside block `a` takes the style `a.b`. When the theme does not define `a.b`, it takes the style `a`, and when the theme does not define `a` either, the default style: the default font, with no color, attributes or padding. It never takes the style `b`: the text `a.b` styles is a subset of the text `b` names, but the style `a.b` bears no relationship to the style `b`. So bold text in a paragraph takes `paragraph.bold`, else `paragraph`, else the default style, and the lines of a code block take `code_block`, else the default style. A theme may define `a.b` without `a`: with `list.bold` and no `list`, bold list text takes `list.bold`, and other list text the default font. The top-level inline keys, such as `bold`, which is `default.bold`, would style inline text in the default block, and no text is in it: every run is in a heading, a paragraph, a list item or a code block. They are valid keys that style nothing.
 
 **Decided (OP-10) — colors:** themes may use every color form — the 16 named ANSI colors, 256-color indexes and 24-bit hex, for foreground and background — plus text attributes. marcii downgrades automatically to what the terminal supports. **Proposed:** 24-bit when `COLORTERM` is `truecolor` or `24bit`, 256 colors when `TERM` contains `256color`, otherwise 16; attributes bold, dim, italic, underline and reverse.
 
@@ -169,6 +176,23 @@ abcabcab
 **Decided (OP-11):** no theme inheritance for now; each theme file stands alone.
 
 **Decided (OP-12):** a theme that is missing or invalid is skipped with a warning that says which of the two it was, and marcii tries the next theme in the list.
+
+**Decided (OP-130) — invalid themes:** a theme is read as `config.yaml` is (OP-80). It is invalid, and skipped with one warning that names the file, line and column, when libyaml rejects it, or when it holds a second document, repeats a key in a mapping, uses a list or a mapping as a key, nests more than 1,000 levels deep, or is not a mapping at its top level. Two spellings of one key, such as `bold` and `default.bold` (OP-09), count as a repeated key. A file that cannot be read is skipped with a warning that says why. An empty file, or one holding only comments, is a valid theme that defines nothing. In a theme that parses, an unknown key, an unknown field of a style and a value its key does not accept each give a warning that names the file, line and column, and only that key or field is ignored; the rest of the theme applies.
+
+**Decided (OP-131) — the values each key accepts:**
+
+- Keys: `description`, `default`, `list_marker`, `hr` and `spacing`; the styles `h1` to `h6`, `paragraph`, `list`, `code_block`, `italic`, `bold`, `bold_italic` and `code`; and a block with an inline kind, from `h1.italic` to `list.code`, where the block is `h1` to `h6`, `paragraph` or `list` (OP-58). `code_block` takes no inline kind, since a code block's text has no emphasis. Any key may carry one `default.` prefix (OP-09), so `default.h1` is `h1`.
+- A style is a mapping with any of `fonts`, `color`, `background`, `attributes`, `pad_above` and `pad_below`. A mapping defines its key even when it is empty or all its fields are invalid, so `h1.bold: {}` keeps bold text in an h1 from taking the h1 style (OP-134).
+- `fonts`, and the `default` key: a list read as the config's `default_font` is, each entry a name or a mapping with `name` and an optional `layout`; `[]` is allowed, and one bad entry makes the whole list invalid. `default` takes only a list.
+- `color` and `background`: one of the 16 names `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` and `white` and their `bright_` forms, such as `bright_cyan`; a 256-color index from 0 to 255, written as the config writes numbers; or `#RRGGBB`, its hex digits in either case.
+- `attributes`: a list of `bold`, `dim`, `italic`, `underline` and `reverse`; `[]` is allowed.
+- `pad_above` and `pad_below`: any whole number, since gaps may be negative (OP-59).
+- `description`: a string.
+- `list_marker`: a list of mappings, one per nesting level, each a style with an optional `marker`, a list of strings of any length, as the config's `list_marker` is. `marker: []` gives no marker, so the config's is used (OP-56). An entry that is not a mapping makes the whole key invalid, since the levels are counted by position.
+- `hr`: a mapping with `pattern` (a list of one or more strings), `length` and `repeat` (whole numbers from 1), and the style fields other than `fonts`, since a rule is printed as characters (OP-19).
+- `spacing`: a mapping with `line`, `paragraph` and `wrapped`, each any whole number, as in the config.
+
+Other words are matched exactly, in lower case, as in the config.
 
 **Decided (OP-58) — nesting depth:** a style key is at most one block style plus one inline style (`h1.bold`, `list.italic`). Bold and italic together are always `bold_italic`, so bold-italic inside an h1 is `h1.bold_italic`.
 
@@ -356,6 +380,8 @@ After the key press, the prompt is erased, so the screen looks as if it had neve
 
 **Theme resolution (Settled):** `-t` gives an ordered list; the first available theme wins. The special values `ask`, `default` and `none` may appear anywhere in the list. `-a` behaves as if `ask` were appended to the end. With no `-t` or `-a`, the config decides.
 
+**Decided (OP-133):** when no entry of the list gives a theme, the run uses theme none, with a warning, as the built-in font is the font of last resort (OP-05). As the config's `default_theme`, `ask` and `none` mean what they mean in `-t`, and `default` means theme none, the built-in theme, as `default` in the config's font list means the built-in font (OP-53). `ask_for_theme: yes` acts as `-a` does, so with no terminal, `ask` is skipped with a warning (OP-42), and the run falls back to theme none. The special values are matched exactly, in lower case (OP-94), so `-t None` names a theme file.
+
 **Theme `none` (Settled):** all text uses the default font, and Markdown syntax characters are still hidden.
 
 **Default-font precedence (Settled):** `-f` overrides the theme's default font, which overrides the config's default font.
@@ -521,9 +547,9 @@ Rules:
 | CLI | `args.c` | Option syntax and every CLI rule (OP-33 to OP-37, OP-60, OP-61, OP-65, OP-66, OP-69, OP-90 to OP-97) | `argv` → Options |
 | Config | `config.c`, `defaults.c`, `yamltree.c` | Finding the config (OP-14, OP-82, OP-83), built-in defaults (OP-85), `--init` (OP-84), overlaying `config.yaml` (OP-80) | Options → Config |
 | Fonts | `fontdb.c`, `figfont.c`, `smush.c` | Search paths and naming (OP-120 to OP-122), `.flf`/`.tlf` parsing (OP-01, OP-75, OP-76), the embedded Standard font, layout modes and smushing rules (OP-110 to OP-113) | Config, `-p` → font index |
-| Theme | `theme.c` | Theme search, fallbacks, `ask`/`default`/`none`, validation, the style table | Options, Config → Theme |
+| Theme | `theme.c` | Theme search and naming (OP-132), fallbacks and `ask`/`default`/`none` (OP-133), validation (OP-130, OP-131), the style table | Options, Config → Theme |
 | Parse | `markdown.c` | The Markdown subset (OP-101 to OP-103), escapes (OP-100), emphasis, literal passthrough of anything unrecognized (OP-105), directives (OP-104, OP-106) | UTF-8 text → one block at a time |
-| Style | `style.c` | Style-key lookup (`h1.bold`, else `h1`), font chains with `default` resolved one layer down, layouts | Block, Theme → styled runs |
+| Style | `style.c` | Style-key lookup (`h1.bold`, else `h1`, else the default style: OP-134), font chains with `default` resolved one layer down (OP-135, OP-136), layouts | Block, Theme → styled runs |
 | Render | `render.c` | The missing-glyph order (OP-03, OP-123, OP-124); drawing each word as a tile | Styled runs, fonts → tiles |
 | Layout | `layout.c` | Baselines, wrapping, indentation, list markers and numbering, rules, alignment, vertical gaps | Tiles → rows |
 | Output | `output.c` | Terminal and `-o` sinks, color downgrade, the pause prompt and its erasure, `--static` | Rows and events → bytes |
@@ -734,6 +760,13 @@ New points are added at the end as they come up. "Leaning" means a direction is 
 | OP-122 | Fonts | Search path expansion: `~user`, variables that are not set, variable names, entries that expand to nothing | Decided |
 | OP-123 | Fonts | Whether an empty FIGcharacter, or FIGcharacter 0, plays a part in the missing-glyph order | Decided |
 | OP-124 | Fonts | How wide a missing character's gap is, and how often its warning is printed | Decided |
+| OP-130 | Themes | What makes a theme invalid, and what a mistake in a theme that parses does | Decided |
+| OP-131 | Themes | The values each theme key accepts | Decided |
+| OP-132 | Themes | Theme file names: the extension's case, case beyond ASCII, names that differ only in case, colons | Decided |
+| OP-133 | Themes | When no theme can be used; `default`, `ask` and `none` as `default_theme`; `ask_for_theme` with no terminal | Decided |
+| OP-134 | Themes | Which style text takes when the theme does not define its key `a.b`, or `a` either | Decided |
+| OP-135 | Fonts | Where `none` and `ask` may appear in font lists, and how the special names match | Decided |
+| OP-136 | Fonts | Whether each default-font list ends in `default`, and when OP-05's warning is printed | Decided |
 
 ## Decision log
 
@@ -741,6 +774,13 @@ Each decision gets one row, newest first.
 
 | Date | ID | Decision |
 | --- | --- | --- |
+| 2026-12-10 | OP-136 | `-f`'s, the theme's and the config's default lists each end in `default` one layer down; OP-05's warning comes only when a font on the way failed |
+| 2026-12-10 | OP-135 | `none` may appear in every font list, `-f` included, and ends its list; `ask` is special only in `-f`; special names match exactly, in lower case |
+| 2026-12-10 | OP-134 | Text of inline kind `b` in block `a` takes `a.b`, else `a`, else the default style, never `b`; a theme may define `a.b` without `a`; the top-level inline keys style no text |
+| 2026-12-10 | OP-133 | When no theme can be used, theme none, with a warning; `default_theme: default` is theme none; `ask_for_theme: yes` acts as `-a` |
+| 2026-12-10 | OP-132 | Theme names follow font names (OP-121): any case, the first folder wins, a clash of case in one folder goes to the first in byte order with a warning; colons allowed |
+| 2026-12-10 | OP-131 | One spelling for each theme value, following the config where a value has a counterpart: 16 color names, 0 to 255 or `#RRGGBB`; attributes as a list |
+| 2026-12-10 | OP-130 | A theme is read as `config.yaml` is (OP-80): one that cannot be parsed is invalid and skipped; in one that parses, each mistake warns and is ignored |
 | 2026-12-10 | OP-124 | A missing character's gap is as wide as the space the font list draws, or one column when no font has one; each character that cannot be drawn warns once, as does each distinct invalid byte sequence |
 | 2026-12-10 | OP-123 | An empty FIGcharacter counts as missing, so the character goes on down the list; FIGcharacter 0 plays no part |
 | 2026-12-10 | OP-122 | `~user` stays as written; an entry that uses an unset variable, or `~` with `HOME` unset, is skipped with a warning, and so is one that expands to nothing |
