@@ -4,7 +4,7 @@ Dec 9, 2026 · @Noah
 
 ## How this document tracks decisions
 
-Every open point (OP-01 to OP-77, OP-80 to OP-86, OP-90 to OP-97, OP-100 to OP-106, OP-110 to OP-113, OP-120 to OP-124 and OP-130 to OP-139) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
+Every open point (OP-01 to OP-77, OP-80 to OP-86, OP-90 to OP-97, OP-100 to OP-106, OP-110 to OP-113, OP-120 to OP-124 and OP-130 to OP-146) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
 
 - **Settled** — stated by the project owner, with no known conflict.
 - **Proposed** — a recommendation that has not been agreed yet.
@@ -207,6 +207,8 @@ spacing:     { line: 1, paragraph: 3, wrapped: 1 }   # overrides the config (OP-
 
 **Decided (OP-18) — code:** inline code and code blocks are drawn in their mapped ASCII font. Language tags and syntax highlighting are not supported. The pseudo-font `none` prints characters as ordinary text, without ASCII-art rendering.
 
+**Decided (OP-144) — characters that print as themselves:** the pseudo-font `none` never prints a character that has no display width of its own (`wcwidth` gives -1), such as the control character ESC, which would change the terminal's state: it is a missing glyph, a gap with a warning (OP-03, OP-124). A character of no width that combines with the one before it, such as U+0301 COMBINING ACUTE ACCENT, is printed after that character, in the same column. A row of plain text ends at its last cell that shows: the blanks that end it, which figlet prints, are left out.
+
 **Decided (OP-19) — horizontal rule:** the theme gives a `pattern`, a list of one or more strings. The first line repeats the first string, the second line repeats the second, and so on. An optional `length`, in printed characters, applies to every line; without it, the line runs to the terminal width. An optional `repeat` (1 or more, default 1) repeats the whole pattern. Empty strings are ignored; to get a blank line, use a string of spaces. With no pattern, the rule is `-`. The example above prints:
 
 ```
@@ -363,6 +365,8 @@ Ordered lists are numbered automatically, as in CommonMark: the first item's num
 
 **Decided (OP-56):** a marker string is usable in a font only when the font has every one of its characters, so a marker is never split across fonts.
 
+**Decided (OP-140) — where a marker and its item go:** a list item's marker is drawn at the item's indentation, followed by a space in the marker's font, as `- ` is written. The item's text starts right after that space, at the item's content column, and the item's other lines, the pieces of its wrapped lines and the blocks inside it, such as a second paragraph or a nested list, line up there. Each item measures its own marker, so `9.` and `10.` leave their text ragged rather than aligned. An empty marker string, as in `marker: [""]`, draws nothing and takes no room. When no marker string is usable in any font of the entry (OP-56), the first string is drawn as text is, through the missing-glyph order, with a gap and a warning for each character that no font has (OP-03). An item whose first line holds another block, as in `- # Title`, `- - a` or `* ---`, draws its marker on that block's first line, and a marker written before a directive with no text before it, as in `- <!-- @marcii pause --> text`, is drawn on a line of its own (OP-106).
+
 **Decided (OP-22) — encoding:** input is UTF-8. A byte-order mark is skipped, and invalid bytes are treated as missing glyphs (a gap, with a warning).
 
 **Decided (OP-72) — invalid bytes:** a run of invalid bytes makes one gap per maximal subpart, as the Unicode Standard recommends (§ 3.9, "U+FFFD Substitution of Maximal Subparts") and as browsers and Python do. A character cut short, such as `E2 82` (the first two of the three bytes of `€`), is one gap, and a byte that can never start a character is a gap of its own.
@@ -413,7 +417,7 @@ While this one prints the prompt indented, followed by a blank line:
 
 After the key press, the prompt is erased, so the screen looks as if it had never been there. The `-o` file never contains it. **Proposed:** with no prompt text, nothing is shown while paused.
 
-**Decided (OP-27) — alignment:** `<!-- @marcii align <type> -->` sets the alignment of all text after it, until the next `align`. The types are `leading`, `trailing`, `hcenter`, `justify` (which spreads words across the full width) and `default`, which returns to the config's default alignment (`leading` unless changed). To center one line, put `align hcenter` before it and `align default` after it. A directive inside a line acts as a line break. `justify` is in v1: the renderer knows every word's rendered width, so it shares the spare columns among the gaps, and, as in normal typesetting, the last line of each paragraph is not stretched.
+**Decided (OP-27) — alignment:** `<!-- @marcii align <type> -->` sets the alignment of all text after it, until the next `align`. The types are `leading`, `trailing`, `hcenter`, `justify` (which spreads words across the full width) and `default`, which returns to the config's default alignment (`leading` unless changed). To center one line, put `align hcenter` before it and `align default` after it. A directive inside a line acts as a line break. `justify` is in v1: the renderer knows every word's rendered width, so it shares the spare columns among the gaps, and, as in normal typesetting, the last line of each paragraph is not stretched. OP-142 says which lines are stretched.
 
 **Decided (OP-63):** a `pause` inside a line acts as a line break, like `align`. When the width is unlimited, alignment is always `leading`. Each input file starts with the config's default alignment, which is `leading` unless changed.
 
@@ -441,6 +445,8 @@ After the key press, the prompt is erased, so the screen looks as if it had neve
 
 **Decided (OP-25):** fonts on one line always align on their baselines, with no smushing across a font change. Configurable alignment may come in a later version.
 
+**Decided (OP-145) — spaces and font changes in a line:** a space is a character of its run, drawn in its run's font with that font's space glyph and smushed as figlet smushes it, so a line in one font is drawn exactly as figlet draws it. Characters of the same font in the same layout smush together even when their styles differ, since only their colors and attributes differ. A change of layout counts as a change of font: `Big:full` next to `Big` starts a new figure, set beside the one before without smushing.
+
 **Decided (OP-20, OP-26) — vertical spacing:** gaps are counted in blank rendered lines.
 
 | Between | Config default | Theme can override |
@@ -453,7 +459,11 @@ Any style may also add `pad_above` and `pad_below` lines.
 
 **Decided (OP-59):** the gap between two lines is the base gap, plus the previous style's padding below, plus the next style's padding above, floored at zero. Base gaps in the config and paddings may both be negative; `-9999` effectively guarantees no gap.
 
+**Decided (OP-141) — which padding applies where:** a block takes the padding of its own style: `h1` to `h6`, `paragraph`, `list`, `code_block` or `hr`. The paddings of inline styles, such as `h1.bold` or `paragraph.code`, and of `list_marker` entries have no effect, since a line has one gap above it, not one per run. Padding comes before a block's first line and after its last. The lines inside a block and the pieces of a wrapped line take only the base gaps, and the lines of a rule's pattern follow one another with no gap. No gap comes before the first line of the output or after its last. An empty line, such as a blank line inside a code block, is as tall as the first font of its block's style: three rows in a three-row font, one row for `none`. A block that starts on its item's marker line, as in `- # Title`, takes the item's place in the gap above it: the gap is the item's, with `list`'s `pad_above`, and the heading's own `pad_below` follows it. Two input files are spaced as a blank line is (OP-35): the paragraph gap in effect, the theme's when it sets one, plus the paddings of the blocks on either side.
+
 **Decided (OP-27):** horizontal alignment is set by the `align` directive, not by themes (see Directives).
+
+**Decided (OP-142) — aligning lines:** each line is aligned within its own box, which runs from where the line starts, at its indentation or its item's content column, to the width, so an indented line that is centered stays right of its indentation. A list item's marker goes with its item's first line, as part of it. `justify` stretches each piece of a wrapped line except the last piece of each source line: since every newline starts a new line (OP-20), a line that ends at a newline ends as a forced line break does in typesetting, which is not stretched either. A piece of a single word is not stretched. The spare columns are shared equally among the word gaps of the piece, the first gaps from the left taking one more. In a FIGlet font they go in, row by row, between the last glyph of one word and the first of the next, and a gap that a glyph reaches across, through smushing, does not widen. A rule that `length` makes narrower than its box is aligned as text is, and `justify` draws it leading.
 
 ## Wrapping
 
@@ -478,6 +488,17 @@ Settled combinations (comma-separated):
 **Decided (OP-29):** an invalid combination produces a warning and is not applied; the configured default is used instead. Under `word`, a word wider than the line breaks between characters, with a hyphen at each break. Under `char`, no hyphen is added. If the width is narrower than a single character, that character is chopped.
 
 **Decided (OP-30):** the config sets the width separately for terminal output (default: the terminal's width) and other output (default 128). If no width applies at all, the width is unlimited.
+
+**Decided (OP-143) — details of wrapping:**
+
+- A tab inside a line advances to the next multiple of 4 characters, as a tab in a line's indentation does (OP-17); figlet prints one space.
+- Spaces where a line wraps are dropped, and so are the spaces that end a line; spaces inside a piece stay. The spaces that start a line are its indentation (OP-17), or a code block's own spaces.
+- Under `word`, a word wider than the line starts a line of its own, then breaks between characters (OP-29). Its hyphen is drawn in the style of the character before it, and is left out when not even one character fits with it; the piece then holds one character, chopped at the width.
+- Under `chop` with `word` or `char`, only the first piece of each line is kept, and a word broken there takes no hyphen.
+- A wide character cut in half at the width shows as a space.
+- A line indented past the width starts one column before it, so that it still has a column to draw in.
+- A rule with no `length` runs to the width (OP-19); when the width is unlimited, each string of its pattern is printed once.
+- `-w` with modes and no width, such as `-w char`, replaces the config's wrap setting whole: the width is the output's, not one the config's `wrap` gives, as the config's `wrap` replaces the built-in one. Only a width alone keeps the mode of the layer below (OP-81).
 
 ## Color and output
 
@@ -542,7 +563,7 @@ Rules:
 | `-h` | Prints the help | Nothing (Settled) |
 | `--version` | Prints the version | Nothing (OP-69) |
 
-**Decided (OP-35):** consecutive input files have no visible separator. A file boundary is spaced like a blank line, using the config's `paragraph` gap; an author who wants more can end a file with a rule or a `pause`.
+**Decided (OP-35):** consecutive input files have no visible separator. A file boundary is spaced like a blank line, using the `paragraph` gap in effect, the theme's when it sets one (OP-141); an author who wants more can end a file with a rule or a `pause`.
 
 ## Interactive behavior
 
@@ -576,6 +597,8 @@ Rules:
 | 130 | Interrupted by Ctrl+C while rendering or paused |
 
 **Decided (OP-74):** Ctrl+C ends the run at once with code 130, even after an earlier error. Otherwise the run exits with the code of its first error, or 0 (§ Architecture, run sequence, step 8).
+
+**Decided (OP-146):** an input file that cannot be read is a runtime error, reported as `marcii: <file>: <reason>`, and the files after it are still rendered, as `cat` does. The run then exits with code 1 (OP-74).
 
 **Decided (OP-12):** there is no `--quiet` option. Warnings go to stderr, and users silence them by redirecting it (`2>/dev/null`).
 
@@ -813,6 +836,13 @@ New points are added at the end as they come up. "Leaning" means a direction is 
 | OP-137 | Themes | Whether a paragraph inside a list item is list text | Decided |
 | OP-138 | Themes | What styles normal text, and what the top-level keys `italic`, `bold`, `bold_italic` and `code` mean | Decided |
 | OP-139 | Terms | What each Markdown element is called, and what `default` means where it appears | Decided |
+| OP-140 | Markdown | Where a list item's marker and text are drawn, and what is drawn when no marker string can be | Decided |
+| OP-141 | Rendering | Which style's padding a block takes, how tall an empty line is, and the gap between two input files | Decided |
+| OP-142 | Rendering | The box a line is aligned in, where a list marker goes, and which lines `justify` stretches | Decided |
+| OP-143 | Wrapping | Tabs inside a line, spaces at a wrap, a hyphen that does not fit, `chop` with `word` or `char`, wide characters, and `-w` with no width | Decided |
+| OP-144 | Output | Characters that `none` prints as themselves: control characters, characters of no width, and the blanks that end a row | Decided |
+| OP-145 | Rendering | How a space is drawn, and whether a change of style or of layout is a change of font | Decided |
+| OP-146 | Errors | Whether the files after an input file that cannot be read are still rendered | Decided |
 
 ## Decision log
 
@@ -820,6 +850,13 @@ Each decision gets one row, newest first.
 
 | Date | ID | Decision |
 | --- | --- | --- |
+| 2026-12-11 | OP-146 | An input file that cannot be read is an error, exit code 1, and the files after it are still rendered, as `cat` does |
+| 2026-12-11 | OP-145 | A space is drawn in its run's font and smushed as figlet does; the same font in the same layout smushes across styles; a change of layout is a change of font |
+| 2026-12-11 | OP-144 | `none` never prints a character with no display width of its own, such as ESC: it is a missing glyph; a character of no width goes with the one before it; a row of plain text ends at its last cell that shows |
+| 2026-12-11 | OP-143 | A tab inside a line goes to the next multiple of 4; spaces at a wrap and at a line's end are dropped; a hyphen that does not fit with one character is left out; `chop` with `word` or `char` keeps the first piece; a wide character cut in half shows as a space; a line indented past the width starts one column before it; a rule with no length and no width prints its strings once; `-w` with modes and no width replaces the config's whole wrap setting |
+| 2026-12-11 | OP-142 | Each line is aligned in its own box, from where it starts to the width, a list marker with its item's first line; `justify` stretches every piece of a wrapped line but the last of each source line, never a single word, the first gaps from the left taking the odd columns; a rule narrower than its box is aligned, and `justify` draws it leading |
+| 2026-12-11 | OP-141 | A block takes its own style's padding, before its first line and after its last; inline and marker styles' paddings have no effect; an empty line is as tall as its block's first font; a block on its item's marker line takes the item's gap; input files are spaced as a blank line is, with the paragraph gap in effect |
+| 2026-12-11 | OP-140 | A marker is drawn at its item's indentation and followed by a space in its font, and the item's text and blocks start after it; an empty marker takes no room; when no marker string can be drawn, the first is drawn as text is; an item whose first line holds another block draws its marker on that block's first line |
 | 2026-12-11 | OP-139 | A Terms section names each Markdown element as CommonMark does, with examples, and lists what `default` means where it appears; a question about an element shows it in Markdown |
 | 2026-12-11 | OP-138 | Normal text is a paragraph, styled by `paragraph`; an inline kind alone implies `paragraph.`, so `bold`, `default.bold` and `paragraph.bold` are one key, and writing two of them repeats it |
 | 2026-12-11 | OP-137 | All of a list item's text is list text, in every paragraph of the item; a heading or code block inside an item keeps its own keys |
