@@ -241,7 +241,7 @@ static void render(const struct options *opts, const struct config *cfg,
             continue;
         }
         arena_init(&a);
-        /* An input that cannot be read is an error; the next one is
+        /* OP-146: an input that cannot be read is an error; the next one is
            still rendered, as cat does. */
         text = read_input(&a, path, &len);
         if (text != NULL) {

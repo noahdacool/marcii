@@ -440,8 +440,10 @@ static void add_plain(struct render_line *l, uint32_t c, long owner)
 
 /*
  * Glyph g of font f, drawn with layout: smushed into the figure before it
- * when that figure has the same font and layout, since only a font change
- * stops smushing (OP-25); otherwise it starts a figure of its own.
+ * when that figure has the same font and layout, whatever the styles of
+ * the two characters, since only a font change stops smushing (OP-25).
+ * OP-145: a change of layout counts as a change of font, so the glyph then
+ * starts a figure of its own.
  */
 static void add_glyph(struct render_line *l, const struct figfont *f,
                       enum smush_layout layout,

@@ -134,14 +134,14 @@ if [ -e "$tmp/.config" ]; then
 fi
 
 run notes.md
-check "an input file that cannot be read is a runtime error: exit 1, and\
- \"marcii: FILE: <reason>\"" 1 \
+check "§ Errors and exit codes: an input file that cannot be read is a\
+ runtime error: exit 1, and \"marcii: FILE: <reason>\"" 1 \
     'marcii: notes.md: No such file or directory'
 
 printf 'Hi\n' > "$tmp/hi.md"
 run notes.md "$tmp/hi.md"
-check "an input file that cannot be read does not stop the next one, which\
- is rendered, as cat does; the run still exits with 1" 1 \
+check "OP-146: an input file that cannot be read does not stop the next one,\
+ which is rendered, as cat does; the run still exits with 1" 1 \
     'marcii: notes.md: No such file or directory'
 if ! grep -q '|' "$tmp/out"; then
     echo "not ok - exit status: the input after an unreadable one was not\

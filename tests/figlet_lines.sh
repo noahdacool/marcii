@@ -27,7 +27,7 @@
 # blanks that end figlet's rows are removed: marcii ends each row at its
 # last visible cell (OP-144). This shows that a line in one font, its
 # spaces included, is drawn as one figure, smushed by the font's rules
-# (OP-25, OP-143).
+# (OP-25, OP-145).
 #
 # Skipped, with a notice, when figlet 2.2.5 is not installed; CI always
 # installs it.

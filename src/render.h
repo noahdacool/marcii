@@ -1,6 +1,6 @@
 /*
  * render: drawing text in fonts (SPEC.md § Fonts; § Architecture, Render;
- * OP-03, OP-18, OP-22, OP-25, OP-72, OP-123, OP-124, OP-135).
+ * OP-03, OP-18, OP-22, OP-25, OP-72, OP-123, OP-124, OP-135, OP-145).
  *
  * The missing-glyph order (OP-03) picks which font of a font chain draws
  * each character, and with which glyph. For each character it tries, in
@@ -21,10 +21,14 @@
  * are not UTF-8 are missing glyphs too: one gap per maximal subpart, with a
  * warning (OP-22, OP-72).
  *
- * Drawing the glyphs picked here as tiles, each font's run smushed by its
- * layout and a character from another font set beside its neighbors
- * without smushing (OP-03, OP-25), comes with smush.c (M3) and layout
- * (M9).
+ * A line of text is drawn as a tile (OP-25, OP-145): its characters, each
+ * picked from its own style's chain, are grouped into figures of one font
+ * in one layout, smushed by smush.c as figlet smushes them, a space being
+ * a character like any other. A change of font or of layout starts a new
+ * figure, set beside the one before without smushing, and so does a
+ * character that none prints as itself (OP-18) or a gap, both one row
+ * high. Every figure sits on the line's baseline. The layout decides which
+ * characters make a line (layout.c).
  */
 #ifndef MARCII_RENDER_H
 #define MARCII_RENDER_H
