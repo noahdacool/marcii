@@ -4,7 +4,7 @@ Dec 9, 2026 · @Noah
 
 ## How this document tracks decisions
 
-Every open point (OP-01 to OP-77, OP-80 to OP-86, OP-90 to OP-97, OP-100 to OP-106, OP-110 to OP-113, OP-120 to OP-124 and OP-130 to OP-136) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
+Every open point (OP-01 to OP-77, OP-80 to OP-86, OP-90 to OP-97, OP-100 to OP-106, OP-110 to OP-113, OP-120 to OP-124 and OP-130 to OP-139) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
 
 - **Settled** — stated by the project owner, with no known conflict.
 - **Proposed** — a recommendation that has not been agreed yet.
@@ -33,7 +33,7 @@ Proposed non-goals for the first version: full CommonMark coverage (links, image
 | Term | What it is | Example |
 | --- | --- | --- |
 | Block | One part of a document: a paragraph, a heading, a list item, a code block, a rule or a directive | |
-| Paragraph | Normal text: one or more lines that form no other block, ended by a blank line or by a line that starts another block. The theme key `paragraph` styles paragraphs outside lists | `Some text` |
+| Paragraph | Normal text: one or more lines that form no other block, ended by a blank line or by a line that starts another block. The theme key `paragraph` styles paragraphs outside lists, and an inline kind alone is a paragraph's: `bold` is `paragraph.bold` (OP-138) | `Some text` |
 | Heading | One to six `#`, then a space, a tab or the end of the line: h1 to h6 | `## Setup` |
 | List item | A list marker, then the item's text and any blocks indented under it | `- Pack the tent` |
 | List text | All the text of a list item, in every paragraph of the item (OP-137). The theme key `list` styles it | |
@@ -177,11 +177,11 @@ default:     [Standard]
 h1:          { fonts: [{ name: Slant Relief, layout: full }, Slant, { name: default, layout: kern }], color: cyan, pad_below: 1 }
 h1.bold:     { fonts: [Big], color: bright_cyan }     # bold inside an h1 (OP-09)
 h2:          { fonts: [Slant], color: blue }
-paragraph:             { fonts: [default] }
-paragraph.italic:      { fonts: [Slant] }             # italic inside a paragraph (OP-134)
-paragraph.bold:        { fonts: [Big, Standard], color: bright_white }
-paragraph.bold_italic: { fonts: [Slant Relief] }
-paragraph.code:        { fonts: [none], color: green }
+paragraph:   { fonts: [default] }
+italic:      { fonts: [Slant] }                       # italic in a paragraph: paragraph.italic (OP-138)
+bold:        { fonts: [Big, Standard], color: bright_white }
+bold_italic: { fonts: [Slant Relief] }
+code:        { fonts: [none], color: green }
 code_block:  { fonts: [none], color: green, background: "#202020" }
 list:        { fonts: [default] }                     # item text: all list types and levels (OP-58)
 list.bold:   { fonts: [Big] }
@@ -193,11 +193,13 @@ hr:          { pattern: ["abc", "="], length: 8, repeat: 2 }
 spacing:     { line: 1, paragraph: 3, wrapped: 1 }   # overrides the config (OP-20, OP-26)
 ```
 
-**Decided (OP-08, OP-51, OP-58) — themeable elements:** default, h1–h6, paragraph, italic, bold, bold-italic, inline code, code block, list text, list markers and horizontal rule. List text has one style for all list types and levels; list markers have one entry per nesting level (see Markdown support). Code blocks are styled separately from inline code, so a theme can give them their own color and background. Alignment is not themeable; a directive sets it (OP-27).
+**Decided (OP-08, OP-51, OP-58) — themeable elements:** default, h1–h6, paragraph, italic, bold, bold-italic, inline code, code block, list text, list markers and horizontal rule. Italic, bold, bold-italic and inline code are styled within the block they are in, as `h1.bold` or `list.italic`; written alone, they are a paragraph's (OP-138). List text has one style for all list types and levels; list markers have one entry per nesting level (see Markdown support). Code blocks are styled separately from inline code, so a theme can give them their own color and background. Alignment is not themeable; a directive sets it (OP-27).
 
-**Decided (OP-09) — nested styles:** a nested style is a case of its own, not a combination. Bold inside an h1 is styled only by the key `h1.bold`. If the theme does not define `h1.bold`, that text simply gets the h1 style. Every top-level key carries an implied `default.` prefix: `bold` and `default.bold` mean the same thing, and either may be written.
+**Decided (OP-09) — nested styles:** a nested style is a case of its own, not a combination. Bold inside an h1 is styled only by the key `h1.bold`. If the theme does not define `h1.bold`, that text simply gets the h1 style. Every top-level key carries an implied `default.` prefix: `h1` and `default.h1` mean the same thing, and either may be written.
 
-**Decided (OP-134) — style key fallback:** the rule above holds for every block. Text of inline kind `b` inside block `a` takes the style `a.b`. When the theme does not define `a.b`, it takes the style `a`, and when the theme does not define `a` either, the default style: the default font, with no color, attributes or padding. It never takes the style `b`: the text `a.b` styles is a subset of the text `b` names, but the style `a.b` bears no relationship to the style `b`. So bold text in a paragraph takes `paragraph.bold`, else `paragraph`, else the default style, and the lines of a code block take `code_block`, else the default style. A theme may define `a.b` without `a`: with `list.bold` and no `list`, bold list text takes `list.bold`, and other list text the default font. The top-level inline keys, such as `bold`, which is `default.bold`, would style inline text in the default block, and no text is in it: every run is in a heading, a paragraph, a list item or a code block. They are valid keys that style nothing.
+**Decided (OP-134) — style key fallback:** the rule above holds for every block. Text of inline kind `b` inside block `a` takes the style `a.b`. When the theme does not define `a.b`, it takes the style `a`, and when the theme does not define `a` either, the default style: the default font, with no color, attributes or padding. It never takes the style `b`: the text `a.b` styles is a subset of the text `b` names, but the style `a.b` bears no relationship to the style `b`. So bold text in a paragraph takes `paragraph.bold`, else `paragraph`, else the default style, and the lines of a code block take `code_block`, else the default style. A theme may define `a.b` without `a`: with `list.bold` and no `list`, bold list text takes `list.bold`, and other list text the default font. An inline kind written alone, such as `bold`, is not that style `b`: it is short for `paragraph.bold` (OP-138), so bold text in a heading or a list item never takes it.
+
+**Decided (OP-138) — normal text and inline keys:** normal text is a paragraph (see Terms), styled by `paragraph`; `default` is only the default font. An inline kind written alone, with or without `default.`, implies `paragraph.`: `italic` is `paragraph.italic`, and `bold`, `default.bold` and `paragraph.bold` are one key. A theme that writes two of them repeats a key, which makes it invalid (OP-130).
 
 **Decided (OP-137) — paragraphs in a list item:** all the text of a list item is list text, in every paragraph of the item. A paragraph indented under an item after a blank line, such as `Check the pegs.` in the Terms example, is part of the item, as in CommonMark, so it takes `list`, `list.bold` and the other list keys, never `paragraph`. A heading or a code block inside an item keeps its own keys.
 
@@ -222,11 +224,11 @@ abcabcab
 
 **Decided (OP-12):** a theme that is missing or invalid is skipped with a warning that says which of the two it was, and marcii tries the next theme in the list.
 
-**Decided (OP-130) — invalid themes:** a theme is read as `config.yaml` is (OP-80). It is invalid, and skipped with one warning that names the file, line and column, when libyaml rejects it, or when it holds a second document, repeats a key in a mapping, uses a list or a mapping as a key, nests more than 1,000 levels deep, or is not a mapping at its top level. Two spellings of one key, such as `bold` and `default.bold` (OP-09), count as a repeated key. A file that cannot be read is skipped with a warning that says why. An empty file, or one holding only comments, is a valid theme that defines nothing. In a theme that parses, an unknown key, an unknown field of a style and a value its key does not accept each give a warning that names the file, line and column, and only that key or field is ignored; the rest of the theme applies.
+**Decided (OP-130) — invalid themes:** a theme is read as `config.yaml` is (OP-80). It is invalid, and skipped with one warning that names the file, line and column, when libyaml rejects it, or when it holds a second document, repeats a key in a mapping, uses a list or a mapping as a key, nests more than 1,000 levels deep, or is not a mapping at its top level. Two spellings of one key, such as `h1` and `default.h1` (OP-09), or `bold` and `paragraph.bold` (OP-138), count as a repeated key. A file that cannot be read is skipped with a warning that says why. An empty file, or one holding only comments, is a valid theme that defines nothing. In a theme that parses, an unknown key, an unknown field of a style and a value its key does not accept each give a warning that names the file, line and column, and only that key or field is ignored; the rest of the theme applies.
 
 **Decided (OP-131) — the values each key accepts:**
 
-- Keys: `description`, `default`, `list_marker`, `hr` and `spacing`; the styles `h1` to `h6`, `paragraph`, `list`, `code_block`, `italic`, `bold`, `bold_italic` and `code`; and a block with an inline kind, from `h1.italic` to `list.code`, where the block is `h1` to `h6`, `paragraph` or `list` (OP-58). `code_block` takes no inline kind, since a code block's text has no emphasis. Any key may carry one `default.` prefix (OP-09), so `default.h1` is `h1`.
+- Keys: `description`, `default`, `list_marker`, `hr` and `spacing`; the styles `h1` to `h6`, `paragraph`, `list` and `code_block`; a block with an inline kind, from `h1.italic` to `list.code`, where the block is `h1` to `h6`, `paragraph` or `list` (OP-58); and an inline kind alone, `italic`, `bold`, `bold_italic` or `code`, which is the paragraph's (OP-138). `code_block` takes no inline kind, since a code block's text has no emphasis. Any key may carry one `default.` prefix (OP-09), so `default.h1` is `h1`.
 - A style is a mapping with any of `fonts`, `color`, `background`, `attributes`, `pad_above` and `pad_below`. A mapping defines its key even when it is empty or all its fields are invalid, so `h1.bold: {}` keeps bold text in an h1 from taking the h1 style (OP-134).
 - `fonts`, and the `default` key: a list read as the config's `default_font` is, each entry a name or a mapping with `name` and an optional `layout`; `[]` is allowed, and one bad entry makes the whole list invalid. `default` takes only a list.
 - `color` and `background`: one of the 16 names `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` and `white` and their `bright_` forms, such as `bright_cyan`; a 256-color index from 0 to 255, written as the config writes numbers; or `#RRGGBB`, its hex digits in either case.
@@ -809,6 +811,7 @@ New points are added at the end as they come up. "Leaning" means a direction is 
 | OP-135 | Fonts | Where `none` and `ask` may appear in font lists, and how the special names match | Decided |
 | OP-136 | Fonts | Whether each default-font list ends in `default`, and when OP-05's warning is printed | Decided |
 | OP-137 | Themes | Whether a paragraph inside a list item is list text | Decided |
+| OP-138 | Themes | What styles normal text, and what the top-level keys `italic`, `bold`, `bold_italic` and `code` mean | Decided |
 | OP-139 | Terms | What each Markdown element is called, and what `default` means where it appears | Decided |
 
 ## Decision log
@@ -818,6 +821,7 @@ Each decision gets one row, newest first.
 | Date | ID | Decision |
 | --- | --- | --- |
 | 2026-12-11 | OP-139 | A Terms section names each Markdown element as CommonMark does, with examples, and lists what `default` means where it appears; a question about an element shows it in Markdown |
+| 2026-12-11 | OP-138 | Normal text is a paragraph, styled by `paragraph`; an inline kind alone implies `paragraph.`, so `bold`, `default.bold` and `paragraph.bold` are one key, and writing two of them repeats it |
 | 2026-12-11 | OP-137 | All of a list item's text is list text, in every paragraph of the item; a heading or code block inside an item keeps its own keys |
 | 2026-12-10 | OP-136 | `-f`'s, the theme's and the config's default lists each end in `default` one layer down; OP-05's warning comes only when a font on the way failed |
 | 2026-12-10 | OP-135 | `none` may appear in every font list, `-f` included, and ends its list; `ask` is special only in `-f`; special names match exactly, in lower case |

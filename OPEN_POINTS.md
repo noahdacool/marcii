@@ -1,7 +1,7 @@
 # Open points found during the build
 
 `SPEC.md` decides OP-01 to OP-77, OP-80 to OP-86, OP-90 to OP-97, OP-100 to
-OP-106, OP-110 to OP-113, OP-120 to OP-124 and OP-130 to OP-136. Questions
+OP-106, OP-110 to OP-113, OP-120 to OP-124 and OP-130 to OP-139. Questions
 found while building go here, numbered from OP-78 and skipping numbers
 already taken, until the project owner decides them. A decided point is then
 moved into `SPEC.md` (its section text, register and decision log) and

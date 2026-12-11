@@ -8,7 +8,7 @@ Markdown element to fonts and colors.
 
 - **`SPEC.md` is binding.** Every behavior is decided there (OP-01 to OP-77,
   OP-80 to OP-86, OP-90 to OP-97, OP-100 to OP-106, OP-110 to OP-113,
-  OP-120 to OP-124 and OP-130 to OP-136). Its Architecture section fixes the
+  OP-120 to OP-124 and OP-130 to OP-139). Its Architecture section fixes the
   module split, run sequence and design rules; its Implementation section
   fixes the tools and libraries. Read the sections relevant to your task
   before writing code.
