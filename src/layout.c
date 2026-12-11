@@ -263,7 +263,7 @@ static void emit(struct layout *l, const struct placed *tiles, size_t n,
     if (cuts(l) && width > (size_t)l->opt.width) {
         width = (size_t)l->opt.width;
     }
-    row = arena_calloc(&l->block, width > 0 ? width : 1, sizeof *row);
+    row = arena_calloc(&l->piece, width > 0 ? width : 1, sizeof *row);
     for (r = 0; r < ascent + descent; r++) {
         int cut_tail = 0;
         size_t c;
@@ -369,7 +369,7 @@ static size_t break_word(struct layout *l, const struct line_chars *lc,
         struct render_char h = lc->rc[t];
         size_t u;
 
-        render_line_begin(&rl, &l->block);
+        render_line_begin(&rl, &l->scratch);
         for (u = start; u <= t; u++) {
             render_line_add(&rl, &lc->rc[u], (long)u);
         }
@@ -434,11 +434,11 @@ static size_t wrap(struct layout *l, const struct line_chars *lc,
         start = pos;
         end = pos;
         i = pos;
-        render_line_begin(&rl, &l->block);
+        render_line_begin(&rl, &l->scratch);
         while (i < n) {
             size_t j = i;
-            size_t k;
             size_t t;
+            int over = 0;
 
             /* The next chunk: spaces, then a word, or one character. */
             while (j < n && is_space(&lc->rc[j])) {
@@ -447,18 +447,25 @@ static size_t wrap(struct layout *l, const struct line_chars *lc,
             if (j == n) {
                 break; /* only spaces are left, and they end the line */
             }
-            k = j + 1;
-            if (!by_char) {
-                while (k < n && !is_space(&lc->rc[k])) {
-                    k++;
+            /*
+             * Its characters, one at a time, until it ends or the piece is
+             * wider than the line. Then the rest cannot fit either, since
+             * a character never makes a line narrower, so a very long word
+             * is read only as far as the line reaches.
+             */
+            for (t = i; t < n; t++) {
+                if (t > j && (by_char || is_space(&lc->rc[t]))) {
+                    break;
+                }
+                render_line_add(&rl, &lc->rc[t], (long)t);
+                if (render_line_width(&rl) > avail) {
+                    over = 1;
+                    break;
                 }
             }
-            for (t = i; t < k; t++) {
-                render_line_add(&rl, &lc->rc[t], (long)t);
-            }
-            if (render_line_width(&rl) <= avail) {
-                end = k;
-                i = k;
+            if (!over) {
+                end = t;
+                i = t;
                 continue;
             }
             if (end == start) {
@@ -468,8 +475,8 @@ static size_t wrap(struct layout *l, const struct line_chars *lc,
                  * char, and for a single character under word, a character
                  * wider than the line is chopped where the line ends.
                  */
-                end = by_char ? k
-                              : break_word(l, lc, start, j, k, avail,
+                end = by_char ? j + 1
+                              : break_word(l, lc, start, j, t + 1, avail,
                                            &hyphen);
             }
             break;
@@ -480,6 +487,8 @@ static size_t wrap(struct layout *l, const struct line_chars *lc,
         pos = end;
         push_piece(l, out, &count, &cap, start, trim_end(lc, start, end),
                    hyphen);
+        /* The piece is found: what measured it is not needed again. */
+        arena_free(&l->scratch);
         /*
          * § Wrapping: chop with word or char truncates the line where the
          * wrap would otherwise occur, so only the first piece is kept; a
@@ -492,6 +501,7 @@ static size_t wrap(struct layout *l, const struct line_chars *lc,
             return 1;
         }
     }
+    arena_free(&l->scratch);
     if (count == 0) {
         push_piece(l, out, &count, &cap, 0, 0, 0);
     }
@@ -608,7 +618,7 @@ static void justify(struct layout *l, const struct render_char *chars,
         return;
     }
     spare = width - t->width;
-    gaps = arena_calloc(&l->block, n, sizeof *gaps);
+    gaps = arena_calloc(&l->piece, n, sizeof *gaps);
     for (i = 1; i < n; i++) {
         size_t j = i;
         struct gap *g;
@@ -625,7 +635,7 @@ static void justify(struct layout *l, const struct render_char *chars,
         g = &gaps[ngaps];
         g->gs = i;
         g->ge = j;
-        g->cuts = arena_calloc(&l->block, (size_t)t->height,
+        g->cuts = arena_calloc(&l->piece, (size_t)t->height,
                                sizeof *g->cuts);
         if (find_cuts(t, g, 0) || find_cuts(t, g, 1)) {
             ngaps++;
@@ -647,7 +657,7 @@ static void justify(struct layout *l, const struct render_char *chars,
     for (i = 0; i < ngaps; i++) {
         gaps[i].extra = spare / ngaps + (i < spare % ngaps ? 1 : 0);
     }
-    cells = arena_calloc(&l->block, (size_t)t->height * width,
+    cells = arena_calloc(&l->piece, (size_t)t->height * width,
                          sizeof *cells);
     for (r = 0; r < t->height; r++) {
         struct render_cell *out = cells + (size_t)r * width;
@@ -745,8 +755,8 @@ static void layout_line(struct layout *l, const struct line_chars *lc,
         long shift = 0;
         size_t i;
 
-        chars = arena_calloc(&l->block, n + 1, sizeof *chars);
-        styles = arena_calloc(&l->block, n + 1, sizeof *styles);
+        chars = arena_calloc(&l->piece, n + 1, sizeof *chars);
+        styles = arena_calloc(&l->piece, n + 1, sizeof *styles);
         for (i = 0; i < n; i++) {
             chars[i] = lc->rc[p->start + i];
             styles[i] = lc->style[p->start + i];
@@ -763,8 +773,8 @@ static void layout_line(struct layout *l, const struct line_chars *lc,
         /* An empty line is as tall as its font, unless a marker is on
            it (OP-141). */
         render_tile(chars, n, n == 0 && nfirst == 0 ? empty : NULL,
-                    &l->block, &tile);
-        tiles = arena_calloc(&l->block, nfirst + 1, sizeof *tiles);
+                    &l->piece, &tile);
+        tiles = arena_calloc(&l->piece, nfirst + 1, sizeof *tiles);
         for (i = 0; i < nfirst; i++) {
             tiles[ntiles++] = pre[i];
             if (pre[i].x < left) {
@@ -785,6 +795,8 @@ static void layout_line(struct layout *l, const struct line_chars *lc,
         }
         gap_before(l, k == 0 ? gap : floor0(l->spacing.wrapped));
         emit(l, tiles, ntiles, shift);
+        /* Only the piece being drawn is kept. */
+        arena_free(&l->piece);
     }
 }
 
@@ -1196,6 +1208,7 @@ static void rule_block(struct layout *l, const struct md_block *b)
             /* OP-142: aligned as text is; justify draws it leading. */
             emit(l, tiles, ntiles,
                  align_shift(l, left, x + (long)tile.width));
+            arena_free(&l->piece);
             first = 0;
         }
     }
@@ -1221,6 +1234,8 @@ void layout_open(struct layout *l, struct styles *s,
     l->wait_depth = -1;
     arena_init(&l->keep);
     arena_init(&l->block);
+    arena_init(&l->piece);
+    arena_init(&l->scratch);
     arena_init(&l->marks);
 }
 
@@ -1293,6 +1308,8 @@ void layout_close(struct layout *l)
 {
     arena_free(&l->keep);
     arena_free(&l->block);
+    arena_free(&l->piece);
+    arena_free(&l->scratch);
     arena_free(&l->marks);
     memset(l, 0, sizeof *l);
 }

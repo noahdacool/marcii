@@ -118,7 +118,10 @@ struct layout {
     size_t cap_pending;
 
     struct arena keep;         /* the content columns */
-    struct arena block;        /* the block being drawn */
+    struct arena block;        /* the block being drawn: its lines'
+                                  characters and pieces */
+    struct arena piece;        /* the piece of a line being drawn */
+    struct arena scratch;      /* what measures a piece while wrapping */
     struct arena marks;        /* the markers that wait */
 };
 
