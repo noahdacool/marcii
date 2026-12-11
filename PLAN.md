@@ -88,7 +88,7 @@ Spec references point to sections and open points (OP-NN) in `SPEC.md`.
     the block and run structure for every supported element and every
     unsupported construct.
 
-- [ ] **M8 — Themes and styles**
+- [x] **M8 — Themes and styles**
   - Depends on: M4, M5.
   - Build: `theme.c` (search, fallbacks, `ask`/`default`/`none`, validation,
     description); `style.c` (style-key lookup, the implied `default.` prefix,

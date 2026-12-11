@@ -230,6 +230,11 @@ static int whole_number(const char *s, int min, int *out)
     return 1;
 }
 
+int config_parse_number(const char *s, int min, int *out)
+{
+    return whole_number(s, min, out);
+}
+
 /* The kinds of value a key takes. */
 enum type {
     T_PATHS,   /* a list of folders: strings, not empty */
