@@ -45,7 +45,11 @@ static const char *const inline_names[THEME_INLINE_COUNT] = {
     "", "italic", "bold", "bold_italic", "code"
 };
 
-/* Every style key's name, as theme_key_name gives it (OP-58). */
+/*
+ * Every style key's name, as theme_key_name gives it (OP-58). The inline
+ * kinds of THEME_DEFAULT are no keys: an inline kind written alone is the
+ * paragraph's (OP-138), so those slots are never defined.
+ */
 static const char *const key_names[THEME_BLOCK_COUNT][THEME_INLINE_COUNT] = {
     { "default", "italic", "bold", "bold_italic", "code" },
     { "h1", "h1.italic", "h1.bold", "h1.bold_italic", "h1.code" },
@@ -113,11 +117,12 @@ static int name_index(const char *s, size_t n, const char *const *names,
  * What the top-level key text stands for (OP-08, OP-09, OP-58, OP-131).
  *
  * OP-09: every top-level key carries an implied default. prefix, so one
- * written prefix is dropped: default.bold is bold, and default.h1 is h1.
- * A style key is then a block (h1 to h6, paragraph, list, code_block), an
- * inline kind (italic, bold, bold_italic, code), or a block and an inline
- * kind, as h1.bold (OP-58). code_block takes no inline kind: a code
- * block's lines are code, with no emphasis in them (OP-131).
+ * written prefix is dropped: default.h1 is h1, and default.bold is bold.
+ * A style key is then a block (h1 to h6, paragraph, list, code_block), a
+ * block and an inline kind, as h1.bold (OP-58), or an inline kind alone
+ * (italic, bold, bold_italic, code), which is the paragraph's: bold is
+ * paragraph.bold (OP-138). code_block takes no inline kind: a code block's
+ * lines are code, with no emphasis in them (OP-131).
  */
 static struct key parse_key(const char *text)
 {
@@ -152,7 +157,9 @@ static struct key parse_key(const char *text)
             k.kind = K_STYLE;
             k.block = (enum theme_block)b;
         } else if (i >= 0) {
+            /* OP-138: an inline kind alone is the paragraph's. */
             k.kind = K_STYLE;
+            k.block = THEME_PARAGRAPH;
             k.inl = (enum theme_inline)i;
         }
     } else {
@@ -756,9 +763,10 @@ struct theme *theme_parse(const char *text, size_t len, const char *name,
         return invalid(t);
     }
     /*
-     * OP-09, OP-130: bold and default.bold are one key, so a theme that
-     * writes both repeats a key, which makes it invalid, as a key written
-     * twice does.
+     * OP-09, OP-130, OP-138: h1 and default.h1 are one key, and so are
+     * bold, default.bold and paragraph.bold, so a theme that writes two
+     * spellings of one key repeats it, which makes it invalid, as a key
+     * written twice does.
      */
     for (i = 0; i < SLOT_COUNT; i++) {
         seen[i] = NULL;

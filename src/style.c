@@ -236,9 +236,9 @@ void style_lookup(const struct theme *t, enum theme_block b,
 {
     /*
      * OP-09, OP-134: a nested style is a case of its own. Bold text in a
-     * paragraph takes paragraph.bold; without it, the paragraph style.
-     * It never takes the top-level bold, which is default.bold (OP-09),
-     * and bears no relation to paragraph.bold. A code block's lines are
+     * paragraph takes paragraph.bold, which a theme may write as bold
+     * (OP-138); without it, the paragraph style. Bold text in a heading
+     * takes h1.bold, else h1, never paragraph.bold. A code block's lines are
      * code runs, and code_block.code is not a key (OP-131), so they take
      * code_block.
      */
@@ -254,8 +254,8 @@ void style_lookup(const struct theme *t, enum theme_block b,
     }
     /*
      * OP-134: without the block's own style either, the default style,
-     * the default font (Settled: text with no mapping of its own), never
-     * the top-level bold. So a theme may give list.bold without list.
+     * the default font (Settled: text with no mapping of its own). So a
+     * theme may give list.bold without list.
      */
     *ob = THEME_DEFAULT;
     *oi = THEME_PLAIN;
