@@ -40,9 +40,10 @@
 #include "config.h"
 
 /*
- * The blocks a style key can name (OP-08, OP-58). THEME_DEFAULT is the
- * default text: the top-level inline keys, such as bold, carry an implied
- * default. prefix and belong to it (OP-09).
+ * The blocks a style key can name (OP-08, OP-58). THEME_DEFAULT is no
+ * block of a document: it stands for the default style, which text takes
+ * when the theme defines neither its key nor its block's (OP-134). An
+ * inline kind written alone, as bold, is the paragraph's (OP-138).
  */
 enum theme_block {
     THEME_DEFAULT = 0,
@@ -152,9 +153,10 @@ struct theme {
     struct config_font_list default_fonts;
 
     /* Styles by key: styles[THEME_H1][THEME_BOLD] is h1.bold, and
-       styles[THEME_DEFAULT][THEME_BOLD] is bold, or default.bold (OP-09).
-       styles[THEME_DEFAULT][THEME_PLAIN] and styles[THEME_CODE_BLOCK][i],
-       for i other than THEME_PLAIN, are never defined (OP-131). */
+       styles[THEME_PARAGRAPH][THEME_BOLD] is paragraph.bold, which bold
+       and default.bold also name (OP-09, OP-138). styles[THEME_DEFAULT][i],
+       for every i, and styles[THEME_CODE_BLOCK][i], for i other than
+       THEME_PLAIN, are never defined (OP-131, OP-138). */
     struct theme_style styles[THEME_BLOCK_COUNT][THEME_INLINE_COUNT];
 
     /* list_marker: one entry per nesting level (OP-58). */

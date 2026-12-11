@@ -289,7 +289,8 @@ static const char reference_theme[] =
     "h1 (OP-09)\n"
     "h2:          { fonts: [Slant], color: blue }\n"
     "paragraph:   { fonts: [default] }\n"
-    "italic:      { fonts: [Slant] }\n"
+    "italic:      { fonts: [Slant] }                       # italic in a "
+    "paragraph: paragraph.italic (OP-138)\n"
     "bold:        { fonts: [Big, Standard], color: bright_white }\n"
     "bold_italic: { fonts: [Slant Relief] }\n"
     "code:        { fonts: [none], color: green }\n"
@@ -308,21 +309,23 @@ static const char reference_theme[] =
 
 static void test_reading(void)
 {
-    expect_parse("OP-07, OP-52: SPEC.md's reference theme reads with no "
-                 "warning",
+    expect_parse("OP-07, OP-52, OP-138: SPEC.md's reference theme reads "
+                 "with no warning; its italic, bold, bold_italic and code "
+                 "are the paragraph's",
                  reference_theme,
                  "description: Bold headings, quiet body text\n"
                  "default: [Standard]\n"
-                 "italic: { fonts: [Slant] }\n"
-                 "bold: { fonts: [Big, Standard], color: bright_white }\n"
-                 "bold_italic: { fonts: [Slant Relief] }\n"
-                 "code: { fonts: [none], color: green }\n"
                  "h1: { fonts: [{ name: Slant Relief, layout: full }, Slant, "
                  "{ name: default, layout: kern }], color: cyan, "
                  "pad_below: 1 }\n"
                  "h1.bold: { fonts: [Big], color: bright_cyan }\n"
                  "h2: { fonts: [Slant], color: blue }\n"
                  "paragraph: { fonts: [default] }\n"
+                 "paragraph.italic: { fonts: [Slant] }\n"
+                 "paragraph.bold: { fonts: [Big, Standard], "
+                 "color: bright_white }\n"
+                 "paragraph.bold_italic: { fonts: [Slant Relief] }\n"
+                 "paragraph.code: { fonts: [none], color: green }\n"
                  "list: { fonts: [default] }\n"
                  "list.bold: { fonts: [Big] }\n"
                  "code_block: { fonts: [none], color: green, "
@@ -338,20 +341,22 @@ static void test_reading(void)
     expect_parse("OP-130: an empty theme file defines nothing, silently",
                  "# nothing yet\n", "", NO_WARNINGS);
 
-    expect_parse("OP-08, OP-58: every block and inline key, and one block "
-                 "with one inline kind",
+    expect_parse("OP-08, OP-58, OP-138: every block and inline key, and "
+                 "one block with one inline kind; an inline kind alone is "
+                 "the paragraph's",
                  "h1: {}\nh2: {}\nh3: {}\nh4: {}\nh5: {}\nh6: {}\n"
                  "paragraph: {}\nlist: {}\ncode_block: {}\n"
                  "italic: {}\nbold: {}\nbold_italic: {}\ncode: {}\n"
-                 "h6.code: {}\nparagraph.italic: {}\nlist.bold_italic: {}\n",
-                 "italic: {}\nbold: {}\nbold_italic: {}\ncode: {}\n"
+                 "h6.code: {}\nlist.bold_italic: {}\n",
                  "h1: {}\nh2: {}\nh3: {}\nh4: {}\nh5: {}\nh6: {}\n"
                  "h6.code: {}\nparagraph: {}\nparagraph.italic: {}\n"
+                 "paragraph.bold: {}\nparagraph.bold_italic: {}\n"
+                 "paragraph.code: {}\n"
                  "list: {}\nlist.bold_italic: {}\ncode_block: {}\n",
                  NO_WARNINGS);
 
-    expect_parse("OP-09: every top-level key carries an implied default. "
-                 "prefix",
+    expect_parse("OP-09, OP-138: every top-level key carries an implied "
+                 "default. prefix, and default.bold is bold, the paragraph's",
                  "default.bold: { fonts: [Big] }\n"
                  "default.h1.italic: { color: red }\n"
                  "default.h2: { color: blue }\n"
@@ -360,9 +365,9 @@ static void test_reading(void)
                  "default.spacing: { line: 2 }\n",
                  "description: Quiet\n"
                  "default: [Small]\n"
-                 "bold: { fonts: [Big] }\n"
                  "h1.italic: { color: red }\n"
                  "h2: { color: blue }\n"
+                 "paragraph.bold: { fonts: [Big] }\n"
                  "spacing: { line: 2 }\n",
                  NO_WARNINGS);
 
@@ -628,6 +633,20 @@ static void test_invalid(void)
                  "(invalid)\n",
                  W "t.yaml:3:1: duplicate key 'default.bold', the same key "
                  "as 'bold' (line 1); skipping the invalid theme 't'\n");
+    expect_parse("OP-130, OP-138: bold and paragraph.bold are one key, so "
+                 "writing both repeats it",
+                 "bold: { fonts: [Big] }\nh1: {}\n"
+                 "paragraph.bold: { fonts: [Small] }\n",
+                 "(invalid)\n",
+                 W "t.yaml:3:1: duplicate key 'paragraph.bold', the same key "
+                 "as 'bold' (line 1); skipping the invalid theme 't'\n");
+    expect_parse("OP-130, OP-138: so do italic and default.italic and "
+                 "paragraph.italic, in any order",
+                 "paragraph.italic: {}\ndefault.italic: {}\n",
+                 "(invalid)\n",
+                 W "t.yaml:2:1: duplicate key 'default.italic', the same key "
+                 "as 'paragraph.italic' (line 1); skipping the invalid theme "
+                 "'t'\n");
     expect_parse("OP-130: so do default and default.default",
                  "default.default: [Big]\ndefault: [Small]\n",
                  "(invalid)\n",

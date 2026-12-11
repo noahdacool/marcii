@@ -7,17 +7,17 @@
  * sequence, step 6). Then each run of a block gets a style: a font chain,
  * colors, attributes and padding, from the theme's style table.
  *
- * Style keys (OP-09, OP-58, OP-134). A run looks up the key of its block
- * and its inline kind, such as h1.bold or paragraph.bold. When the theme
- * does not define it, the run takes the block's own style, h1 or
+ * Style keys (OP-09, OP-58, OP-134, OP-138). A run looks up the key of its
+ * block and its inline kind, such as h1.bold or paragraph.bold. When the
+ * theme does not define it, the run takes the block's own style, h1 or
  * paragraph, and when the theme does not define that either, the default
  * style: the default font, with no color or padding. A nested style is a
- * case of its own: paragraph.bold bears no relation to the top-level bold,
- * which is default.bold (OP-09), so bold text in a paragraph never falls
- * back to it. A theme may define list.bold without list, which leaves other
- * list text in the default style. A code block's lines take code_block,
- * since code_block takes no inline kind (OP-131), and a paragraph inside a
- * list item is list text (OP-137).
+ * case of its own: h1.bold bears no relation to paragraph.bold, which a
+ * theme may also write as bold (OP-138), so bold text in a heading or a
+ * list item never takes bold. A theme may define list.bold without list,
+ * which leaves other list text in the default style. A code block's lines
+ * take code_block, since code_block takes no inline kind (OP-131), and a
+ * paragraph inside a list item is list text (OP-137).
  *
  * Font chains (OP-03, OP-49, OP-53). A style's chain is its fonts list with
  * every font that loads, in order, then the resolved default font, the
@@ -167,7 +167,7 @@ void style_lookup(const struct theme *t, enum theme_block b,
  * The block whose keys the text of block b looks up: a heading's level, a
  * paragraph, a list item's text (a paragraph inside a list item included,
  * OP-137) or a code block. THEME_DEFAULT for a rule or a directive, which
- * hold no text, so no text takes the top-level inline keys.
+ * hold no text.
  */
 enum theme_block style_block(const struct md_block *b);
 
