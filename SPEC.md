@@ -26,6 +26,49 @@ Settled scope:
 
 Proposed non-goals for the first version: full CommonMark coverage (links, images, tables), font editing, and non-terminal output formats such as HTML or images.
 
+## Terms
+
+**Decided (OP-139):** marcii names Markdown elements as CommonMark does. Each term below means only this, in this spec, in themes, in the code and in discussion, and a question about an element shows the element in Markdown rather than only naming it. Markdown support gives each element's exact syntax.
+
+| Term | What it is | Example |
+| --- | --- | --- |
+| Block | One part of a document: a paragraph, a heading, a list item, a code block, a rule or a directive | |
+| Paragraph | Normal text: one or more lines that form no other block, ended by a blank line or by a line that starts another block. The theme key `paragraph` styles paragraphs outside lists | `Some text` |
+| Heading | One to six `#`, then a space, a tab or the end of the line: h1 to h6 | `## Setup` |
+| List item | A list marker, then the item's text and any blocks indented under it | `- Pack the tent` |
+| List text | All the text of a list item, in every paragraph of the item (OP-137). The theme key `list` styles it | |
+| Code block | The lines between two fences of three or more backticks | ```` ``` ```` |
+| Rule | A line of three or more `-` | `---` |
+| Directive | An HTML comment that starts with `@marcii` | `<!-- @marcii pause -->` |
+| Run | A piece of a line in one inline kind | |
+| Inline kind | Plain, italic, bold, bold-italic or inline code | `*a*`, `**a**`, `***a***`, `` `a` `` |
+
+Two cases are easy to misread:
+
+```markdown
+####### foo
+
+- Pack the tent,
+  then the stove.
+
+  Check the pegs.
+```
+
+The first line is a paragraph whose text is `####### foo`, because more than six `#` is not a heading (CommonMark example 63). The three lines of the list item are all list text: `Check the pegs.` is a second paragraph of the same item, as in CommonMark example 256.
+
+`default` is not a Markdown element, and it is not a name for normal text. What it means depends on where it appears:
+
+| Where it appears | What it means |
+| --- | --- |
+| The theme key `default` | The theme's default font list (see Fonts) |
+| `default` in a font list | The default font of the layer below (see Fonts) |
+| The key prefix `default.` | Nothing: `default.h1` is `h1` (OP-09) |
+| `-t default` | The config's `default_theme` |
+| `align default` | The config's default alignment (OP-27) |
+| The layout `default` | The font's own layout (OP-48) |
+
+The default style is what text takes when the theme defines neither its key nor its block's: the default font, with no color, attributes or padding (OP-134). `spacing.paragraph` is the gap for a blank line between any two blocks, not only between two paragraphs (OP-26).
+
 ## Files and directories
 
 All user data lives in one directory tree (Settled):
@@ -155,6 +198,8 @@ spacing:     { line: 1, paragraph: 3, wrapped: 1 }   # overrides the config (OP-
 **Decided (OP-09) — nested styles:** a nested style is a case of its own, not a combination. Bold inside an h1 is styled only by the key `h1.bold`. If the theme does not define `h1.bold`, that text simply gets the h1 style. Every top-level key carries an implied `default.` prefix: `bold` and `default.bold` mean the same thing, and either may be written.
 
 **Decided (OP-134) — style key fallback:** the rule above holds for every block. Text of inline kind `b` inside block `a` takes the style `a.b`. When the theme does not define `a.b`, it takes the style `a`, and when the theme does not define `a` either, the default style: the default font, with no color, attributes or padding. It never takes the style `b`: the text `a.b` styles is a subset of the text `b` names, but the style `a.b` bears no relationship to the style `b`. So bold text in a paragraph takes `paragraph.bold`, else `paragraph`, else the default style, and the lines of a code block take `code_block`, else the default style. A theme may define `a.b` without `a`: with `list.bold` and no `list`, bold list text takes `list.bold`, and other list text the default font. The top-level inline keys, such as `bold`, which is `default.bold`, would style inline text in the default block, and no text is in it: every run is in a heading, a paragraph, a list item or a code block. They are valid keys that style nothing.
+
+**Decided (OP-137) — paragraphs in a list item:** all the text of a list item is list text, in every paragraph of the item. A paragraph indented under an item after a blank line, such as `Check the pegs.` in the Terms example, is part of the item, as in CommonMark, so it takes `list`, `list.bold` and the other list keys, never `paragraph`. A heading or a code block inside an item keeps its own keys.
 
 **Decided (OP-10) — colors:** themes may use every color form — the 16 named ANSI colors, 256-color indexes and 24-bit hex, for foreground and background — plus text attributes. marcii downgrades automatically to what the terminal supports. **Proposed:** 24-bit when `COLORTERM` is `truecolor` or `24bit`, 256 colors when `TERM` contains `256color`, otherwise 16; attributes bold, dim, italic, underline and reverse.
 
@@ -763,6 +808,8 @@ New points are added at the end as they come up. "Leaning" means a direction is 
 | OP-134 | Themes | Which style text takes when the theme does not define its key `a.b`, or `a` either | Decided |
 | OP-135 | Fonts | Where `none` and `ask` may appear in font lists, and how the special names match | Decided |
 | OP-136 | Fonts | Whether each default-font list ends in `default`, and when OP-05's warning is printed | Decided |
+| OP-137 | Themes | Whether a paragraph inside a list item is list text | Decided |
+| OP-139 | Terms | What each Markdown element is called, and what `default` means where it appears | Decided |
 
 ## Decision log
 
@@ -770,6 +817,8 @@ Each decision gets one row, newest first.
 
 | Date | ID | Decision |
 | --- | --- | --- |
+| 2026-12-11 | OP-139 | A Terms section names each Markdown element as CommonMark does, with examples, and lists what `default` means where it appears; a question about an element shows it in Markdown |
+| 2026-12-11 | OP-137 | All of a list item's text is list text, in every paragraph of the item; a heading or code block inside an item keeps its own keys |
 | 2026-12-10 | OP-136 | `-f`'s, the theme's and the config's default lists each end in `default` one layer down; OP-05's warning comes only when a font on the way failed |
 | 2026-12-10 | OP-135 | `none` may appear in every font list, `-f` included, and ends its list; `ask` is special only in `-f`; special names match exactly, in lower case |
 | 2026-12-10 | OP-134 | Text of inline kind `b` in block `a` takes `a.b`, else `a`, else the default style, never `b`; a theme may define `a.b` without `a`; the top-level inline keys style no text |

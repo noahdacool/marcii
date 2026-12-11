@@ -12,6 +12,10 @@ Markdown element to fonts and colors.
   module split, run sequence and design rules; its Implementation section
   fixes the tools and libraries. Read the sections relevant to your task
   before writing code.
+- **Use the names in `SPEC.md` § Terms (OP-139).** They follow CommonMark: a
+  paragraph is normal text, and `default` is never a Markdown element. When
+  you ask the project owner about an element, show it in Markdown, not only
+  by name, so that a name read two ways is caught at once.
 - **`PLAN.md` sets the order of work.** Do one milestone per branch and pull
   request, and only start a milestone once every milestone it depends on is
   merged.
