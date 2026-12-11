@@ -1,0 +1,5 @@
+# § Wrapping: char breaks between characters, with no hyphen (OP-29).
+-f
+none
+-w
+char,20

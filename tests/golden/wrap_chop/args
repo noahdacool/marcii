@@ -1,0 +1,5 @@
+# § Wrapping: chop truncates each rendered line at the width.
+-f
+none
+-w
+chop,20

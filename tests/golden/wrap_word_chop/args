@@ -1,0 +1,7 @@
+# § Wrapping: chop with word truncates at the point where the wrap would
+# otherwise occur: only each line's first piece is kept, with no hyphen
+# (OP-143).
+-f
+none
+-w
+word,chop,20

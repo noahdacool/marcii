@@ -1,0 +1,5 @@
+    Centered by the config
+
+Leading
+
+        Centered again

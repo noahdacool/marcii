@@ -1,0 +1,7 @@
+# OP-25: fonts on one line align on their baselines, with no smushing
+# across a font change: Standard (height 6, baseline 5), Big (3 rows, all
+# above the baseline), Small (one row above it, one below) and none, whose
+# characters sit on the baseline. A line is as tall as its fonts reach
+# above the baseline and below it.
+-p
+../../fonts

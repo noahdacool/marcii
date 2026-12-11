@@ -1,0 +1,1 @@
+hr: { pattern: ["abc", "", "=", "   "], length: 8, repeat: 2 }

@@ -1,0 +1,4 @@
+h1: { pad_above: 2, pad_below: 1 }
+paragraph: { pad_above: -1 }
+paragraph.bold: { pad_above: 5, pad_below: 5 }
+hr: { pad_above: -9999 }

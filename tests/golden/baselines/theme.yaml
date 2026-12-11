@@ -1,0 +1,3 @@
+bold: { fonts: [Big] }
+italic: { fonts: [Small] }
+code: { fonts: [none] }

@@ -1,0 +1,5 @@
+# § Wrapping: none leaves lines as they are, however wide.
+-f
+none
+-w
+none

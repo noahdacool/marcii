@@ -1,0 +1,4 @@
+code: { fonts: [none] }
+code_block: { fonts: [none] }
+h1: { fonts: [Big] }
+h1.code: { fonts: [Slant] }

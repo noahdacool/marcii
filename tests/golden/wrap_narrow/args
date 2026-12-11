@@ -1,0 +1,5 @@
+# OP-29: if the width is narrower than a single character, that character
+# is chopped: W in the Standard font is 10 columns wide, the width 6.
+# OP-143: a hyphen is left out when not even one character fits with it.
+-w
+6

@@ -1,0 +1,7 @@
+# OP-19: the example of SPEC.md: the first line repeats the first string
+# of the pattern, the second the second, each to length printed
+# characters, and repeat repeats the whole pattern. An empty string is
+# ignored, and a string of spaces gives a blank line. The lines of a rule
+# follow one another with no gap (OP-141).
+-f
+none

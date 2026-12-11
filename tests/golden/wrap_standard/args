@@ -1,0 +1,7 @@
+# § Wrapping: width is measured on rendered output, not source text. In
+# the Standard font, at 50 columns, words go to the next line once their
+# glyphs no longer fit; the pieces of a line are spacing.wrapped (1)
+# apart. OP-29: a word too wide for any line breaks between characters,
+# with a hyphen in the word's font.
+-w
+50

@@ -1,0 +1,6 @@
+# OP-81: a width alone, as in -w 20, sets the width and keeps the config's
+# mode, word.
+-f
+none
+-w
+20

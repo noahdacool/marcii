@@ -1,0 +1,17 @@
+                            To the right
+
+                  Indented, to the right
+
+                                     too
+
+                Centered
+
+                  Centered in its box
+
+ A centered line that is long enough to
+
+                  wrap
+
+Back to leading
+
+                              then right

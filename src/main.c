@@ -150,7 +150,7 @@ static struct config_wrap run_wrap(const struct options *opts,
         }
         strcat(joined, opts->wrap[i]);
     }
-    diag_warn("-w '%s' is not a valid wrap setting; using the config's",
+    diag_warn("invalid -w value '%s'; using the config's wrap setting",
               joined);
     return cfg->wrap;
 }

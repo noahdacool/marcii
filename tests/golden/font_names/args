@@ -1,0 +1,6 @@
+# OP-02, OP-121: a font's name is its file name without .flf or .tlf,
+# matched case-insensitively: the theme's "mixed case" finds Mixed
+# Case.flf. When one name exists in both formats, marcii warns and uses
+# the .tlf file: TWIN finds Twin.tlf, not Twin.flf.
+-p
+fonts

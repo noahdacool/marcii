@@ -1,0 +1,7 @@
+# OP-56: ordered lists are numbered as in CommonMark: the first item's
+# number is the start, and each later item adds one, whatever number it
+# was written with. The delimiter follows the source.
+# OP-140: each item's text starts after its own marker, so numbers of
+# different widths leave the text ragged.
+-f
+none

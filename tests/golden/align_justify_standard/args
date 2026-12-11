@@ -1,0 +1,4 @@
+# OP-142: justify in a FIGlet font: the extra columns go between the
+# glyphs of two words, in every row, where no glyph reaches across.
+-w
+60

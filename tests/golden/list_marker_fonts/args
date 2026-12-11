@@ -1,0 +1,8 @@
+# OP-56: marcii tries a marker's first string in every font of its entry's
+# list, the default font (Standard) last, then the second string in every
+# font, and so on; a string is usable in a font only when the font draws
+# all of it. OP-140: when no string is usable, the first is drawn as text
+# is, with a gap and a warning for what no font has.
+# OP-25: the marker and the item's text sit on one baseline.
+-p
+../../fonts

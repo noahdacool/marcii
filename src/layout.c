@@ -354,41 +354,30 @@ static size_t trim_end(const struct line_chars *lc, size_t start, size_t end)
  * where the first piece ends, one character in at least, and in *hyphen
  * whether a hyphen follows it: OP-143 leaves the hyphen out when not even
  * one character fits with it. The hyphen is drawn in the style of the
- * character before it, so it is measured in that style's fonts.
+ * character before it, and measured with the piece, since it may smush
+ * into it.
  */
 static size_t break_word(struct layout *l, const struct line_chars *lc,
                          size_t start, size_t i, size_t k, size_t avail,
                          int *hyphen)
 {
-    const struct style_chain *chain = NULL;
-    struct render_line rl;
-    size_t hyphen_width = 0;
     size_t best = 0;
     size_t t;
 
-    render_line_begin(&rl, &l->block);
-    for (t = start; t < i; t++) {
-        render_line_add(&rl, &lc->rc[t], (long)t);
-    }
     for (t = i; t < k; t++) {
-        if (lc->rc[t].chain != chain) {
-            struct render_line h;
-            struct render_char c = lc->rc[t];
+        struct render_line rl;
+        struct render_char h = lc->rc[t];
+        size_t u;
 
-            c.c = '-';
-            c.bytes = NULL;
-            c.nbytes = 0;
-            render_line_begin(&h, &l->block);
-            render_line_add(&h, &c, 0);
-            hyphen_width = render_line_width(&h);
-            chain = lc->rc[t].chain;
+        render_line_begin(&rl, &l->block);
+        for (u = start; u <= t; u++) {
+            render_line_add(&rl, &lc->rc[u], (long)u);
         }
-        render_line_add(&rl, &lc->rc[t], (long)t);
-        /*
-         * A hyphen added to the piece widens it by its own width at most,
-         * since smushing only takes columns away.
-         */
-        if (render_line_width(&rl) + hyphen_width > avail) {
+        h.c = '-';
+        h.bytes = NULL;
+        h.nbytes = 0;
+        render_line_add(&rl, &h, (long)t);
+        if (render_line_width(&rl) > avail) {
             break;
         }
         best = t + 1;

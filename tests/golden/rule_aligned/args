@@ -1,0 +1,8 @@
+# OP-142: a rule that length makes narrower than its box is aligned as
+# text is; justify draws it leading. A pattern string wider than one
+# column repeats until the line is long enough, and wide characters count
+# two columns (OP-19, OP-143).
+-f
+none
+-w
+30

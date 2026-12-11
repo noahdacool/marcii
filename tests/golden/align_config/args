@@ -1,0 +1,6 @@
+# OP-27, OP-63: the config's align, here hcenter, is the alignment every
+# input starts with, and the one align default returns to.
+--config
+config.yaml
+-f
+none

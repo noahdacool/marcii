@@ -1,0 +1,6 @@
+# OP-19: with no pattern, the rule is -, and with no length it runs to the
+# width (40), from its indentation (OP-17).
+-f
+none
+-w
+40

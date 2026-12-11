@@ -1,0 +1,9 @@
+# OP-20: every newline in the source starts a new rendered line: soft
+# breaks, hard breaks and trailing-space breaks alike, spacing.line apart.
+# OP-26: a blank line, or several, gives spacing.paragraph between any two
+# blocks; a block that follows another without one, spacing.line.
+# OP-141: no gap before the first line or after the last.
+# -f none prints the text as characters, one row a line, so each gap shows
+# as the blank lines it is.
+-f
+none
