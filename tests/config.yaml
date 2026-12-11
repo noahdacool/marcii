@@ -4,7 +4,7 @@
 # default (SPEC.md § Configuration file).
 
 font_paths: []                 # only the built-in Standard font (OP-06)
-theme_paths: []
+theme_paths: [themes]          # tests/run.sh installs a case's theme.yaml there
 
 width:                         # a fixed width, the same as figlet's default
   terminal: 80

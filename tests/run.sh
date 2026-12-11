@@ -8,24 +8,33 @@
 # expected.txt. A case is a folder tests/golden/<name>/ holding:
 #
 #   input.md      the input file (optional)
-#   theme.yaml    a theme (optional; not supported until themes exist, M8)
+#   theme.yaml    a theme (optional), installed as the theme named "theme"
+#                 and made the config's default_theme
+#   home/         files for the home folder (optional), copied into HOME
 #   args          extra command-line arguments, one per line (optional).
 #                 Lines starting with # are comments: name the spec point the
 #                 case checks there, for example "# OP-38: ...".
 #   expected.txt  the expected output
+#   expected.err  the expected warnings on stderr (optional), with TMP in
+#                 place of the temporary folder the case runs in
 #
-# Each case runs from its own folder in a clean environment. HOME is an empty
-# temporary folder, and XDG_CONFIG_HOME holds a fresh copy of the fixed test
-# config, tests/config.yaml, which fixes the width. The command is
+# Each case runs from its own folder in a clean environment. HOME is a
+# temporary folder, empty unless the case has a home/, and XDG_CONFIG_HOME
+# holds a fresh copy of the fixed test config, tests/config.yaml, which
+# fixes the width, with an empty themes folder. The command is
 #
 #   marcii [--color=never] ARGS... [input.md]
 #
 # --color=never comes first when the case has an input.md and its ARGS give
 # no --color option. A case without input.md runs with exactly its ARGS, so
-# options that must stand alone, such as --version, can be tested too.
+# options that must stand alone, such as --version, can be tested too. ARGS
+# are passed as written, without a shell: a case that names fonts in its
+# own folder gives -p fonts, and one that needs another config gives
+# --config with a file of its own.
 #
-# A case passes when marcii exits with status 0 and its output matches
-# expected.txt byte for byte. The output is kept in tests/out/<name>.txt and
+# A case passes when marcii exits with status 0, its output matches
+# expected.txt byte for byte, and stderr matches expected.err, or is empty
+# when the case has none. The output is kept in tests/out/<name>.txt and
 # stderr in tests/out/<name>.err.
 
 set -u
@@ -72,11 +81,6 @@ run_case() {
         fail "$name" "expected.txt is missing"
         return
     fi
-    if [ -f "$dir/theme.yaml" ]; then
-        fail "$name" "theme.yaml is not supported by the runner yet"
-        return
-    fi
-
     # The case's arguments become this function's positional parameters.
     set --
     if [ -f "$dir/args" ]; then
@@ -102,8 +106,15 @@ run_case() {
 
     # A fresh home and config folder for every case.
     rm -rf "$tmp/home" "$tmp/config"
-    mkdir -p "$tmp/home" "$tmp/config/marcii"
+    mkdir -p "$tmp/home" "$tmp/config/marcii/themes"
     cp "$tests/config.yaml" "$tmp/config/marcii/config.yaml"
+    if [ -d "$dir/home" ]; then
+        cp -R "$dir/home/." "$tmp/home/"
+    fi
+    if [ -f "$dir/theme.yaml" ]; then
+        cp "$dir/theme.yaml" "$tmp/config/marcii/themes/theme.yaml"
+        echo "default_theme: theme" >> "$tmp/config/marcii/config.yaml"
+    fi
 
     (
         cd "$dir" || exit 1
@@ -124,6 +135,22 @@ run_case() {
     if ! cmp -s "$dir/expected.txt" "$out/$name.txt"; then
         fail "$name" "output differs from expected.txt"
         diff -u "$dir/expected.txt" "$out/$name.txt" | sed 's/^/    /'
+        return
+    fi
+    # The temporary folder's name changes from run to run.
+    awk -v tmp="$tmp" '{
+        while ((i = index($0, tmp)) > 0)
+            $0 = substr($0, 1, i - 1) "TMP" substr($0, i + length(tmp))
+        print
+    }' "$out/$name.err" > "$tmp/err"
+    if [ -f "$dir/expected.err" ]; then
+        want=$dir/expected.err
+    else
+        want=/dev/null
+    fi
+    if ! cmp -s "$want" "$tmp/err"; then
+        fail "$name" "stderr differs from ${want#$tests/golden/$name/}"
+        diff -u "$want" "$tmp/err" | sed 's/^/    /'
         return
     fi
     echo "ok - $name"
