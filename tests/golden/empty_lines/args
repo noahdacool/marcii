@@ -1,0 +1,5 @@
+# OP-141: an empty line of a block is as tall as the first font of the
+# block's style: in a code block drawn in Big, three rows; in a paragraph
+# in none, one row. Lines around it are spacing.line (1) apart.
+-p
+../../fonts

@@ -1,0 +1,4 @@
+# Settled, § Command-line interface: -e renders the given text instead of
+# a file, as Markdown, in the default font (Standard).
+-e
+Hi *there*

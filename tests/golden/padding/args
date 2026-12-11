@@ -1,0 +1,6 @@
+# OP-59: the gap between two lines is the base gap, plus the previous
+# style's pad_below, plus the next style's pad_above, floored at zero.
+# OP-141: padding is the block's own style's: paragraph.bold's adds
+# nothing. No gap comes before the first line, whatever its pad_above.
+-f
+none

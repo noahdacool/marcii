@@ -1,0 +1,4 @@
+list_marker:
+  - { marker: ["-->"] }
+  - { marker: ["--"] }
+  - { marker: [">"] }

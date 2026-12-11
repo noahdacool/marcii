@@ -1,0 +1,6 @@
+# OP-143: under chop, a wide character cut in half at the width shows as a
+# space, and the blank cells that end a row are not printed (OP-144).
+-f
+none
+-w
+chop,5

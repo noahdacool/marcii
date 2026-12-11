@@ -1,0 +1,7 @@
+# OP-30: with width.other none and no width in the wrap setting, the width
+# is unlimited: no line wraps. OP-63: alignment is then always leading.
+# OP-143: a rule with no length prints each string of its pattern once.
+--config
+config.yaml
+-f
+none

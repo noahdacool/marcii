@@ -1,0 +1,7 @@
+# OP-17, OP-102: every indent.spaces (2) leading spaces of a line are one
+# indent level, partial levels rounding down, a tab advancing to the next
+# multiple of 4; each level shifts the line right by indent.columns (8).
+# OP-143: a tab inside a line advances to the next multiple of 4
+# characters too.
+-f
+none

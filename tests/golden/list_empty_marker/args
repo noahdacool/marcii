@@ -1,0 +1,5 @@
+# OP-56: marker: [] gives no marker of the entry's own, so the config's,
+# *, is used. OP-140: an empty marker string draws nothing and takes no
+# room, so the item's text starts at its indentation.
+-f
+none

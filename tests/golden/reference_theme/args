@@ -1,0 +1,12 @@
+# PLAN.md, M9: the reference theme of SPEC.md § Themes, word for word,
+# renders a sample document end to end, one element of each kind. Its
+# fonts Big, Slant and Small are the test fonts of tests/fonts/; Slant
+# Relief is missing, so h1 falls back to Slant and bold_italic to the
+# default font, with a warning (OP-03, OP-12). Colors are not printed
+# (--color=never).
+# OP-09, OP-134, OP-138: bold in the h1 takes h1.bold; italic, bold and
+# code in the paragraph take paragraph.italic, paragraph.bold and
+# paragraph.code; bold in a list item takes list.bold.
+# OP-58: the list markers of levels 1 to 3, then level 1's again.
+-p
+../../fonts

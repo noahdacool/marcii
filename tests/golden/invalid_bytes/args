@@ -1,0 +1,6 @@
+# OP-22: a byte-order mark is skipped. OP-72: a run of invalid bytes makes
+# one gap per maximal subpart, with a warning once for each distinct
+# sequence (OP-124): E2 82, the start of a character cut short, is one gap,
+# and FF, which can never start one, is another.
+-f
+none

@@ -1,0 +1,3 @@
+font_paths: [missing, fonts]
+theme_paths: []
+width: { terminal: 80, other: 80 }

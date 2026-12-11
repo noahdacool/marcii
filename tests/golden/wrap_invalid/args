@@ -1,0 +1,6 @@
+# OP-29: an invalid combination produces a warning and is not applied: the
+# config's wrap, word at the width of 80 columns, is used instead.
+-f
+none
+-w
+none,20

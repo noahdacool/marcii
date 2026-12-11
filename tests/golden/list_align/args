@@ -1,0 +1,8 @@
+# OP-142: a list item's marker goes with its first line when the line is
+# aligned; its other lines and wrapped pieces are aligned in their own
+# boxes, from the item's content column. Justify spreads an item's wrapped
+# pieces but its last.
+-f
+none
+-w
+30

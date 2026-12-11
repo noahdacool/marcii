@@ -1,0 +1,9 @@
+  * Centered with its marker
+
+       and a second line
+
+                * To the right
+
+* Justified  text  in  a  list
+
+  item that wraps

@@ -1,0 +1,7 @@
+# OP-29: under word, a word wider than the line breaks between characters,
+# with a hyphen at each break; here at 6 columns, so every piece of the
+# long word is 5 characters and a hyphen.
+-f
+none
+-w
+word,6

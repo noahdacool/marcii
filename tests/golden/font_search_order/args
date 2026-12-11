@@ -1,0 +1,10 @@
+# OP-06: -p replaces the config's font_paths for the run, so cfg/ is not
+# searched. OP-50: folders are searched in the order listed, and when a
+# name is in several, the first wins: Pick comes from first/, drawing each
+# character in parentheses, not from second/.
+--config
+config.yaml
+-p
+first:second
+-f
+Pick

@@ -1,0 +1,8 @@
+# OP-24, OP-64: a pause is skipped when output is not a terminal.
+# OP-63: a pause inside a line acts as a line break. OP-106: paragraphs
+# and lists go on across a directive on a line of its own, and a list
+# marker written before a directive shows before it, on a line of its
+# own, the text after the directive starting on the next line at the
+# item's content column.
+-f
+none

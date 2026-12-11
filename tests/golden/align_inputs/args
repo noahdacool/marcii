@@ -1,0 +1,9 @@
+# OP-63: each input file starts with the config's alignment, leading,
+# whatever the file before it set. OP-35: consecutive input files have no
+# visible separator; the boundary is spaced like a blank line, with the
+# paragraph gap (3).
+-f
+none
+-w
+30
+first.md

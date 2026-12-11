@@ -1,0 +1,4 @@
+- No font has •, so * in Big
+  - • in none, before + in Big
+    - é in Standard, before + in Big
+      - No font has €

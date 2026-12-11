@@ -1,0 +1,9 @@
+# OP-21, OP-56, OP-58: each list_marker entry gives the markers of one
+# nesting level, and levels repeat when the list is deeper than the
+# entries: the fourth level takes the first entry's. -, * and + render the
+# same, though each starts a list of its own. A marker may be several
+# characters long.
+# OP-140: a marker is drawn at its item's indentation, followed by a space;
+# the item's text starts right after it, and a nested list under it.
+-f
+none

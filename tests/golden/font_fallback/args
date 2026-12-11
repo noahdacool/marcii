@@ -1,0 +1,11 @@
+# OP-03: for each character, marcii tries the current font's glyph, then
+# the same font's glyph for the other case, then the later fonts of the
+# list, then the default font, and leaves a gap the width of a space, with
+# a warning, when no font has it. Here the paragraph's list is Tiny, which
+# has only uppercase letters, then Slant; the default font is Standard.
+# A, and b as B, come from Tiny; Q from Slant, since Tiny's Q is empty
+# (OP-123); é from Standard; € is a gap of Tiny's space (OP-124).
+# OP-25: a character drawn in another font sits beside its neighbors
+# without smushing, on their baseline.
+-p
+fonts:../../fonts

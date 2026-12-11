@@ -1,0 +1,15 @@
+Before
+
+after
+
+The paragraph goes on
+
+across a pause.
+
+
+
+*
+
+  text
+
+* next item

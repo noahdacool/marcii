@@ -1,0 +1,7 @@
+# OP-20, OP-26: a theme's spacing overrides the config's: here line 0,
+# paragraph 1 and wrapped 2, between the pieces of a line wrapped at 20
+# columns.
+-f
+none
+-w
+20

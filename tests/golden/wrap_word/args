@@ -1,0 +1,10 @@
+# § Wrapping, OP-28: word, the config's mode, breaks between words so each
+# rendered line fits the width, here 20 columns.
+# OP-143: spaces where a line wraps are dropped; spaces inside a piece
+# stay. A word too wide for any line starts a line of its own and breaks
+# between characters with a hyphen (OP-29). The pieces of an indented line
+# keep its indentation.
+-f
+none
+-w
+20

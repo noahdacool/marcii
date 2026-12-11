@@ -1,0 +1,10 @@
+# OP-140: the other lines of an item, the pieces of its wrapped lines and
+# the blocks nested in it line up at its content column, where its text
+# starts. An item whose first line holds another block, a heading, a rule
+# or another item, draws its marker on that block's first line. An empty
+# item draws its marker alone.
+# OP-137: a paragraph in an item after a blank line is part of the item.
+-f
+none
+-w
+36

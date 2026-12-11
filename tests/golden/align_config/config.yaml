@@ -1,0 +1,4 @@
+font_paths: []
+theme_paths: []
+align: hcenter
+width: { terminal: 30, other: 30 }

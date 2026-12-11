@@ -1,0 +1,6 @@
+# OP-54, OP-122: a leading ~ and $VAR in a path are expanded: ~/fonts is
+# the fonts folder in HOME. A missing folder is skipped with a warning.
+-p
+$HOME/missing:~/fonts
+-f
+Pick

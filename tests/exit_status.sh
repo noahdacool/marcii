@@ -134,9 +134,25 @@ if [ -e "$tmp/.config" ]; then
 fi
 
 run notes.md
+check "§ Errors and exit codes: an input file that cannot be read is a\
+ runtime error: exit 1, and \"marcii: FILE: <reason>\"" 1 \
+    'marcii: notes.md: No such file or directory'
+
+printf 'Hi\n' > "$tmp/hi.md"
+run notes.md "$tmp/hi.md"
+check "OP-146: an input file that cannot be read does not stop the next one,\
+ which is rendered, as cat does; the run still exits with 1" 1 \
+    'marcii: notes.md: No such file or directory'
+if ! grep -q '|' "$tmp/out"; then
+    echo "not ok - exit status: the input after an unreadable one was not\
+ rendered"
+    failed=$((failed + 1))
+fi
+
+run -l fonts
 check "a valid argument list this build cannot run yet exits with 1, a\
- runtime error; a placeholder until the run sequence is built" 1 \
-    'marcii: not built yet: this build only runs --init, --help and --version'
+ runtime error; a placeholder until -l is built (M11)" 1 \
+    'marcii: not built yet: -l'
 
 CLOSED_STDOUT=1 run --version
 check "a write error on stdout exits with 1, a runtime error, and prints\
@@ -144,6 +160,10 @@ check "a write error on stdout exits with 1, a runtime error, and prints\
 
 CLOSED_STDOUT=1 run --help
 check "a write error while printing the help exits with 1 and prints\
+ \"marcii: write error: <reason>\"" 1 'marcii: write error: ?*'
+
+CLOSED_STDOUT=1 run -e Hi
+check "a write error while rendering exits with 1 and prints\
  \"marcii: write error: <reason>\"" 1 'marcii: write error: ?*'
 
 echo "exit status: $passed passed, $failed failed"

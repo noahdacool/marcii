@@ -1,0 +1,7 @@
+# OP-143: a wide character takes two columns of the width. Under word, a
+# word of them breaks between characters with a hyphen (OP-29): at 5
+# columns, two of them and the hyphen fit.
+-f
+none
+-w
+5

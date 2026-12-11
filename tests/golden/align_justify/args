@@ -1,0 +1,8 @@
+# OP-27, OP-142: justify spreads each piece of a wrapped line across the
+# width (30 columns) by sharing the spare columns among its word gaps, the
+# first gaps from the left taking one more; the last piece of each source
+# line is not stretched, nor is a piece of a single word.
+-f
+none
+-w
+30

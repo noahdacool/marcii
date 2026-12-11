@@ -1,0 +1,6 @@
+list: { fonts: [none] }
+list_marker:
+  - { fonts: [Big], marker: ["•", "*"] }
+  - { fonts: [Big, none], marker: ["•", "+"] }
+  - { fonts: [Big], marker: ["é", "+"] }
+  - { fonts: [Big], marker: ["€"] }

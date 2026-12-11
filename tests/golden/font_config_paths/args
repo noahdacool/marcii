@@ -1,0 +1,7 @@
+# OP-54: relative paths in a config file are resolved from the file's own
+# folder: conf/config.yaml's fonts is conf/fonts/. A missing folder is
+# skipped with a warning.
+--config
+conf/config.yaml
+-f
+Pick

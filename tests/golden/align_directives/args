@@ -1,0 +1,9 @@
+# OP-27: the align directive sets the alignment of all text after it,
+# until the next one: trailing, hcenter, leading, and default, the
+# config's (leading). A directive inside a line acts as a line break.
+# OP-142: each line is aligned within its own box, from its indentation
+# to the width (40 columns), and so is each piece of a wrapped line.
+-f
+none
+-w
+40

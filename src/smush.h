@@ -135,6 +135,8 @@ struct smush_figure {
     uint32_t *cells;   /* height rows of cap cells, row after row */
     size_t cap;        /* cells in each row */
     size_t start;      /* where the figure's first column is in a row */
+    uint32_t *tags;    /* for each cell, the tag of the glyph that put its
+                          sub-character there (smush_add_tagged) */
     size_t *edges;     /* for each row, where its visible part ends: one
                           past its last visible sub-character (0 when it
                           has none), or in a right-to-left figure its
@@ -153,6 +155,17 @@ void smush_begin(struct smush_figure *fig, const struct figfont *f,
 void smush_add(struct smush_figure *fig, const struct figfont_glyph *g);
 
 /*
+ * Adds glyph g as smush_add does, and tags the cells it draws with tag, so
+ * that whoever draws the figure knows which glyph each cell shows: a
+ * layout colors each character's cells with its style, and finds where one
+ * word ends and the next begins. A cell takes the tag of the glyph whose
+ * sub-character it shows; where two smush into a new one, such as | from
+ * [ and ], the later glyph's. smush_add tags its cells 0.
+ */
+void smush_add_tagged(struct smush_figure *fig, const struct figfont_glyph *g,
+                      uint32_t tag);
+
+/*
  * Adds the glyphs for the n characters in chars, in order, stopping at the
  * first one the font has no glyph for. Returns how many were added: n when
  * the font has them all. Choosing another font or a gap for a missing
@@ -166,5 +179,8 @@ size_t smush_add_chars(struct smush_figure *fig, const uint32_t *chars,
  * included. Valid until the next glyph is added.
  */
 const uint32_t *smush_row(const struct smush_figure *fig, int r);
+
+/* The tags of row r's cells, as smush_row gives the cells. */
+const uint32_t *smush_tags(const struct smush_figure *fig, int r);
 
 #endif
