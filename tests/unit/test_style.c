@@ -2,7 +2,7 @@
  * Unit tests for src/style.c: style keys, font chains and the default font
  * (SPEC.md § Themes; § Fonts, layout overrides; OP-03, OP-05, OP-09,
  * OP-18, OP-19, OP-20, OP-26, OP-42, OP-47, OP-49, OP-53, OP-56, OP-58,
- * OP-134, OP-135).
+ * OP-131, OP-134 to OP-136).
  *
  * The fonts are files in one folder, given to the font index as -p gives
  * it: Big, Small, Slant, "Slant Relief", Mini and Term, one row high. There
@@ -445,7 +445,7 @@ static void expect(const char *name, const struct scase *c, const char *out,
 }
 
 /* ------------------------------------------------------------------ */
-/* The default font (OP-05, OP-49, OP-53).                              */
+/* The default font (OP-05, OP-49, OP-53, OP-136).                      */
 
 static void test_default_font(void)
 {
@@ -469,8 +469,8 @@ static void test_default_font(void)
            &(struct scase){ .theme = "h1: {}\n", .config = LIST("Slant") },
            "default font: Slant\n", NO_WARNINGS);
 
-    expect("OP-49: each layer's list ends in default, so a font of -f that "
-           "is missing falls to the theme's list, then the config's",
+    expect("OP-49, OP-136: each layer's list ends in default, so a font of "
+           "-f that is missing falls to the theme's list, then the config's",
            &(struct scase){ .fonts = "Nope", .theme = "default: [Gone]\n",
                             .config = LIST("Mini") },
            "default font: Mini\n",
@@ -503,8 +503,8 @@ static void test_default_font(void)
                             .config = LIST("default:full", "Big") },
            "default font: Standard:kern\n", NO_WARNINGS);
 
-    expect("OP-05: when no font on the way loads, the built-in Standard "
-           "font, with a warning",
+    expect("OP-05, OP-136: when no font on the way loads, the built-in "
+           "Standard font, with a warning",
            &(struct scase){ .fonts = "Nope", .config = LIST("Gone") },
            "default font: Standard\n",
            W "font 'Nope' was not found\n"
@@ -512,8 +512,8 @@ static void test_default_font(void)
            W "no default font could be loaded; using the built-in Standard "
            "font\n");
 
-    expect("OP-05, OP-53: an empty default list reaches the built-in font "
-           "with no warning, since nothing failed",
+    expect("OP-136: an empty default list reaches the built-in font with "
+           "no warning, since nothing failed",
            &(struct scase){ .config = EMPTY_CONFIG },
            "default font: Standard\n", NO_WARNINGS);
 

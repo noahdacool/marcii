@@ -67,7 +67,7 @@ static int is_none(const char *name)
 }
 
 /* ------------------------------------------------------------------ */
-/* The default font (OP-03, OP-05, OP-49, OP-53).                       */
+/* The default font (OP-03, OP-05, OP-49, OP-53, OP-136).               */
 
 struct walker {
     struct styles *s;
@@ -178,17 +178,18 @@ static void walk(struct walker *w, enum layer layer,
         w->failed = 1;
     }
     /*
-     * OP-03: the default font is the implicit last entry of every list, so
-     * each layer's list ends in default, one layer down (OP-49).
+     * OP-03, OP-136: the default font is the implicit last entry of every
+     * list, so each layer's list ends in default, one layer down (OP-49).
      */
     if (layer != LAYER_CONFIG) {
         walk(w, (enum layer)(layer + 1), inherited, out);
         return;
     }
     /*
-     * OP-53: the config's list ends in the built-in Standard font. OP-05:
-     * when no font on the way could be loaded, it is the font of last
-     * resort, with a warning.
+     * OP-53: the config's list ends in the built-in Standard font. OP-05,
+     * OP-136: when a font on the way could not be loaded, it is the font of
+     * last resort, with a warning; lists that name no font reach it
+     * silently.
      */
     if (w->failed) {
         diag_warn("no default font could be loaded; using the built-in "

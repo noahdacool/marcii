@@ -1,7 +1,7 @@
 /*
  * style: what each piece of text is drawn with (SPEC.md § Themes; § Fonts,
  * layout overrides; § Architecture, Style; OP-03, OP-04, OP-05, OP-09,
- * OP-47, OP-49, OP-53, OP-56, OP-58, OP-134, OP-135).
+ * OP-47, OP-49, OP-53, OP-56, OP-58, OP-134 to OP-136).
  *
  * style_open resolves the run's default font once (§ Architecture, run
  * sequence, step 6). Then each run of a block gets a style: a font chain,
@@ -33,8 +33,8 @@
  *
  * Every one of these lists ends, implicitly, in default, so the resolved
  * default font is the first font that loads along -f, the theme's list and
- * the config's, and the built-in Standard font when none does (OP-05,
- * which warns). A layout belongs to the entry that gives it, in that one
+ * the config's, and the built-in Standard font when none does (OP-136;
+ * OP-05 warns when a font on the way failed). A layout belongs to the entry that gives it, in that one
  * use (OP-47, OP-49): following default down the layers, the first layout
  * found from the top wins, and with none, the font's own applies. -f may
  * also name ask, which asks the user for a font (OP-42), and every list may
