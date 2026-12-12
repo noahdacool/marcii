@@ -1218,6 +1218,65 @@ static void rule_block(struct layout *l, const struct md_block *b)
     }
 }
 
+/*
+ * A pause (OP-24): its prompt, line by line, drawn as the pseudo-font none
+ * draws text (OP-144), for the sink to show while it waits. It is printed
+ * as raw characters, so it is neither indented, aligned nor wrapped, and it
+ * takes no style. OP-164: each line keeps every cell, the blanks that end
+ * it too, since the last one places the cursor.
+ */
+static void pause_block(struct layout *l, const struct md_block *b)
+{
+    /* All zero: no fonts, and none as the default font (OP-18). */
+    struct style *plain = arena_calloc(&l->block, 1, sizeof *plain);
+    const char *p = b->prompt;
+    size_t len = b->prompt_len;
+    struct layout_row *rows;
+    size_t nrows = 1;
+    size_t start = 0;
+    size_t i;
+
+    if (len == 0) {
+        /* OP-24, proposed: with no prompt text, nothing is shown. */
+        l->sink.pause(l->sink.ctx, NULL, 0);
+        return;
+    }
+    for (i = 0; i < len; i++) {
+        nrows += p[i] == '\n';
+    }
+    rows = arena_calloc(&l->block, nrows, sizeof *rows);
+    nrows = 0;
+    for (i = 0; i <= len; i++) {
+        struct line_chars lc;
+        struct render_tile tile;
+        struct layout_cell *cells;
+        size_t col = 0;
+        size_t c;
+
+        if (i < len && p[i] != '\n') {
+            continue;
+        }
+        memset(&lc, 0, sizeof lc);
+        /* OP-143: a tab advances to the next multiple of 4 columns. */
+        push_text(l, &lc, p + start, i - start, plain, &col);
+        render_tile(lc.rc, lc.n, NULL, &l->block, &tile);
+        cells = arena_calloc(&l->block, tile.width > 0 ? tile.width : 1,
+                             sizeof *cells);
+        for (c = 0; c < tile.width; c++) {
+            const struct render_cell *rc = render_cell_at(&tile, 0, c);
+
+            cells[c].ch = rc->ch;
+            cells[c].marks = rc->marks;
+            cells[c].style = NULL;
+        }
+        rows[nrows].cells = cells;
+        rows[nrows].n = tile.width;
+        nrows++;
+        start = i + 1;
+    }
+    l->sink.pause(l->sink.ctx, rows, nrows);
+}
+
 /* ------------------------------------------------------------------ */
 /* The module's interface.                                              */
 
@@ -1279,7 +1338,7 @@ void layout_block(struct layout *l, const struct md_block *b)
         } else {
             /* OP-106: a marker before a pause shows before it. */
             flush_waiting(l);
-            l->sink.pause(l->sink.ctx, b->prompt, b->prompt_len);
+            pause_block(l, b);
         }
         break;
     case MD_ITEM:

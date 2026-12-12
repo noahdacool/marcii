@@ -261,12 +261,13 @@ void theme_index_free(struct theme_index *idx);
 /* Choosing the run's theme.                                            */
 
 /*
- * Asks the user to choose a theme (Settled: ask; OP-42), as prompt.c will
- * from M11: a numbered list of idx's entries, in their order. Returns the
- * entry chosen, or NULL when there is no terminal to ask on.
+ * Asks the user to choose a theme (Settled: ask; OP-42), as prompt.c does:
+ * a numbered list of idx's entries, in their order. It may read the themes
+ * it lists, for their descriptions. Returns the entry chosen, or NULL when
+ * none was chosen, after a warning that says why (OP-161).
  */
-typedef const struct theme_entry *(*theme_ask_fn)(
-    void *ctx, const struct theme_index *idx);
+typedef const struct theme_entry *(*theme_ask_fn)(void *ctx,
+                                                  struct theme_index *idx);
 
 /*
  * Chooses the run's theme (§ Rendering and layout, theme resolution;
@@ -277,9 +278,9 @@ typedef const struct theme_entry *(*theme_ask_fn)(
  * The first entry that gives a usable theme wins:
  *
  * - none is theme none (theme_none);
- * - ask calls ask, and uses the theme chosen; with ask NULL, or when it
- *   returns NULL, there is no terminal, so ask is skipped with a warning
- *   (OP-42);
+ * - ask calls ask, and uses the theme chosen; with ask NULL there is no
+ *   terminal, so ask is skipped with a warning (OP-42), and when ask
+ *   returns NULL, no theme was chosen and ask has said why (OP-161);
  * - default is the config's default_theme, in which none and ask mean the
  *   same as here, and default means theme none, the theme one layer down
  *   (OP-133);

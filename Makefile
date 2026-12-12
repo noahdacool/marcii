@@ -43,13 +43,13 @@ COMPILE = $(CC) $(STD) $(WARN) $(CFLAGS) $(INCLUDES)
 # header to HDRS, and a rule below.
 OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/arena.o $(B)/args.o \
 	$(B)/config.o $(B)/defaults.o $(B)/diag.o $(B)/figfont.o \
-	$(B)/fontdb.o $(B)/layout.o $(B)/markdown.o $(B)/output.o \
-	$(B)/render.o $(B)/smush.o $(B)/style.o $(B)/term.o $(B)/theme.o \
-	$(B)/utf8.o $(B)/yamltree.o
+	$(B)/fontdb.o $(B)/layout.o $(B)/live.o $(B)/markdown.o \
+	$(B)/output.o $(B)/prompt.o $(B)/render.o $(B)/smush.o $(B)/style.o \
+	$(B)/term.o $(B)/theme.o $(B)/utf8.o $(B)/yamltree.o
 HDRS = src/arena.h src/args.h src/config.h src/defaults.h src/diag.h \
-	src/figfont.h src/fontdb.h src/layout.h src/markdown.h src/output.h \
-	src/render.h src/smush.h src/style.h src/term.h src/theme.h \
-	src/utf8.h src/yamltree.h
+	src/figfont.h src/fontdb.h src/layout.h src/live.h src/markdown.h \
+	src/output.h src/prompt.h src/render.h src/smush.h src/style.h \
+	src/term.h src/theme.h src/utf8.h src/yamltree.h
 
 # Every object depends on every header, on this file, and on $(B)/flags,
 # which changes whenever the compiler or the flags do.
@@ -198,6 +198,14 @@ $(B)/term.o: src/term.c $(DEPS)
 	@mkdir -p $(B)
 	$(COMPILE) -c src/term.c -o $@
 
+$(B)/prompt.o: src/prompt.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/prompt.c -o $@
+
+$(B)/live.o: src/live.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/live.c -o $@
+
 # The Standard font, built into the binary (OP-05): tools/embed turns
 # data/standard.flf into a C byte array in src/gen/.
 
@@ -344,11 +352,12 @@ $(B)/test_term: tests/unit/test_term.c $(B)/term.o $(B)/diag.o \
 	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_term.c $(B)/unit.o \
 		$(B)/term.o $(B)/diag.o $(LDLIBS)
 
-# Output: rows of cells to plain text and to color, and the -o file.
-$(B)/test_output: tests/unit/test_output.c $(B)/output.o $(B)/utf8.o \
-		$(B)/diag.o $(UNIT_DEPS)
+# Output: rows of cells to plain text and to color, the -o file, and the
+# rows a pause prompt takes.
+$(B)/test_output: tests/unit/test_output.c $(B)/output.o $(B)/term.o \
+		$(B)/utf8.o $(B)/diag.o $(UNIT_DEPS)
 	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_output.c $(B)/unit.o \
-		$(B)/output.o $(B)/utf8.o $(B)/diag.o $(LDLIBS)
+		$(B)/output.o $(B)/term.o $(B)/utf8.o $(B)/diag.o $(LDLIBS)
 
 # tests/run.sh's helper for the golden cases that run on a terminal.
 $(B)/pty_run: tests/pty_run.c $(DEPS)

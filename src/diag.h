@@ -24,9 +24,10 @@
  * without a newline.
  *
  * This module keeps the run's state in file-local variables; it is the one
- * module allowed mutable globals (CLAUDE.md). None of its functions is
- * async-signal-safe: a signal handler only sets a flag, and the code that
- * notices the flag reports it here.
+ * module allowed mutable globals (CLAUDE.md). That includes the flag that
+ * records Ctrl+C: diag_interrupt, which only sets it, is the one function
+ * of the module a signal handler may call (it is async-signal-safe). The
+ * code that notices the flag decides what to do (OP-74, OP-40).
  */
 #ifndef MARCII_DIAG_H
 #define MARCII_DIAG_H
@@ -87,6 +88,22 @@ _Noreturn void diag_out_of_memory(void);
 
 /* The code the run will exit with, as things stand: 0 if nothing failed. */
 int diag_exit_code(void);
+
+/*
+ * Records that Ctrl+C was pressed. Async-signal-safe: term.c's SIGINT
+ * handler calls it, and it does nothing else.
+ */
+void diag_interrupt(void);
+
+/* Whether Ctrl+C has been pressed in this run (diag_interrupt). */
+int diag_interrupted(void);
+
+/*
+ * OP-74: Ctrl+C ends the run at once with code 130, even after an earlier
+ * error. Records the code and exits; stdio flushes standard output and the
+ * -o file on the way out.
+ */
+_Noreturn void diag_exit_interrupted(void);
 
 /*
  * Ends the run's diagnostics: frees the record of printed warnings and

@@ -22,6 +22,15 @@
 #                 width in columns, or 0 for a terminal that reports no
 #                 size. tests/pty_run.c provides the terminal: the runner
 #                 runs it as $PTY_RUN, else as pty_run in MARCII's folder.
+#                 The terminal is also marcii's /dev/tty, and it does not
+#                 echo what is typed.
+#   keys          what to type on that terminal, and when (optional, with
+#                 tty): pty_run's steps, "wait TEXT" and "send TEXT", such
+#                 as "send 2\r" to answer a prompt or "send \x03" for
+#                 Ctrl+C. See tests/pty_run.c.
+#   stdin         marcii's standard input (optional); /dev/null otherwise
+#   status        marcii's expected exit status (optional); 0 otherwise.
+#                 Lines starting with # are comments.
 #   expected.txt  the expected output
 #   expected.err  the expected warnings on stderr (optional), with TMP in
 #                 place of the temporary folder the case runs in
@@ -46,7 +55,11 @@
 # shell: a case that names fonts in its own folder gives -p fonts, and one
 # that needs another config gives --config with a file of its own.
 #
-# A case passes when marcii exits with status 0, its output matches
+# A case without tty runs with no terminal at all, through "pty_run none",
+# so that marcii can never open the terminal the tests are run from: a
+# prompt then finds no terminal, as in CI (OP-42).
+#
+# A case passes when marcii exits with the expected status, its output matches
 # expected.txt byte for byte, stderr matches expected.err, or is empty when
 # the case has none, and out.txt matches expected.out when the case has
 # one. The output is kept in tests/out/<name>.txt, stderr in
@@ -108,10 +121,24 @@ run_case() {
                 return
                 ;;
         esac
-        if [ ! -x "$pty_run" ]; then
-            fail "$name" "no pseudo-terminal helper: $pty_run"
-            return
-        fi
+    fi
+    if [ ! -x "$pty_run" ]; then
+        fail "$name" "no pseudo-terminal helper: $pty_run"
+        return
+    fi
+    if [ -f "$dir/keys" ] && [ -z "$columns" ]; then
+        fail "$name" "keys needs a tty file"
+        return
+    fi
+    want_status=0
+    if [ -f "$dir/status" ]; then
+        want_status=$(grep -v '^#' "$dir/status" | head -n 1)
+        case $want_status in
+            '' | *[!0-9]*)
+                fail "$name" "status does not give an exit status"
+                return
+                ;;
+        esac
     fi
     # The case's arguments become this function's positional parameters.
     set --
@@ -155,8 +182,17 @@ run_case() {
         # The command is built in front of marcii's arguments: the
         # pseudo-terminal helper, then the case's variables.
         set -- "$marcii" "$@"
-        if [ -n "$columns" ]; then
+        if [ -z "$columns" ]; then
+            set -- "$pty_run" none "$@"
+        elif [ -f keys ]; then
+            set -- "$pty_run" -k keys "$columns" "$@"
+        else
             set -- "$pty_run" "$columns" "$@"
+        fi
+        if [ -f stdin ]; then
+            exec < stdin
+        else
+            exec < /dev/null
         fi
         if [ -f env ]; then
             while IFS= read -r line || [ -n "$line" ]; do
@@ -172,15 +208,15 @@ run_case() {
             UBSAN_OPTIONS="${UBSAN_OPTIONS-}" \
             LSAN_OPTIONS="${LSAN_OPTIONS-}" \
             "$@"
-    ) < /dev/null > "$out/$name.txt" 2> "$out/$name.err"
+    ) > "$out/$name.txt" 2> "$out/$name.err"
     status=$?
     if [ -f "$work/out.txt" ]; then
         cp "$work/out.txt" "$out/$name.out"
     fi
     rm -rf "$work"
 
-    if [ "$status" -ne 0 ]; then
-        fail "$name" "exit status $status"
+    if [ "$status" -ne "$want_status" ]; then
+        fail "$name" "exit status $status, want $want_status"
         sed 's/^/    stderr: /' "$out/$name.err"
         return
     fi
