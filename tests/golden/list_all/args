@@ -1,0 +1,6 @@
+# OP-162: -l all prints the fonts, then a blank line, then the themes,
+# each list under a heading. OP-39: each list is numbered from 1.
+-l
+all
+-p
+../../fonts

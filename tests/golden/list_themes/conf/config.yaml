@@ -1,0 +1,7 @@
+# The themes of conf/themes/, and no width for output that is not a
+# terminal, so -l's lines are not chopped (OP-163).
+font_paths: []
+theme_paths: [themes]
+width:
+  terminal: 80
+  other: none
