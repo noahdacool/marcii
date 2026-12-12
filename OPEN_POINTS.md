@@ -139,9 +139,11 @@ Use this format for each entry:
   the prompt afterwards "so the screen looks as if it had never been
   there". It does not say where the prompt starts, what happens to a
   tab, an escape code or a line wider than the terminal, how the erasing
-  is done, what other keys do, whether keys typed before the pause count,
-  what Ctrl+C does to the prompt, or what happens when standard output is
-  a terminal but `/dev/tty`, where the keys come from, cannot be opened.
+  is done, and whether it differs on a terminal that shows no escape
+  codes (OP-152), what other keys do, whether keys typed before the pause
+  count, what Ctrl+C does to the prompt, or what happens when standard
+  output is a terminal but `/dev/tty`, where the keys come from, cannot be
+  opened.
 - Options:
   - Drawing: (a) at the start of the line after the output before it, in
     no color, drawn as the pseudo-font `none` draws text (OP-144): a
@@ -156,6 +158,11 @@ Use this format for each entry:
     clearing to the end of the screen (`ESC [ J`); (b) saving and
     restoring the cursor (`ESC 7`, `ESC 8`), which fails when the prompt
     makes the screen scroll, as it does at the bottom of the screen.
+  - A terminal whose `TERM` is `dumb` or unset, which OP-152 takes to show
+    no escape codes: (a) erased as on any terminal; (b) only the cursor's
+    line blanked, with spaces and a carriage return, any lines above it
+    left on screen. With (a), a user of such a terminal who sees the codes
+    can give `--static`.
   - Keys: (a) Enter (CR or LF) or Space ends the pause, other keys are
     ignored and not shown, and keys typed before the pause count; (b) the
     same, with keys typed before the pause thrown away.
@@ -164,7 +171,9 @@ Use this format for each entry:
   - No `/dev/tty`: (a) the pause is skipped with a warning; (b) an error.
 - Recommendation: (a) for each. `none`'s rules keep the prompt from
   changing the terminal's state and make its width known, which the
-  erasing needs.
+  erasing needs. Only escape codes can take a prompt of several lines off
+  the screen, as OP-24 asks, and OP-152 decides what color does, not
+  what a pause does.
 - Interim: as recommended, in `pause_block` in `src/layout.c` and
   `on_pause` and `output_prompt_rows` in `src/output.c`.
 
