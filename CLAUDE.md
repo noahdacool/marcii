@@ -8,10 +8,10 @@ Markdown element to fonts and colors.
 
 - **`SPEC.md` is binding.** Every behavior is decided there (OP-01 to OP-77,
   OP-80 to OP-86, OP-90 to OP-97, OP-100 to OP-106, OP-110 to OP-113,
-  OP-120 to OP-124 and OP-130 to OP-146). Its Architecture section fixes the
-  module split, run sequence and design rules; its Implementation section
-  fixes the tools and libraries. Read the sections relevant to your task
-  before writing code.
+  OP-120 to OP-124, OP-130 to OP-146 and OP-150 to OP-155). Its
+  Architecture section fixes the module split, run sequence and design
+  rules; its Implementation section fixes the tools and libraries. Read the
+  sections relevant to your task before writing code.
 - **Use the names in `SPEC.md` § Terms (OP-139).** They follow CommonMark: a
   paragraph is normal text, and `default` is never a Markdown element. When
   you ask the project owner about an element, show it in Markdown, not only
