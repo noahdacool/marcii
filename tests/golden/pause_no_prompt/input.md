@@ -1,0 +1,3 @@
+Before
+<!-- @marcii pause -->
+After

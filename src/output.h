@@ -29,8 +29,17 @@
  * color when it shows that. A color the terminal cannot show becomes the
  * nearest one it can (OP-150): see output_downgrade.
  *
- * The pause prompt arrives with M11 (PLAN.md); until then a pause prints
- * nothing, as for output that is not a terminal (OP-24).
+ * A pause (OP-24) stops the output until Enter or Space is pressed. It
+ * applies only when standard output is a terminal, and not with --static
+ * (OP-64), whatever -o is given. Its prompt goes to the terminal alone,
+ * never to the -o file, at the start of the line after the output before
+ * it, in no color; with no prompt text, nothing is shown (proposed). The
+ * keys come from /dev/tty (term.c). After the key press the prompt is
+ * erased (OP-164): the cursor goes back to where the prompt began,
+ * counting the rows each of its lines took at the terminal's width, and
+ * everything from there to the end of the screen is cleared, so the
+ * screen looks as if the prompt had never been there. Ctrl+C while paused
+ * erases the prompt too, then ends the run with code 130 (OP-74).
  */
 #ifndef MARCII_OUTPUT_H
 #define MARCII_OUTPUT_H
@@ -56,14 +65,33 @@ struct output {
     struct output_stream term; /* standard output */
     struct output_stream file; /* the -o file */
     enum term_depth depth;     /* the colors the terminal shows */
+    int pause;                 /* pauses wait for a key (OP-24, OP-64) */
+    struct term_tty *tty;      /* the terminal the keys come from */
 };
 
 /*
  * Starts writing rows to fp, standard output: in color when color is 1,
- * in the colors that depth allows. No -o file is open yet.
+ * in the colors that depth allows. No -o file is open yet, and pauses do
+ * nothing until output_pauses.
  */
 void output_open(struct output *o, FILE *fp, int color,
                  enum term_depth depth);
+
+/*
+ * OP-24, OP-64: pauses wait for a key from tty when standard output, o's
+ * fp, is a terminal, unless static_mode (--static) is 1. tty must outlive
+ * o's use; when it has no terminal, a pause is skipped with a warning.
+ */
+void output_pauses(struct output *o, struct term_tty *tty, int static_mode);
+
+/*
+ * OP-164: how many rows above the cursor a pause prompt reaches once it
+ * is shown: lines[0 .. nlines), each as wide as its cells, on a terminal
+ * columns wide, or 0 when its width is not known, where each line counts
+ * as one row. The cursor is on the prompt's last row, after its text.
+ */
+size_t output_prompt_rows(const struct layout_row *lines, size_t nlines,
+                          int columns);
 
 /*
  * -o (OP-31, OP-154): opens the file path for writing, emptying it, so
@@ -85,6 +113,13 @@ void output_sink(struct output *o, struct layout_sink *sink);
  * A failure is reported once, when it happens, as a runtime error.
  */
 int output_failed(const struct output *o);
+
+/*
+ * Flushes standard output and the -o file, so that everything written so
+ * far shows, as after each batch of live mode. A failure is reported once,
+ * as a runtime error.
+ */
+void output_flush(struct output *o);
 
 /*
  * Flushes standard output and closes the -o file. Returns 1, or 0 when a

@@ -1,0 +1,2 @@
+# OP-165: Ctrl+C while a batch is paused ends the run with 130.
+130

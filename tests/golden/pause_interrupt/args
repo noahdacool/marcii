@@ -1,0 +1,4 @@
+# OP-74, OP-164: Ctrl+C while paused erases the prompt, then ends the run
+# at once with code 130; nothing after the pause is rendered.
+-f
+none

@@ -1,0 +1,11 @@
+# OP-40, OP-41: -e with no text starts live mode: Ctrl+D on an empty line
+# renders the batch typed since the last render, and Ctrl+C exits, with
+# code 0. OP-165: each batch is an input of its own (§ Architecture): it
+# starts with the config's alignment (OP-63), and the paragraph gap
+# spaces it from the batch before, as input files are (OP-35). The
+# terminal does not echo, so only the renderings show.
+-e
+-f
+none
+-w
+40

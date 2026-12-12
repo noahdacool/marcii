@@ -1,0 +1,8 @@
+# OP-161: Ctrl+D on an empty answer ends the prompt without a choice: the
+# prompt ends its line, and ask is skipped with a warning, so the next
+# theme of the list, gamma, is used, as after an unavailable theme
+# (OP-12, OP-42).
+--config
+conf/config.yaml
+-t
+ask,gamma

@@ -1,0 +1,8 @@
+# Ctrl+D on a line that holds text hands the text over, and renders
+# nothing yet.
+send No newline\x04
+quiet 300
+# A second Ctrl+D, on the line now empty, renders the batch.
+send \x04
+wait No newline\n
+send \x03

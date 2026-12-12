@@ -3,6 +3,7 @@
  */
 #include "diag.h"
 
+#include <signal.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -27,6 +28,12 @@ static struct {
     size_t count;  /* warnings in seen */
     int exit_code; /* the code the run will exit with */
 } state;
+
+/*
+ * Ctrl+C was pressed. Apart from state, since a signal handler sets it:
+ * volatile sig_atomic_t is the one type a handler may write.
+ */
+static volatile sig_atomic_t interrupted;
 
 /* FNV-1a. */
 static size_t hash_line(const char *s)
@@ -231,6 +238,22 @@ _Noreturn void diag_out_of_memory(void)
 int diag_exit_code(void)
 {
     return state.exit_code;
+}
+
+void diag_interrupt(void)
+{
+    interrupted = 1;
+}
+
+int diag_interrupted(void)
+{
+    return interrupted != 0;
+}
+
+_Noreturn void diag_exit_interrupted(void)
+{
+    record_exit(DIAG_EXIT_INTERRUPTED);
+    exit(diag_exit_code());
 }
 
 int diag_finish(void)

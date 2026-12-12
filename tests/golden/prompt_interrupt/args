@@ -1,0 +1,3 @@
+# OP-161, OP-74: Ctrl+C at a prompt ends the run at once with code 130:
+# the prompt ends its line, and nothing is rendered.
+-a

@@ -1,0 +1,5 @@
+1  alpha  The first theme
+2  Beta   Two lines: then a tab and an escape code,  [7m, that shows as a space
+3  delta
+4  gamma
+5  long   A description longer than eighty columns, which is not chopped when the width is none

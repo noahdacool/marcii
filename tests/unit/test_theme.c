@@ -823,7 +823,7 @@ struct tcase {
     const char *const *themes;  /* -t's list, "ask" included for -a */
     int no_ask;                 /* no prompt at all */
     const char *answer;         /* the theme the prompt chooses, or NULL
-                                   for no terminal */
+                                   for none (OP-161) */
     const char *chmod_file;     /* a file to make unreadable */
 };
 
@@ -854,15 +854,18 @@ struct asker {
     int asked;
 };
 
-/* A prompt that answers with the theme a case names (OP-42). */
-static const struct theme_entry *fake_ask(void *ctx,
-                                          const struct theme_index *idx)
+/*
+ * A prompt that answers with the theme a case names (OP-42), or with none,
+ * after the warning a prompt gives then, as one ended by Ctrl+D (OP-161).
+ */
+static const struct theme_entry *fake_ask(void *ctx, struct theme_index *idx)
 {
     struct asker *a = ctx;
 
     a->asked++;
     printf("asked: %zu themes\n", idx->count);
     if (a->answer == NULL) {
+        diag_warn("no theme was chosen; skipping ask");
         return NULL;
     }
     return theme_index_lookup(idx, a->answer);
@@ -1288,16 +1291,17 @@ static void test_resolve(void)
            "theme: light, @/t/light.yaml\n",
            NO_WARNINGS);
 
-    expect("OP-42: with no terminal, ask is skipped with a warning, like an "
-           "unavailable theme",
+    expect("OP-161: a prompt that gives no theme is skipped, with its own "
+           "warning and no other, and the next entry is tried",
            &(struct tcase){
                .files = files, .config = themes, .resolve = 1,
                .themes = LIST("ask", "light"), .answer = NULL },
            "asked: 3 themes\n"
            "theme: light, @/t/light.yaml\n",
-           W "cannot ask for a theme without a terminal; skipping ask\n");
+           W "no theme was chosen; skipping ask\n");
 
-    expect("OP-42: so is ask when marcii has no prompt at all",
+    expect("OP-42: with no terminal, so no prompt at all, ask is skipped with "
+           "a warning, like an unavailable theme",
            &(struct tcase){
                .files = files, .config = themes, .resolve = 1,
                .themes = LIST("ask", "light"), .no_ask = 1 },

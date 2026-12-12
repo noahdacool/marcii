@@ -1,0 +1,6 @@
+# No theme folder at all.
+font_paths: []
+theme_paths: []
+width:
+  terminal: 80
+  other: 80

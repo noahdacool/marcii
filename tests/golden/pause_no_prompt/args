@@ -1,0 +1,4 @@
+# OP-24: with no prompt text, nothing is shown while paused, and there is
+# nothing to erase (OP-164).
+-f
+none

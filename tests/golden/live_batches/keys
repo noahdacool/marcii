@@ -1,0 +1,11 @@
+# The first batch: two lines, then Ctrl+D on the empty line after them.
+send <!-- @marcii align trailing -->\n
+send Right\n
+send \x04
+wait Right\n
+# The second batch, which starts again with the config's alignment.
+send Left again\n
+send \x04
+wait Left again\n
+# Ctrl+C while typing leaves live mode.
+send \x03

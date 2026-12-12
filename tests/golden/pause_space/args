@@ -1,0 +1,4 @@
+# OP-24: Space ends a pause too. OP-164: other keys are ignored and not
+# shown. OP-26: the line gap after Before comes after the pause.
+-f
+none

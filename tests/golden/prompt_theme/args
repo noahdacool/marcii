@@ -1,0 +1,9 @@
+# Settled, OP-42, OP-160: -a asks for a theme on the terminal, /dev/tty:
+# a heading, the themes numbered as -l numbers them, sorted by name
+# case-insensitively, each line chopped at the terminal's width, 40
+# columns here, then the question, which gives the range. The answer, 2,
+# picks Beta, whose rule draws its name. The terminal does not echo what
+# is typed, so the rendering follows the question on its line.
+--config
+conf/config.yaml
+-a

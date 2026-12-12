@@ -119,7 +119,7 @@ Spec references point to sections and open points (OP-NN) in `SPEC.md`.
   - Done when: golden tests cover the `-o` file (overwritten, no color),
     `NO_COLOR`, `--color`, and downgrading to 256 and 16 colors.
 
-- [ ] **M11 — Interactive behavior**
+- [x] **M11 — Interactive behavior**
   - Depends on: M6, M10.
   - Build: `prompt.c` (numbered prompts, show more, invalid input); `-l`
     output; `pause` with its prompt trimming and erasing; `--static`; live mode

@@ -1,0 +1,9 @@
+# OP-42, OP-160: the prompt is written to the terminal, /dev/tty, and
+# reads its answer there, so it works when standard input is piped, here
+# the input file - (OP-22), and keeps out of standard output, which is
+# redirected to a file and holds only the rendering. Output that is not
+# a terminal is not in color (OP-32).
+-a
+-f
+none
+-

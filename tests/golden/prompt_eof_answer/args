@@ -1,0 +1,6 @@
+# OP-161: text typed before Ctrl+D counts as the answer, as with Enter.
+# As in live mode, a line that holds text takes Ctrl+D twice (OP-41);
+# the prompt then ends the line itself. 2 picks Beta.
+--config
+conf/config.yaml
+-a
