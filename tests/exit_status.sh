@@ -154,6 +154,50 @@ check "a valid argument list this build cannot run yet exits with 1, a\
  runtime error; a placeholder until -l is built (M11)" 1 \
     'marcii: not built yet: -l'
 
+# check_no_output NAME: nothing was rendered on stdout.
+check_no_output() {
+    if [ -s "$tmp/out" ]; then
+        echo "not ok - exit status: $1"
+        sed 's/^/    stdout: /' "$tmp/out"
+        failed=$((failed + 1))
+    fi
+}
+
+run -o "$tmp/missing/out.txt" -e Hi
+check "OP-154: an -o file that cannot be opened is a runtime error: exit 1,\
+ and \"marcii: cannot write FILE: <reason>\"" 1 \
+    "marcii: cannot write $tmp/missing/out.txt: No such file or directory"
+check_no_output "OP-154: when the -o file cannot be opened, nothing is\
+ rendered"
+
+printf '# Notes\n' > "$tmp/notes.md"
+run -o "$tmp/notes.md" "$tmp/hi.md" "$tmp/notes.md"
+check "OP-154: an -o file that is also an input file is a runtime error:\
+ exit 1, and \"marcii: cannot write FILE: it is also an input file\"" 1 \
+    "marcii: cannot write $tmp/notes.md: it is also an input file"
+check_no_output "OP-154: when the -o file is an input file, nothing is\
+ rendered"
+if [ "$(cat "$tmp/notes.md")" != '# Notes' ]; then
+    echo "not ok - exit status: OP-154: the input file named by -o was\
+ changed"
+    failed=$((failed + 1))
+fi
+
+# /dev/full, where Linux has it, takes no writes.
+if [ -c /dev/full ] && [ -w /dev/full ]; then
+    run -o /dev/full -e Hi
+    check "OP-154: a write error on the -o file exits with 1 and prints\
+ \"marcii: cannot write FILE: <reason>\"" 1 \
+        'marcii: cannot write /dev/full: ?*'
+    if ! grep -q '|' "$tmp/out"; then
+        echo "not ok - exit status: OP-154: a write error on the -o file\
+ stopped the output on stdout"
+        failed=$((failed + 1))
+    fi
+else
+    echo "skip - exit status: a write error on the -o file (no /dev/full)"
+fi
+
 CLOSED_STDOUT=1 run --version
 check "a write error on stdout exits with 1, a runtime error, and prints\
  \"marcii: write error: <reason>\"" 1 'marcii: write error: ?*'

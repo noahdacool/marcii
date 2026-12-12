@@ -1,0 +1,5 @@
+# OP-32: the config's color key overrides detection: color: always turns
+# color on although output is not a terminal and NO_COLOR is set.
+--config
+config.yaml
+doc.md

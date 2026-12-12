@@ -1,0 +1,4 @@
+# OP-10: with COLORTERM=truecolor the terminal shows 24-bit color, so
+# #RRGGBB is 38;2;R;G;B (48;2;R;G;B behind), whatever TERM says; an index
+# and a named color stay as they are.
+--color=always

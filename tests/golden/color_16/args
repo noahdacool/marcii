@@ -1,0 +1,5 @@
+# OP-10, OP-150: with TERM=xterm the terminal shows 16 colors. #ff8000
+# becomes the nearest of them in red, green and blue, yellow (#cdcd00 in
+# xterm), and #202020 black; index 33 (#0087ff) becomes cyan, 196 bright
+# red and 17 (#00005f) black. A named color stays as it is.
+--color=always

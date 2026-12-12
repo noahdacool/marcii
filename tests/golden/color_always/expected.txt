@@ -1,0 +1,17 @@
+[1;4;31mColors[0m
+
+
+
+Some [3;96mitalic words[0m, [1;33;44mbold[0m and [7;32mcode[0m.
+
+
+
+[35m* [0;36man item[0m
+
+
+
+[90m-=-=-=-=-=[0m
+
+
+
+[2;37;40mcode block[0m

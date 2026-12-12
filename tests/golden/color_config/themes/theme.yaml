@@ -1,0 +1,3 @@
+default: [none]
+h1: { color: red }
+italic: { color: green }

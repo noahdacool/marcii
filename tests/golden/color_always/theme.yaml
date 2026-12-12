@@ -1,0 +1,12 @@
+# Named colors, a background and attributes on every kind of element
+# (OP-10, OP-131).
+default: [none]
+h1: { color: red, attributes: [bold, underline] }
+italic: { color: bright_cyan, attributes: [italic] }
+bold: { color: yellow, background: blue, attributes: [bold] }
+code: { color: green, attributes: [reverse] }
+code_block: { color: white, background: black, attributes: [dim] }
+list: { color: cyan }
+list_marker:
+  - { color: magenta, marker: ["*"] }
+hr: { pattern: ["-="], length: 10, color: bright_black }

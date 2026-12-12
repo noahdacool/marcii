@@ -1,0 +1,5 @@
+# OP-30: a number in width.terminal, here 50, replaces the terminal's own
+# width, 30.
+--config
+config.yaml
+doc.md

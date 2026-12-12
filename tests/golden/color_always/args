@@ -1,0 +1,10 @@
+# OP-32: --color=always turns color on although output is not a terminal.
+# OP-10: with no COLORTERM and no TERM the terminal shows 16 colors: named
+# colors are 30 to 37 and 90 to 97 (40 to 47 and 100 to 107 behind), and
+# the attributes bold, dim, italic, underline and reverse are 1, 2, 3, 4
+# and 7. Each look starts with its own code, and the codes reset where it
+# ends, at the latest at the end of the row, so gaps carry no color. A
+# blank that shows no color in either look takes no code: the space
+# between "italic" and "words" keeps their look, while the space after
+# "bold", which has a background, does not.
+--color=always

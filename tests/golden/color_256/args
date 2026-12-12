@@ -1,0 +1,5 @@
+# OP-10, OP-150: with TERM=xterm-256color the terminal shows 256 colors.
+# #ff8000 becomes index 208 (#ff8700) and #202020 index 234 (#1c1c1c),
+# the nearest of indexes 16 to 255; an index stays as it is, as 38;5;N
+# (48;5;N behind), and so does a named color.
+--color=always

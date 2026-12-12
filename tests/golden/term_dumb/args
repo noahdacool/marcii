@@ -1,0 +1,2 @@
+# OP-152: with TERM=dumb, auto leaves color off on a terminal.
+doc.md
