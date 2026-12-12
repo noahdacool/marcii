@@ -4,7 +4,7 @@ Dec 9, 2026 · @Noah
 
 ## How this document tracks decisions
 
-Every open point (OP-01 to OP-77, OP-80 to OP-86, OP-90 to OP-97, OP-100 to OP-106, OP-110 to OP-113, OP-120 to OP-124 and OP-130 to OP-146) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
+Every open point (OP-01 to OP-77, OP-80 to OP-86, OP-90 to OP-97, OP-100 to OP-106, OP-110 to OP-113, OP-120 to OP-124, OP-130 to OP-146 and OP-150 to OP-155) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
 
 - **Settled** — stated by the project owner, with no known conflict.
 - **Proposed** — a recommendation that has not been agreed yet.
@@ -203,7 +203,7 @@ spacing:     { line: 1, paragraph: 3, wrapped: 1 }   # overrides the config (OP-
 
 **Decided (OP-137) — paragraphs in a list item:** all the text of a list item is list text, in every paragraph of the item. A paragraph indented under an item after a blank line, such as `Check the pegs.` in the Terms example, is part of the item, as in CommonMark, so it takes `list`, `list.bold` and the other list keys, never `paragraph`. A heading or a code block inside an item keeps its own keys.
 
-**Decided (OP-10) — colors:** themes may use every color form — the 16 named ANSI colors, 256-color indexes and 24-bit hex, for foreground and background — plus text attributes. marcii downgrades automatically to what the terminal supports. **Proposed:** 24-bit when `COLORTERM` is `truecolor` or `24bit`, 256 colors when `TERM` contains `256color`, otherwise 16; attributes bold, dim, italic, underline and reverse.
+**Decided (OP-10) — colors:** themes may use every color form — the 16 named ANSI colors, 256-color indexes and 24-bit hex, for foreground and background — plus text attributes. marcii downgrades automatically to what the terminal supports; OP-150 says how. **Proposed:** 24-bit when `COLORTERM` is `truecolor` or `24bit`, 256 colors when `TERM` contains `256color`, otherwise 16; attributes bold, dim, italic, underline and reverse.
 
 **Decided (OP-18) — code:** inline code and code blocks are drawn in their mapped ASCII font. Language tags and syntax highlighting are not supported. The pseudo-font `none` prints characters as ordinary text, without ASCII-art rendering.
 
@@ -489,6 +489,8 @@ Settled combinations (comma-separated):
 
 **Decided (OP-30):** the config sets the width separately for terminal output (default: the terminal's width) and other output (default 128). If no width applies at all, the width is unlimited.
 
+**Decided (OP-153) — a terminal that reports no width:** a terminal can report a width of 0, or none at all, as a serial line or a pseudo-terminal nobody has sized does. It then gives `width.terminal: auto` no width, so the width is unlimited, as when no width applies at all (OP-30). A user with such a terminal can set `width.terminal` or give `-w`.
+
 **Decided (OP-143) — details of wrapping:**
 
 - A tab inside a line advances to the next multiple of 4 characters, as a tab in a line's indentation does (OP-17); figlet prints one space.
@@ -508,7 +510,17 @@ Settled combinations (comma-separated):
 
 **Decided (OP-31):** the `-o` file is overwritten, never contains color codes, and receives the output of several input files as one continuous stream.
 
-**Decided (OP-32):** color is on when output is a terminal and the `NO_COLOR` environment variable is unset. `--color=auto|always|never` and the config's `color` key override this.
+**Decided (OP-154) — an `-o` file that cannot be written:** the `-o` file is opened, and emptied, before anything is asked for or rendered. A file that cannot be opened is a runtime error, `marcii: cannot write <file>: <reason>`, and the run stops there with code 1, so the user hears at once that the copy cannot be made, before answering a prompt or typing in live mode. So is a regular file that is one of the input files, by any name, standard input included when `-` is an input: `marcii: cannot write <file>: it is also an input file`, and the file is left alone, so `marcii notes.md -o notes.md` cannot destroy `notes.md`. A write that fails later, such as on a full disk, is reported once in the same form: the file gets nothing more, the terminal output goes on to the end, and the run exits with code 1. A write error on standard output likewise leaves the `-o` file to be written to the end.
+
+**Decided (OP-32):** color is on when output is a terminal and the `NO_COLOR` environment variable is unset or empty (OP-151), unless `TERM` names a terminal that shows no color (OP-152). `--color=auto|always|never` and the config's `color` key override this.
+
+**Decided (OP-151):** `NO_COLOR` turns color off only when it is set and not empty, as no-color.org defines it, so `NO_COLOR=` leaves color on.
+
+**Decided (OP-152):** a terminal whose `TERM` is unset, empty or `dumb` may show escape codes as text, so under `auto` it gets no color, as git and GNU grep assume. `--color=always` and `color: always` still color it, in 16 colors (OP-10).
+
+**Decided (OP-150) — downgrading colors:** a color the terminal cannot show becomes the nearest one it can, by the squared distance between their red, green and blue values, the lower number winning a tie. The 16 named colors are taken to look as they do in xterm by default, and indexes 16 to 255 as xterm draws them: a 6×6×6 cube and a ramp of 24 grays. In 256 colors, a `#RRGGBB` color becomes one of indexes 16 to 255, never one of the first 16, whose looks each terminal sets for itself. In 16 colors, an index from 0 to 15 is the named color with that number. A named color is never changed: it stays the terminal's own at every depth. So `#ff8000` becomes index 208 (`#ff8700`) in 256 colors and `yellow` in 16, and `#202020` becomes index 234 and `black`.
+
+**Decided (OP-155) — colored blanks:** in color, a blank that shows a color counts as a cell that shows (OP-144): a background colors it, and so do the attributes reverse and underline. A row in color ends at its last such cell, so a background fills each glyph's whole box to the end of every row, its blank rows included, as it does inside the row. Blanks that show no color are still left out, and plain text, the `-o` file and `--color=never` are unchanged.
 
 ## Command-line interface
 
@@ -843,6 +855,12 @@ New points are added at the end as they come up. "Leaning" means a direction is 
 | OP-144 | Output | Characters that `none` prints as themselves: control characters, characters of no width, and the blanks that end a row | Decided |
 | OP-145 | Rendering | How a space is drawn, and whether a change of style or of layout is a change of font | Decided |
 | OP-146 | Errors | Whether the files after an input file that cannot be read are still rendered | Decided |
+| OP-150 | Output | How a color the terminal cannot show is downgraded, and what the 16 named colors are taken to look like | Decided |
+| OP-151 | Output | Whether `NO_COLOR` set to the empty string turns color off | Decided |
+| OP-152 | Output | Color under `auto` when `TERM` is unset or `dumb` | Decided |
+| OP-153 | Wrapping | The width of a terminal that reports none | Decided |
+| OP-154 | Output | An `-o` file that cannot be opened or written, or that is an input file | Decided |
+| OP-155 | Output | Whether blanks that show a color end a row in color | Decided |
 
 ## Decision log
 
@@ -850,6 +868,12 @@ Each decision gets one row, newest first.
 
 | Date | ID | Decision |
 | --- | --- | --- |
+| 2026-12-11 | OP-155 | In color, a blank that shows a color, through a background, reverse or underline, counts as a cell that shows, so it ends a row; plain text is unchanged |
+| 2026-12-11 | OP-154 | The `-o` file is opened before anything is rendered; one that cannot be opened, or that is an input file, is an error that stops the run and leaves it alone; a later write error is reported once and the other output goes on; exit code 1 |
+| 2026-12-11 | OP-153 | A terminal that reports no width leaves the width unlimited, as when no width applies |
+| 2026-12-11 | OP-152 | Under `auto`, no color when `TERM` is unset, empty or `dumb`; `always` still colors, in 16 colors |
+| 2026-12-11 | OP-151 | `NO_COLOR` set to the empty string leaves color on, as no-color.org defines it |
+| 2026-12-11 | OP-150 | A color the terminal cannot show becomes the nearest it can by squared distance in red, green and blue, with xterm's colors; in 256 colors only indexes 16 to 255; a named color never changes |
 | 2026-12-11 | OP-146 | An input file that cannot be read is an error, exit code 1, and the files after it are still rendered, as `cat` does |
 | 2026-12-11 | OP-145 | A space is drawn in its run's font and smushed as figlet does; the same font in the same layout smushes across styles; a change of layout is a change of font |
 | 2026-12-11 | OP-144 | `none` never prints a character with no display width of its own, such as ESC: it is a missing glyph; a character of no width goes with the one before it; a row of plain text ends at its last cell that shows |
