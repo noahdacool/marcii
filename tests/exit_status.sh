@@ -39,34 +39,42 @@ passed=0
 failed=0
 
 # Runs marcii with the given arguments, with no terminal; stdout goes to
-# $tmp/out, stderr to $tmp/err, and the exit status to $status. With
-# CLOSED_STDOUT=1, stdout is closed instead, and with CLOSED_STDIN=1, stdin.
-# A shell that env starts closes them, right before marcii runs: env itself
-# may not get a closed stdout, because a Rust env, such as uutils' on
-# Ubuntu 26.04, reopens it on /dev/null when it starts.
+# $tmp/out, stderr to $tmp/err, and the exit status to $status.
 run() {
-    if [ "${CLOSED_STDOUT:-0}" = 1 ]; then
-        env -i PATH="$PATH" HOME="$tmp" \
-            ASAN_OPTIONS="${ASAN_OPTIONS-}" \
-            UBSAN_OPTIONS="${UBSAN_OPTIONS-}" \
-            LSAN_OPTIONS="${LSAN_OPTIONS-}" \
-            sh -c 'exec "$@" >&-' sh "$pty_run" none "$marcii" "$@" \
-            < /dev/null 2> "$tmp/err"
-    elif [ "${CLOSED_STDIN:-0}" = 1 ]; then
-        env -i PATH="$PATH" HOME="$tmp" \
-            ASAN_OPTIONS="${ASAN_OPTIONS-}" \
-            UBSAN_OPTIONS="${UBSAN_OPTIONS-}" \
-            LSAN_OPTIONS="${LSAN_OPTIONS-}" \
-            sh -c 'exec "$@" <&-' sh "$pty_run" none "$marcii" "$@" \
-            > "$tmp/out" 2> "$tmp/err"
-    else
-        env -i PATH="$PATH" HOME="$tmp" \
-            ASAN_OPTIONS="${ASAN_OPTIONS-}" \
-            UBSAN_OPTIONS="${UBSAN_OPTIONS-}" \
-            LSAN_OPTIONS="${LSAN_OPTIONS-}" \
-            "$pty_run" none "$marcii" "$@" < /dev/null > "$tmp/out" \
-            2> "$tmp/err"
-    fi
+    env -i PATH="$PATH" HOME="$tmp" \
+        ASAN_OPTIONS="${ASAN_OPTIONS-}" \
+        UBSAN_OPTIONS="${UBSAN_OPTIONS-}" \
+        LSAN_OPTIONS="${LSAN_OPTIONS-}" \
+        "$pty_run" none "$marcii" "$@" < /dev/null > "$tmp/out" 2> "$tmp/err"
+    status=$?
+}
+
+# Runs marcii as run does, but with stdout closed, so that every write to it
+# fails. A shell that env starts closes it, right before marcii runs: env
+# itself may not get a closed stdout, because a Rust env, such as uutils' on
+# Ubuntu 26.04, reopens it on /dev/null when it starts. (This is a function
+# of its own, not a variable set for one call of run: bash, which macOS
+# runs as sh, keeps such a variable set after the call.)
+run_closed_stdout() {
+    env -i PATH="$PATH" HOME="$tmp" \
+        ASAN_OPTIONS="${ASAN_OPTIONS-}" \
+        UBSAN_OPTIONS="${UBSAN_OPTIONS-}" \
+        LSAN_OPTIONS="${LSAN_OPTIONS-}" \
+        sh -c 'exec "$@" >&-' sh "$pty_run" none "$marcii" "$@" \
+        < /dev/null 2> "$tmp/err"
+    status=$?
+}
+
+# Runs marcii as run does, but with a stdin that cannot be read: open for
+# writing only, so that every read fails. A closed stdin would not do, since
+# the first file marcii opens would take its place.
+run_unreadable_stdin() {
+    env -i PATH="$PATH" HOME="$tmp" \
+        ASAN_OPTIONS="${ASAN_OPTIONS-}" \
+        UBSAN_OPTIONS="${UBSAN_OPTIONS-}" \
+        LSAN_OPTIONS="${LSAN_OPTIONS-}" \
+        sh -c 'exec "$@" 0> /dev/null' sh "$pty_run" none "$marcii" "$@" \
+        > "$tmp/out" 2> "$tmp/err"
     status=$?
 }
 
@@ -184,7 +192,7 @@ if ! grep -q '^1  Standard  Standard by' "$tmp/out"; then
     failed=$((failed + 1))
 fi
 
-CLOSED_STDOUT=1 run -l all
+run_closed_stdout -l all
 check "a write error while printing -l exits with 1 and prints\
  \"marcii: write error: <reason>\"" 1 'marcii: write error: ?*'
 
@@ -194,7 +202,7 @@ check "OP-165: live mode with no terminal at all is a runtime error: exit 1,\
     'marcii: cannot start live mode without a terminal'
 check_no_output "OP-165: live mode with no terminal renders nothing"
 
-CLOSED_STDIN=1 run -
+run_unreadable_stdin -
 check "OP-22, OP-146: standard input that cannot be read is a runtime error:\
  exit 1, and \"marcii: -: <reason>\"" 1 'marcii: -: ?*'
 
@@ -233,15 +241,15 @@ else
     echo "skip - exit status: a write error on the -o file (no /dev/full)"
 fi
 
-CLOSED_STDOUT=1 run --version
+run_closed_stdout --version
 check "a write error on stdout exits with 1, a runtime error, and prints\
  \"marcii: write error: <reason>\"" 1 'marcii: write error: ?*'
 
-CLOSED_STDOUT=1 run --help
+run_closed_stdout --help
 check "a write error while printing the help exits with 1 and prints\
  \"marcii: write error: <reason>\"" 1 'marcii: write error: ?*'
 
-CLOSED_STDOUT=1 run -e Hi
+run_closed_stdout -e Hi
 check "a write error while rendering exits with 1 and prints\
  \"marcii: write error: <reason>\"" 1 'marcii: write error: ?*'
 
