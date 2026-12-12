@@ -145,8 +145,11 @@ static int wait_input(int fd)
     sigset_t old;
     sigset_t during;
 
-    /* select cannot watch such a descriptor; read then waits alone. */
-    if (fd >= FD_SETSIZE) {
+    /*
+     * select cannot watch such a descriptor; read then waits alone, or
+     * says what is wrong with it.
+     */
+    if (fd < 0 || fd >= FD_SETSIZE) {
         return diag_interrupted() ? TERM_INTERRUPTED : 1;
     }
     sigemptyset(&block);
