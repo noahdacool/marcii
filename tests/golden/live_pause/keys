@@ -1,0 +1,9 @@
+# A batch with a pause: Enter goes on.
+send One\n<!-- @marcii pause First pause -->\nTwo\n\x04
+wait First pause
+send \r
+wait Two\n
+# Another: Ctrl+C at its pause ends the run.
+send Three\n<!-- @marcii pause Second pause -->\nNever rendered\n\x04
+wait Second pause
+send \x03
