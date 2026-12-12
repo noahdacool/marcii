@@ -5,7 +5,7 @@
  * behavior; § Directives, pause; OP-24, OP-30, OP-32, OP-40 to OP-42,
  * OP-153).
  *
- *   pty_run [-k KEYS] COLUMNS PROGRAM [ARG...]
+ *   pty_run [-k KEYS] [-s FILE] COLUMNS PROGRAM [ARG...]
  *   pty_run none PROGRAM [ARG...]
  *
  * With COLUMNS, PROGRAM's standard output is a new pseudo-terminal
@@ -17,18 +17,25 @@
  * output byte for byte, without a carriage return before each newline, and
  * it does not echo what is typed, so the output holds only what PROGRAM
  * writes. Standard input and standard error are passed on as they are.
+ * With -s, PROGRAM's standard output goes to FILE instead, and the
+ * terminal is only its controlling terminal, /dev/tty.
  *
  * KEYS is a file of steps, one per line, done in order while PROGRAM runs:
  *
  *   wait TEXT   waits until PROGRAM has written TEXT to the terminal, after
  *               what the last wait matched
  *   send TEXT   types TEXT on the terminal
+ *   quiet MS    waits MS milliseconds, during which PROGRAM must write
+ *               nothing, as when it is to ignore the key just sent
  *
  * TEXT is the rest of the line, with \n, \r, \t, \e (ESC), \\ and \xHH
  * (one byte) for what cannot be written as itself: Enter is \r, Ctrl+C
  * \x03 and Ctrl+D \x04. Blank lines and lines starting with # are skipped.
- * A wait that PROGRAM does not satisfy within 30 seconds, or before it
- * ends, fails: PROGRAM is killed, and pty_run exits with 124.
+ * A step fails when a wait is not satisfied within 30 seconds, or before
+ * PROGRAM ends, or when PROGRAM writes during a quiet step; then PROGRAM
+ * is killed, and pty_run exits with 124. So does a PROGRAM on a terminal
+ * that has not ended 60 seconds after the last step, as one that waits
+ * for a key nobody sends would.
  *
  * With "none", PROGRAM runs in a session of its own with no controlling
  * terminal, as in a cron job or CI, so opening /dev/tty fails, whatever
@@ -58,6 +65,8 @@
 
 /* How long a wait may take, in milliseconds. */
 #define WAIT_MS 30000
+/* How long PROGRAM may run after the last step, in milliseconds. */
+#define END_MS 60000
 
 static void fail(const char *what)
 {
@@ -119,10 +128,13 @@ static int wait_child(pid_t pid)
 /* ------------------------------------------------------------------ */
 /* The steps of KEYS.                                                   */
 
+enum step_kind { STEP_WAIT, STEP_SEND, STEP_QUIET };
+
 struct step {
-    int send;   /* 1: send TEXT; 0: wait for it */
-    char *text;
+    enum step_kind kind;
+    char *text;  /* WAIT and SEND */
     size_t len;
+    long ms;     /* QUIET */
     unsigned long line;
 };
 
@@ -217,16 +229,28 @@ static struct step *read_steps(const char *path, size_t *count)
         if (len == 0 || line[0] == '#') {
             continue;
         }
+        st.ms = 0;
         if (strncmp(line, "wait ", 5) == 0) {
-            st.send = 0;
+            st.kind = STEP_WAIT;
         } else if (strncmp(line, "send ", 5) == 0) {
-            st.send = 1;
+            st.kind = STEP_SEND;
+        } else if (strncmp(line, "quiet ", 6) == 0) {
+            char *end;
+
+            st.kind = STEP_QUIET;
+            st.ms = strtol(line + 6, &end, 10);
+            if (end == line + 6 || *end != '\0' || st.ms < 0
+                || st.ms > WAIT_MS) {
+                fprintf(stderr, "pty_run: %s:%lu: bad quiet step\n", path,
+                        number);
+                exit(EXIT_SETUP);
+            }
         } else {
-            fprintf(stderr, "pty_run: %s:%lu: not a wait or a send step\n",
-                    path, number);
+            fprintf(stderr, "pty_run: %s:%lu: not a wait, send or quiet "
+                    "step\n", path, number);
             exit(EXIT_SETUP);
         }
-        text = line + 5;
+        text = st.kind == STEP_QUIET ? "" : line + 5;
         st.text = grow(NULL, strlen(text) + 1);
         strcpy(st.text, text);
         st.len = unescape(st.text, path, number);
@@ -329,8 +353,22 @@ static int run_steps(int master, struct seen *seen, const struct step *steps,
         const struct step *st = &steps[i];
         long deadline;
 
-        if (st->send) {
+        if (st->kind == STEP_SEND) {
             write_all(master, st->text, st->len);
+            continue;
+        }
+        if (st->kind == STEP_QUIET) {
+            size_t before = seen->len;
+
+            deadline = now_ms() + st->ms;
+            while (now_ms() < deadline) {
+                if (!pump(master, seen, (int)(deadline - now_ms()))
+                    || seen->len != before) {
+                    fprintf(stderr, "pty_run: %s:%lu: the program wrote, or "
+                            "ended, during a quiet step\n", path, st->line);
+                    return EXIT_STEP;
+                }
+            }
             continue;
         }
         deadline = now_ms() + WAIT_MS;
@@ -352,7 +390,8 @@ static int run_steps(int master, struct seen *seen, const struct step *steps,
     return 0;
 }
 
-static int run_on_terminal(long columns, const char *keys, char **argv)
+static int run_on_terminal(long columns, const char *keys,
+                           const char *out_file, char **argv)
 {
     struct winsize ws;
     struct termios tio;
@@ -419,7 +458,19 @@ static int run_on_terminal(long columns, const char *keys, char **argv)
         if (ioctl(slave, TIOCSCTTY, 0) != 0) {
             fail("TIOCSCTTY");
         }
-        if (dup2(slave, STDOUT_FILENO) < 0) {
+        if (out_file != NULL) {
+            int fd = open(out_file, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+
+            if (fd < 0) {
+                fail(out_file);
+            }
+            if (dup2(fd, STDOUT_FILENO) < 0) {
+                fail("dup2");
+            }
+            if (fd != STDOUT_FILENO) {
+                close(fd);
+            }
+        } else if (dup2(slave, STDOUT_FILENO) < 0) {
             fail("dup2");
         }
         if (slave != STDOUT_FILENO) {
@@ -438,9 +489,20 @@ static int run_on_terminal(long columns, const char *keys, char **argv)
         wait_child(pid);
     } else {
         /* Everything else the program writes, until it is done. */
-        while (pump(master, &seen, -1)) {
+        long deadline = now_ms() + END_MS;
+        int open = 1;
+
+        while (open && now_ms() < deadline) {
+            open = pump(master, &seen, (int)(deadline - now_ms()));
         }
-        result = wait_child(pid);
+        if (open) {
+            fprintf(stderr, "pty_run: the program did not end\n");
+            kill(pid, SIGKILL);
+            wait_child(pid);
+            result = EXIT_STEP;
+        } else {
+            result = wait_child(pid);
+        }
     }
     close(master);
     while (nsteps > 0) {
@@ -475,20 +537,28 @@ static int run_without_terminal(char **argv)
 int main(int argc, char **argv)
 {
     const char *keys = NULL;
+    const char *out_file = NULL;
     char *end;
     long columns;
     int i = 1;
 
-    if (i + 1 < argc && strcmp(argv[i], "-k") == 0) {
-        keys = argv[i + 1];
+    for (;;) {
+        if (i + 1 < argc && strcmp(argv[i], "-k") == 0) {
+            keys = argv[i + 1];
+        } else if (i + 1 < argc && strcmp(argv[i], "-s") == 0) {
+            out_file = argv[i + 1];
+        } else {
+            break;
+        }
         i += 2;
     }
     if (argc - i < 2) {
-        fprintf(stderr, "usage: pty_run [-k KEYS] COLUMNS PROGRAM [ARG...]\n"
+        fprintf(stderr, "usage: pty_run [-k KEYS] [-s FILE] COLUMNS PROGRAM "
+                        "[ARG...]\n"
                         "       pty_run none PROGRAM [ARG...]\n");
         return EXIT_SETUP;
     }
-    if (strcmp(argv[i], "none") == 0 && keys == NULL) {
+    if (strcmp(argv[i], "none") == 0 && keys == NULL && out_file == NULL) {
         return run_without_terminal(argv + i + 1);
     }
     errno = 0;
@@ -498,5 +568,5 @@ int main(int argc, char **argv)
         fprintf(stderr, "pty_run: bad width '%s'\n", argv[i]);
         return EXIT_SETUP;
     }
-    return run_on_terminal(columns, keys, argv + i + 1);
+    return run_on_terminal(columns, keys, out_file, argv + i + 1);
 }

@@ -28,6 +28,9 @@
 #                 tty): pty_run's steps, "wait TEXT" and "send TEXT", such
 #                 as "send 2\r" to answer a prompt or "send \x03" for
 #                 Ctrl+C. See tests/pty_run.c.
+#   expected.stdout  with tty: marcii's stdout goes to a file instead of
+#                 the terminal, which stays its /dev/tty, and must hold this
+#                 (optional); expected.txt then holds what the terminal shows
 #   stdin         marcii's standard input (optional); /dev/null otherwise
 #   status        marcii's expected exit status (optional); 0 otherwise.
 #                 Lines starting with # are comments.
@@ -62,8 +65,9 @@
 # A case passes when marcii exits with the expected status, its output matches
 # expected.txt byte for byte, stderr matches expected.err, or is empty when
 # the case has none, and out.txt matches expected.out when the case has
-# one. The output is kept in tests/out/<name>.txt, stderr in
-# tests/out/<name>.err and out.txt in tests/out/<name>.out.
+# one, and the same for expected.stdout. The output is kept in
+# tests/out/<name>.txt, stderr in tests/out/<name>.err, out.txt in
+# tests/out/<name>.out and a redirected stdout in tests/out/<name>.stdout.
 
 set -u
 
@@ -126,8 +130,9 @@ run_case() {
         fail "$name" "no pseudo-terminal helper: $pty_run"
         return
     fi
-    if [ -f "$dir/keys" ] && [ -z "$columns" ]; then
-        fail "$name" "keys needs a tty file"
+    if { [ -f "$dir/keys" ] || [ -f "$dir/expected.stdout" ]; } \
+        && [ -z "$columns" ]; then
+        fail "$name" "keys and expected.stdout need a tty file"
         return
     fi
     want_status=0
@@ -165,7 +170,8 @@ run_case() {
 
     # A fresh copy of the case, home and config folder for every case.
     work=$tmp/tests/golden/$name
-    rm -rf "$work" "$tmp/home" "$tmp/config" "$out/$name.out"
+    rm -rf "$work" "$tmp/home" "$tmp/config" "$out/$name.out" \
+        "$out/$name.stdout"
     mkdir -p "$work" "$tmp/home" "$tmp/config/marcii/themes"
     cp -R "$dir/." "$work/"
     cp "$tests/config.yaml" "$tmp/config/marcii/config.yaml"
@@ -184,10 +190,15 @@ run_case() {
         set -- "$marcii" "$@"
         if [ -z "$columns" ]; then
             set -- "$pty_run" none "$@"
-        elif [ -f keys ]; then
-            set -- "$pty_run" -k keys "$columns" "$@"
         else
-            set -- "$pty_run" "$columns" "$@"
+            set -- "$columns" "$@"
+            if [ -f expected.stdout ]; then
+                set -- -s stdout.txt "$@"
+            fi
+            if [ -f keys ]; then
+                set -- -k keys "$@"
+            fi
+            set -- "$pty_run" "$@"
         fi
         if [ -f stdin ]; then
             exec < stdin
@@ -212,6 +223,9 @@ run_case() {
     status=$?
     if [ -f "$work/out.txt" ]; then
         cp "$work/out.txt" "$out/$name.out"
+    fi
+    if [ -f "$work/stdout.txt" ]; then
+        cp "$work/stdout.txt" "$out/$name.stdout"
     fi
     rm -rf "$work"
 
@@ -240,6 +254,14 @@ run_case() {
         fail "$name" "stderr differs from ${want#$tests/golden/$name/}"
         diff -u "$want" "$tmp/err" | sed 's/^/    /'
         return
+    fi
+    if [ -f "$dir/expected.stdout" ]; then
+        if ! cmp -s "$dir/expected.stdout" "$out/$name.stdout"; then
+            fail "$name" "stdout differs from expected.stdout"
+            diff -u "$dir/expected.stdout" "$out/$name.stdout" \
+                | sed 's/^/    /'
+            return
+        fi
     fi
     if [ -f "$dir/expected.out" ]; then
         if [ ! -f "$out/$name.out" ]; then
