@@ -1,0 +1,6 @@
+# OP-24: with -o, a pause on a terminal still applies; its prompt goes to
+# the terminal alone: the -o file never contains it, nor its erasing.
+-f
+none
+-o
+out.txt

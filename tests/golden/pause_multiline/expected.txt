@@ -1,0 +1,4 @@
+Before
+    Press Enter...
+[1A[J
+After

@@ -1,0 +1,6 @@
+# OP-24, the third example of SPEC.md § Directives: the prompt is printed
+# indented, followed by a blank line, where the cursor waits. OP-164: the
+# erasing goes back up the rows above the cursor's (ESC [ 1 A) before
+# clearing to the end of the screen.
+-f
+none

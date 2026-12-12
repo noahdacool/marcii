@@ -1,0 +1,4 @@
+wait Before
+# Paused: nothing is shown until Enter.
+quiet 300
+send \r

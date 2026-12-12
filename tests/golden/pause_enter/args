@@ -1,0 +1,7 @@
+# OP-24: on a terminal, a pause shows its prompt as raw characters, at the
+# start of the line after the output before it, and stops until Enter is
+# pressed; the prompt is then erased (OP-164): back to the start of its
+# line, then cleared to the end of the screen (ESC [ J), so the gap and
+# the text after the pause take its place (OP-26, OP-106).
+-f
+none
