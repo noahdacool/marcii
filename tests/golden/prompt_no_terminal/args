@@ -1,0 +1,9 @@
+# OP-42: with no terminal at all, as in a cron job or CI, ask is skipped
+# with a warning, like an unavailable theme or font: -t ask,theme takes
+# the next theme, and -f ask,Small the next font.
+-t
+ask,theme
+-f
+ask,Small
+-p
+../../fonts

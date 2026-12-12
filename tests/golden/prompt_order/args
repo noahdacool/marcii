@@ -1,0 +1,7 @@
+# Settled, OP-42: with both -a and -f ask, the theme prompt comes first,
+# then the font prompt. 1 picks the theme, then Big.
+-a
+-f
+ask
+-p
+../../fonts

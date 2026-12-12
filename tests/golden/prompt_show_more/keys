@@ -1,0 +1,9 @@
+# Enter alone shows the next page, until the last; then it is invalid.
+wait Theme number (1-10): 
+send \r
+wait Theme number (1-10): 
+send \r
+wait Theme number (1-10): 
+send \r
+wait Theme number (1-10): 
+send 10\r

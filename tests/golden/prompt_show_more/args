@@ -1,0 +1,8 @@
+# OP-50, OP-55: with list_limit.themes at 4, the prompt shows 4 themes,
+# then the "show more" line; Enter with no input shows the next page, the
+# same size, until every theme is shown. Enter after the last page is
+# invalid, and asks the question again (OP-42). OP-162: the numbers are
+# right-aligned. 10 picks two.
+--config
+conf/config.yaml
+-a

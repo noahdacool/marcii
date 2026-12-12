@@ -1,0 +1,8 @@
+# OP-161: with no theme to choose from, nothing is asked: ask is skipped
+# with a warning, as an unavailable theme is (OP-12, OP-42), and with no
+# other theme in the list, theme none is used, with a warning (OP-133).
+--config
+conf/config.yaml
+-a
+-f
+none
