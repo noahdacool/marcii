@@ -77,6 +77,7 @@ test:
 		build/debug/test_fontdb build/debug/test_render \
 		build/debug/test_theme build/debug/test_style \
 		build/debug/test_term build/debug/test_output \
+		build/debug/test_prompt build/debug/test_live \
 		build/debug/pty_run
 	build/debug/test_embed data/standard.flf
 	build/debug/test_arena
@@ -94,6 +95,8 @@ test:
 	build/debug/test_style
 	build/debug/test_term
 	build/debug/test_output
+	build/debug/test_prompt
+	build/debug/test_live
 	sh tests/standard_font.sh data/standard.flf
 	sh tests/figlet_fonts.sh build/debug/figfont_dump
 	sh tests/figlet_render.sh build/debug/smush_dump tests/figlet_samples.txt
@@ -358,6 +361,19 @@ $(B)/test_output: tests/unit/test_output.c $(B)/output.o $(B)/term.o \
 		$(B)/utf8.o $(B)/diag.o $(UNIT_DEPS)
 	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_output.c $(B)/unit.o \
 		$(B)/output.o $(B)/term.o $(B)/utf8.o $(B)/diag.o $(LDLIBS)
+
+# The numbered lists and prompts, and live mode, each on a pseudo-terminal
+# the test opens itself.
+$(B)/test_prompt: tests/unit/test_prompt.c $(B)/prompt.o $(B)/term.o \
+		$(B)/utf8.o $(B)/arena.o $(B)/diag.o $(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_prompt.c $(B)/unit.o \
+		$(B)/prompt.o $(B)/term.o $(B)/utf8.o $(B)/arena.o $(B)/diag.o \
+		$(LDLIBS)
+
+$(B)/test_live: tests/unit/test_live.c $(B)/live.o $(B)/term.o \
+		$(B)/arena.o $(B)/diag.o $(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_live.c $(B)/unit.o \
+		$(B)/live.o $(B)/term.o $(B)/arena.o $(B)/diag.o $(LDLIBS)
 
 # tests/run.sh's helper for the golden cases that run on a terminal.
 $(B)/pty_run: tests/pty_run.c $(DEPS)
