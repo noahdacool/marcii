@@ -1,0 +1,10 @@
+# OP-31: the -o file is overwritten, never holds color codes, and receives
+# the output of both input files as one stream, with the paragraph gap
+# between them (OP-35). OP-144: its rows end at their last character.
+# OP-155: on the terminal, in color, the blanks of the heading's glyphs
+# show its background, to the end of each row, even its last, blank row.
+--color=always
+-o
+out.txt
+first.md
+second.md

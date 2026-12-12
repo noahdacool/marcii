@@ -1,0 +1,4 @@
+# OP-32: --color=auto turns color on only when output is a terminal; here
+# it is a file, so there is none, whatever TERM says.
+--color=auto
+doc.md

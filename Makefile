@@ -44,12 +44,12 @@ COMPILE = $(CC) $(STD) $(WARN) $(CFLAGS) $(INCLUDES)
 OBJS = $(B)/main.o $(B)/standard_flf.o $(B)/arena.o $(B)/args.o \
 	$(B)/config.o $(B)/defaults.o $(B)/diag.o $(B)/figfont.o \
 	$(B)/fontdb.o $(B)/layout.o $(B)/markdown.o $(B)/output.o \
-	$(B)/render.o $(B)/smush.o $(B)/style.o $(B)/theme.o $(B)/utf8.o \
-	$(B)/yamltree.o
+	$(B)/render.o $(B)/smush.o $(B)/style.o $(B)/term.o $(B)/theme.o \
+	$(B)/utf8.o $(B)/yamltree.o
 HDRS = src/arena.h src/args.h src/config.h src/defaults.h src/diag.h \
 	src/figfont.h src/fontdb.h src/layout.h src/markdown.h src/output.h \
-	src/render.h src/smush.h src/style.h src/theme.h src/utf8.h \
-	src/yamltree.h
+	src/render.h src/smush.h src/style.h src/term.h src/theme.h \
+	src/utf8.h src/yamltree.h
 
 # Every object depends on every header, on this file, and on $(B)/flags,
 # which changes whenever the compiler or the flags do.
@@ -75,7 +75,9 @@ test:
 		build/debug/test_args build/debug/test_markdown \
 		build/debug/test_smush build/debug/smush_dump \
 		build/debug/test_fontdb build/debug/test_render \
-		build/debug/test_theme build/debug/test_style
+		build/debug/test_theme build/debug/test_style \
+		build/debug/test_term build/debug/test_output \
+		build/debug/pty_run
 	build/debug/test_embed data/standard.flf
 	build/debug/test_arena
 	build/debug/test_diag
@@ -90,6 +92,8 @@ test:
 	build/debug/test_render
 	build/debug/test_theme
 	build/debug/test_style
+	build/debug/test_term
+	build/debug/test_output
 	sh tests/standard_font.sh data/standard.flf
 	sh tests/figlet_fonts.sh build/debug/figfont_dump
 	sh tests/figlet_render.sh build/debug/smush_dump tests/figlet_samples.txt
@@ -189,6 +193,10 @@ $(B)/layout.o: src/layout.c $(DEPS)
 $(B)/output.o: src/output.c $(DEPS)
 	@mkdir -p $(B)
 	$(COMPILE) -c src/output.c -o $@
+
+$(B)/term.o: src/term.c $(DEPS)
+	@mkdir -p $(B)
+	$(COMPILE) -c src/term.c -o $@
 
 # The Standard font, built into the binary (OP-05): tools/embed turns
 # data/standard.flf into a C byte array in src/gen/.
@@ -328,6 +336,23 @@ $(B)/test_style: tests/unit/test_style.c $(B)/style.o $(B)/markdown.o \
 		$(B)/style.o $(B)/markdown.o $(B)/theme.o $(B)/fontdb.o \
 		$(B)/figfont.o $(B)/standard_flf.o $(B)/utf8.o \
 		$(CONFIG_TEST_OBJS) $(B)/libyaml.a $(LDLIBS)
+
+# The terminal: TTY detection, width and color capability. test_term
+# measures a pseudo-terminal of its own.
+$(B)/test_term: tests/unit/test_term.c $(B)/term.o $(B)/diag.o \
+		$(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_term.c $(B)/unit.o \
+		$(B)/term.o $(B)/diag.o $(LDLIBS)
+
+# Output: rows of cells to plain text and to color, and the -o file.
+$(B)/test_output: tests/unit/test_output.c $(B)/output.o $(B)/utf8.o \
+		$(B)/diag.o $(UNIT_DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/unit/test_output.c $(B)/unit.o \
+		$(B)/output.o $(B)/utf8.o $(B)/diag.o $(LDLIBS)
+
+# tests/run.sh's helper for the golden cases that run on a terminal.
+$(B)/pty_run: tests/pty_run.c $(DEPS)
+	$(COMPILE) $(LDFLAGS) -o $@ tests/pty_run.c $(LDLIBS)
 
 # The parser tests read their cases from tests/parser/*.txt.
 $(B)/test_markdown: tests/unit/test_markdown.c $(B)/markdown.o \

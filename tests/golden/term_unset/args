@@ -1,0 +1,2 @@
+# OP-152: with TERM unset, auto leaves color off on a terminal.
+doc.md

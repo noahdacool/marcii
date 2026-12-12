@@ -14,28 +14,43 @@
 #   args          extra command-line arguments, one per line (optional).
 #                 Lines starting with # are comments: name the spec point the
 #                 case checks there, for example "# OP-38: ...".
+#   env           extra environment variables, NAME=value, one per line
+#                 and each name once (optional), such as TERM or NO_COLOR.
+#                 Lines starting with # are comments.
+#   tty           runs marcii with stdout on a pseudo-terminal (optional).
+#                 Its first line that is not a comment is the terminal's
+#                 width in columns, or 0 for a terminal that reports no
+#                 size. tests/pty_run.c provides the terminal: the runner
+#                 runs it as $PTY_RUN, else as pty_run in MARCII's folder.
 #   expected.txt  the expected output
 #   expected.err  the expected warnings on stderr (optional), with TMP in
 #                 place of the temporary folder the case runs in
+#   expected.out  what the file out.txt must hold after the run (optional),
+#                 for a case that gives -o out.txt. The case may hold an
+#                 out.txt of its own, for marcii to overwrite.
 #
-# Each case runs from its own folder in a clean environment. HOME is a
-# temporary folder, empty unless the case has a home/, and XDG_CONFIG_HOME
-# holds a fresh copy of the fixed test config, tests/config.yaml, which
-# fixes the width, with an empty themes folder. The command is
+# Each case runs in a fresh copy of its own folder, so files it writes,
+# such as out.txt, go there, in a clean environment. The copy sits in a
+# copy of tests/ that also holds tests/fonts, so a case finds those fonts
+# as ../../fonts, as it would in place. HOME is a temporary
+# folder, empty unless the case has a home/, and XDG_CONFIG_HOME holds a
+# fresh copy of the fixed test config, tests/config.yaml, which fixes the
+# width, with an empty themes folder. The command is
 #
 #   marcii [--color=never] ARGS... [input.md]
 #
 # --color=never comes first when the case has an input.md and its ARGS give
 # no --color option. A case without input.md runs with exactly its ARGS, so
-# options that must stand alone, such as --version, can be tested too. ARGS
-# are passed as written, without a shell: a case that names fonts in its
-# own folder gives -p fonts, and one that needs another config gives
-# --config with a file of its own.
+# options that must stand alone, such as --version, can be tested too, and
+# so can a run that gives no --color. ARGS are passed as written, without a
+# shell: a case that names fonts in its own folder gives -p fonts, and one
+# that needs another config gives --config with a file of its own.
 #
 # A case passes when marcii exits with status 0, its output matches
-# expected.txt byte for byte, and stderr matches expected.err, or is empty
-# when the case has none. The output is kept in tests/out/<name>.txt and
-# stderr in tests/out/<name>.err.
+# expected.txt byte for byte, stderr matches expected.err, or is empty when
+# the case has none, and out.txt matches expected.out when the case has
+# one. The output is kept in tests/out/<name>.txt, stderr in
+# tests/out/<name>.err and out.txt in tests/out/<name>.out.
 
 set -u
 
@@ -55,11 +70,14 @@ if [ ! -x "$marcii" ]; then
 fi
 
 tests=$(cd "$(dirname "$0")" && pwd)
+pty_run=${PTY_RUN:-$(dirname "$marcii")/pty_run}
 out=$tests/out
 mkdir -p "$out"
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/marcii-tests.XXXXXX") || exit 1
 trap 'rm -rf "$tmp"' EXIT
 trap 'exit 130' INT TERM
+mkdir -p "$tmp/tests/golden" || exit 1
+cp -R "$tests/fonts" "$tmp/tests/fonts" || exit 1
 
 passed=0
 failed=0
@@ -80,6 +98,20 @@ run_case() {
     if [ ! -f "$dir/expected.txt" ]; then
         fail "$name" "expected.txt is missing"
         return
+    fi
+    columns=
+    if [ -f "$dir/tty" ]; then
+        columns=$(grep -v '^#' "$dir/tty" | head -n 1)
+        case $columns in
+            '' | *[!0-9]*)
+                fail "$name" "tty does not give a width in columns"
+                return
+                ;;
+        esac
+        if [ ! -x "$pty_run" ]; then
+            fail "$name" "no pseudo-terminal helper: $pty_run"
+            return
+        fi
     fi
     # The case's arguments become this function's positional parameters.
     set --
@@ -104,9 +136,11 @@ run_case() {
         set -- "$@" input.md
     fi
 
-    # A fresh home and config folder for every case.
-    rm -rf "$tmp/home" "$tmp/config"
-    mkdir -p "$tmp/home" "$tmp/config/marcii/themes"
+    # A fresh copy of the case, home and config folder for every case.
+    work=$tmp/tests/golden/$name
+    rm -rf "$work" "$tmp/home" "$tmp/config" "$out/$name.out"
+    mkdir -p "$work" "$tmp/home" "$tmp/config/marcii/themes"
+    cp -R "$dir/." "$work/"
     cp "$tests/config.yaml" "$tmp/config/marcii/config.yaml"
     if [ -d "$dir/home" ]; then
         cp -R "$dir/home/." "$tmp/home/"
@@ -117,15 +151,33 @@ run_case() {
     fi
 
     (
-        cd "$dir" || exit 1
+        cd "$work" || exit 1
+        # The command is built in front of marcii's arguments: the
+        # pseudo-terminal helper, then the case's variables.
+        set -- "$marcii" "$@"
+        if [ -n "$columns" ]; then
+            set -- "$pty_run" "$columns" "$@"
+        fi
+        if [ -f env ]; then
+            while IFS= read -r line || [ -n "$line" ]; do
+                case $line in
+                    '#'* | '') ;;
+                    *) set -- "$line" "$@" ;;
+                esac
+            done < env
+        fi
         exec env -i PATH="$PATH" HOME="$tmp/home" \
             XDG_CONFIG_HOME="$tmp/config" \
             ASAN_OPTIONS="${ASAN_OPTIONS-}" \
             UBSAN_OPTIONS="${UBSAN_OPTIONS-}" \
             LSAN_OPTIONS="${LSAN_OPTIONS-}" \
-            "$marcii" "$@"
+            "$@"
     ) < /dev/null > "$out/$name.txt" 2> "$out/$name.err"
     status=$?
+    if [ -f "$work/out.txt" ]; then
+        cp "$work/out.txt" "$out/$name.out"
+    fi
+    rm -rf "$work"
 
     if [ "$status" -ne 0 ]; then
         fail "$name" "exit status $status"
@@ -152,6 +204,17 @@ run_case() {
         fail "$name" "stderr differs from ${want#$tests/golden/$name/}"
         diff -u "$want" "$tmp/err" | sed 's/^/    /'
         return
+    fi
+    if [ -f "$dir/expected.out" ]; then
+        if [ ! -f "$out/$name.out" ]; then
+            fail "$name" "out.txt was not written"
+            return
+        fi
+        if ! cmp -s "$dir/expected.out" "$out/$name.out"; then
+            fail "$name" "out.txt differs from expected.out"
+            diff -u "$dir/expected.out" "$out/$name.out" | sed 's/^/    /'
+            return
+        fi
     fi
     echo "ok - $name"
     passed=$((passed + 1))

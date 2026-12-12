@@ -1,0 +1,4 @@
+# OP-32: with no --color and the config's color auto, color is on when
+# output is a terminal, NO_COLOR is unset and TERM names a terminal that
+# shows color (OP-152).
+doc.md

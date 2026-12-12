@@ -1,0 +1,7 @@
+# One color in each form: #RRGGBB, a 256-color index and a name (OP-10,
+# OP-131).
+default: [none]
+h1: { color: "#ff8000", background: "#202020" }
+paragraph: { color: 33 }
+bold: { color: 196, background: "17" }
+italic: { color: bright_magenta }

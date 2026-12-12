@@ -1,0 +1,6 @@
+# OP-153: a terminal that reports no width leaves width.terminal auto with
+# no width at all, so the width is unlimited, as OP-30 says when no width
+# applies, and the line is not wrapped.
+--config
+config.yaml
+doc.md

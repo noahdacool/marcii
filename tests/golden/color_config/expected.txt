@@ -1,0 +1,3 @@
+[31mHi[0m
+
+some [32mtext[0m

@@ -1,0 +1,3 @@
+[33;40mTitle[0m
+
+[36mText with [0;91;40mbold[0;36m and [0;95mitalic[0;36m.[0m

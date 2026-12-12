@@ -1,0 +1,5 @@
+# OP-31, OP-32: on a terminal, with color on by default, the terminal
+# gets color and the -o file the same rows without it.
+-o
+out.txt
+doc.md

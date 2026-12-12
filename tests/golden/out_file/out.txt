@@ -1,0 +1,3 @@
+This is what out.txt held before the run. It is longer than what marcii
+writes, so if the file were not emptied first, some of it would be left
+at the end.

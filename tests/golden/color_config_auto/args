@@ -1,0 +1,7 @@
+# OP-32: --color overrides the config's color key: --color=auto with
+# color: always in the config detects, and output that is not a terminal
+# gets no color.
+--config
+config.yaml
+--color=auto
+doc.md

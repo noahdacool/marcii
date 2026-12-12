@@ -1,0 +1,6 @@
+# OP-30: output to a terminal takes width.terminal, and auto is the
+# terminal's own width, here 30 columns; width.other, 20, is for output
+# that is not a terminal.
+--config
+config.yaml
+doc.md

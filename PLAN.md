@@ -110,7 +110,7 @@ Spec references point to sections and open points (OP-NN) in `SPEC.md`.
     OP-54), which M4 could test only with unit tests, since nothing rendered
     yet.
 
-- [ ] **M10 — Output and color**
+- [x] **M10 — Output and color**
   - Depends on: M9.
   - Build: `output.c` (terminal and `-o` sinks, color forms and downgrading,
     separation between input files); `term.c` (TTY detection, width, color

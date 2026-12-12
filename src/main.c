@@ -8,13 +8,17 @@
  * set up once, then each input goes block by block through the parser
  * (markdown.c), the layout (layout.c) and the output (output.c).
  *
- * Still to come (PLAN.md): the terminal, its width and colors, and -o
- * (M10); -l, the prompts of ask, pause, live mode and standard input
- * (M11). Until M10, output is taken not to be a terminal (OP-30).
+ * The output goes to the terminal, in color when color is on, and to the
+ * -o file (output.c); term.c says whether standard output is a terminal,
+ * how wide it is and how many colors it shows.
+ *
+ * Still to come (PLAN.md): -l, the prompts of ask, pause, live mode and
+ * standard input (M11).
  */
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "arena.h"
 #include "args.h"
@@ -25,6 +29,7 @@
 #include "markdown.h"
 #include "output.h"
 #include "style.h"
+#include "term.h"
 #include "theme.h"
 #include "utf8.h"
 
@@ -156,17 +161,52 @@ static struct config_wrap run_wrap(const struct options *opts,
 }
 
 /*
- * OP-30: the width. A width in the wrap setting replaces the one the
- * output would have (§ Wrapping). Otherwise, until M10 can tell a terminal
- * and measure it, output is taken not to be a terminal, so width.other
- * applies. 0 is no limit.
+ * OP-30: the width, 0 for no limit. A width in the wrap setting replaces
+ * the one the output would have (§ Wrapping). Otherwise output to a
+ * terminal, when tty is 1, takes width.terminal, auto being the
+ * terminal's own width, and other output width.other. OP-153: a terminal
+ * that reports no width leaves the width unlimited, as when no width
+ * applies at all.
  */
-static int run_width(const struct config_wrap *w, const struct config *cfg)
+static int run_width(const struct config_wrap *w, const struct config *cfg,
+                     int tty)
 {
     if (w->width > 0) {
         return w->width;
     }
-    return cfg->width.other;
+    if (!tty) {
+        return cfg->width.other;
+    }
+    if (cfg->width.terminal != CONFIG_WIDTH_AUTO) {
+        return cfg->width.terminal;
+    }
+    return term_width(STDOUT_FILENO);
+}
+
+/*
+ * OP-32: whether the terminal output is in color. --color decides, else
+ * the config's color key; auto turns color on when standard output is a
+ * terminal, when tty is 1, and the environment allows it.
+ */
+static int run_color(const struct options *opts, const struct config *cfg,
+                     int tty)
+{
+    enum config_color c = cfg->color;
+
+    switch (opts->color) {
+    case ARGS_COLOR_UNSET:
+        break;
+    case ARGS_COLOR_AUTO:
+        c = CONFIG_COLOR_AUTO;
+        break;
+    case ARGS_COLOR_ALWAYS:
+        c = CONFIG_COLOR_ALWAYS;
+        break;
+    case ARGS_COLOR_NEVER:
+        c = CONFIG_COLOR_NEVER;
+        break;
+    }
+    return term_color(c, tty);
 }
 
 /*
@@ -185,15 +225,25 @@ static void render(const struct options *opts, const struct config *cfg,
     struct layout_sink sink;
     struct layout lay;
     struct output out;
+    int tty = term_is_tty(STDOUT_FILENO);
     size_t i;
 
-    if (opts->out != NULL) {
-        diag_error(DIAG_EXIT_RUNTIME, "not built yet: -o");
-        return;
-    }
     if (opts->example && opts->example_text == NULL) {
         diag_error(DIAG_EXIT_RUNTIME, "not built yet: live mode (-e with "
                    "no text)");
+        return;
+    }
+
+    /*
+     * Output always goes to the terminal (Settled), in color when color is
+     * on (OP-32), in the colors the terminal shows (OP-10). OP-31, OP-154:
+     * the -o file is opened, and emptied, before anything is asked or
+     * rendered; when it cannot be, the run stops here.
+     */
+    output_open(&out, stdout, run_color(opts, cfg, tty), term_depth());
+    if (opts->out != NULL
+        && !output_file(&out, opts->out, opts->inputs, opts->input_count)) {
+        output_close(&out);
         return;
     }
 
@@ -211,12 +261,11 @@ static void render(const struct options *opts, const struct config *cfg,
                NULL);
 
     wrap = run_wrap(opts, cfg, setup);
-    lo.width = run_width(&wrap, cfg);
+    lo.width = run_width(&wrap, cfg, tty);
     lo.wrap = wrap.modes;
     lo.indent_columns = cfg->indent.columns;
     lo.align = cfg->align;
 
-    output_open(&out, stdout);
     output_sink(&out, &sink);
     layout_open(&lay, &styles, &lo, &sink);
 
@@ -229,7 +278,7 @@ static void render(const struct options *opts, const struct config *cfg,
                      strlen(opts->example_text));
         arena_free(&a);
     }
-    for (i = 0; i < opts->input_count && !out.failed; i++) {
+    for (i = 0; i < opts->input_count && !output_failed(&out); i++) {
         const char *path = opts->inputs[i];
         struct arena a;
         char *text;

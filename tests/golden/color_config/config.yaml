@@ -1,0 +1,5 @@
+font_paths: []
+theme_paths: [themes]
+default_theme: theme
+width: { terminal: 80, other: 80 }
+color: always
