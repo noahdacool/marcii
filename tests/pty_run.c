@@ -18,7 +18,8 @@
  * it does not echo what is typed, so the output holds only what PROGRAM
  * writes. Standard input and standard error are passed on as they are.
  * With -s, PROGRAM's standard output goes to FILE instead, and the
- * terminal is only its controlling terminal, /dev/tty.
+ * terminal is only its controlling terminal, /dev/tty, of which PROGRAM
+ * inherits an open descriptor.
  *
  * KEYS is a file of steps, one per line, done in order while PROGRAM runs:
  *
@@ -473,7 +474,12 @@ static int run_on_terminal(long columns, const char *keys,
         } else if (dup2(slave, STDOUT_FILENO) < 0) {
             fail("dup2");
         }
-        if (slave != STDOUT_FILENO) {
+        /*
+         * With -s, PROGRAM keeps the descriptor, so that the terminal stays
+         * open until PROGRAM ends, as it does when it is PROGRAM's standard
+         * output: pty_run takes the terminal closing for PROGRAM's end.
+         */
+        if (out_file == NULL && slave != STDOUT_FILENO) {
             close(slave);
         }
         execvp(argv[0], argv);
