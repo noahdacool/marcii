@@ -12,11 +12,12 @@
  * to the widest, so the descriptions line up. A character that cannot be
  * shown, such as a newline, a tab or ESC, and a byte that is not UTF-8,
  * shows as a space, so an entry stays on one line and cannot change the
- * terminal's state. A line is chopped at the width it is given.
+ * terminal's state. A line is chopped at the width it is given, and does
+ * not end with blanks.
  *
  * A prompt (Settled; OP-42, OP-50, OP-55, OP-160) writes to the terminal,
  * /dev/tty, and reads the answer from it, so it works when standard input
- * or output is redirected:
+ * or output is redirected. With 40 themes and list_limit.themes at 2:
  *
  *     Themes:
  *      1  dark   Bold headings, quiet body text
@@ -69,8 +70,8 @@ void prompt_columns(const struct prompt_list *list,
  * two spaces, the name, then, when there is a description, the name padded
  * to cols->name columns, two spaces and the description. The line is
  * chopped at width columns, or not at all for 0; a wide character that
- * would cross the width is left out. Returns it from a, NUL-terminated,
- * without a newline.
+ * would cross the width is left out; and blanks at its end are dropped.
+ * Returns it from a, NUL-terminated, without a newline.
  */
 char *prompt_line(const struct prompt_list *list,
                   const struct prompt_columns *cols, size_t i,

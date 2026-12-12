@@ -68,7 +68,10 @@ Use this format for each entry:
   - Ctrl+D on an empty answer: (a) the prompt ends, and `ask` is skipped
     with a warning, `no theme was chosen; skipping ask`, so the next entry
     is tried; (b) the question is asked again; (c) the run ends. Text
-    typed before Ctrl+D counts as the answer, as with Enter.
+    typed before Ctrl+D counts as the answer, as with Enter: as in live
+    mode, the terminal takes Ctrl+D twice to end a line that holds text
+    (OP-41), and the prompt then ends the line itself, as Enter would
+    have.
   - Ctrl+C: (a) the run ends at once with code 130, as OP-74 says of
     Ctrl+C; (b) as Ctrl+D.
 - Recommendation: (a) for each: both cases work like an unavailable
@@ -92,8 +95,9 @@ Use this format for each entry:
 - Options:
   - Columns: (a) the number right-aligned to the widest number, two
     spaces, the name padded to the widest name, two spaces, the
-    description; a line without a description ends after its name.
-    (b) Tabs between the columns.
+    description; a line without a description ends after its name, and
+    no line ends with blanks, even where the chop leaves one, as no
+    rendered row does. (b) Tabs between the columns.
   - `-l all`, or `-l fonts,themes`: (a) the fonts, then a blank line, then
     the themes, each list under a heading, `Fonts:` and `Themes:`, and a
     single list with no heading, so its lines can be read by a script;

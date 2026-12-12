@@ -169,6 +169,13 @@ char *prompt_line(const struct prompt_list *list,
         put_spaces(&l, 2);
         put_text(&l, description);
     }
+    /*
+     * OP-162: a line does not end with blanks, as rendered rows do not,
+     * even where the chop or a character shown as a space leaves one.
+     */
+    while (l.len > 0 && l.buf[l.len - 1] == ' ') {
+        l.buf[--l.len] = '\0';
+    }
     return l.buf;
 }
 
@@ -221,7 +228,8 @@ long prompt_parse(const char *s, size_t len, size_t count)
 
 /* How reading one answer ended. */
 enum answer {
-    ANSWER_LINE,       /* a line, in buf */
+    ANSWER_LINE,       /* a line ended by Enter, in buf */
+    ANSWER_UNENDED,    /* a line ended by Ctrl+D, in buf */
     ANSWER_END,        /* Ctrl+D on an empty line, or no more input */
     ANSWER_INTERRUPTED /* Ctrl+C */
 };
@@ -229,7 +237,9 @@ enum answer {
 /*
  * Reads one line from the terminal into buf, without its newline. A line
  * that does not fit is kept as ANSWER_MAX + 1 bytes, too long for any
- * number. Ctrl+D after some text ends the line, as Enter does.
+ * number. OP-161: Ctrl+D after some text ends the line, as Enter does; the
+ * terminal hands that text over at the first Ctrl+D, so it takes two, as
+ * in live mode (OP-41).
  */
 static enum answer read_answer(struct term_tty *tty, char *buf, size_t *len)
 {
@@ -243,7 +253,7 @@ static enum answer read_answer(struct term_tty *tty, char *buf, size_t *len)
             return ANSWER_INTERRUPTED;
         }
         if (got <= 0) {
-            return got == 0 && *len > 0 ? ANSWER_LINE : ANSWER_END;
+            return got == 0 && *len > 0 ? ANSWER_UNENDED : ANSWER_END;
         }
         for (i = 0; i < got; i++) {
             if (chunk[i] == '\n' || chunk[i] == '\r') {
@@ -323,6 +333,10 @@ enum prompt_result prompt_ask(struct term_tty *tty, const char *heading,
         say(tty, ask);
         switch (read_answer(tty, buf, &len)) {
         case ANSWER_LINE:
+            break;
+        case ANSWER_UNENDED:
+            /* OP-161: Enter did not end the line; the prompt does. */
+            say(tty, "\n");
             break;
         case ANSWER_END:
             /* The cursor is left after the question: end its line. */
