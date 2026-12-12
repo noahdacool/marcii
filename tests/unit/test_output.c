@@ -1,17 +1,25 @@
 /*
  * Unit tests for src/output.c: rows of cells to plain text and to color,
- * downgrading colors, and the -o file (SPEC.md § Color and output; OP-10,
- * OP-31, OP-32, OP-144, OP-150, OP-154, OP-155).
+ * downgrading colors, the -o file and pauses (SPEC.md § Color and output;
+ * § Directives, pause; OP-10, OP-24, OP-31, OP-32, OP-64, OP-144, OP-150,
+ * OP-154, OP-155, OP-164).
  *
  * A case writes rows through the sink that the layout uses, to temporary
- * files, and compares what was written with what it expects. Cases that
- * print an error run in a child process, so the real stderr is checked.
+ * files, and compares what was written with what it expects. A pause
+ * writes to a pseudo-terminal this program opens itself. Cases that print
+ * an error, or press Ctrl+C, run in a child process, so the real stderr
+ * is checked.
  */
 #include <errno.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <sys/stat.h>
+#include <termios.h>
 #include <unistd.h>
 
 #include "diag.h"
@@ -702,6 +710,295 @@ static void test_failures(void)
     unlink(path);
 }
 
+/* ------------------------------------------------------------------ */
+/* Pauses (OP-24, OP-64, OP-164).                                       */
+
+static void expect_prompt_rows(const size_t *widths, size_t n, int columns,
+                               size_t want, const char *name)
+{
+    struct layout_row lines[8];
+    size_t i;
+
+    for (i = 0; i < n; i++) {
+        lines[i].cells = NULL;
+        lines[i].n = widths[i];
+    }
+    unit_check_long(&u, (long)output_prompt_rows(lines, n, columns),
+                    (long)want, name);
+}
+
+static void test_prompt_rows(void)
+{
+    static const size_t one[] = { 14 };
+    static const size_t two[] = { 14, 0 };
+    static const size_t wrapped[] = { 36, 20, 4 };
+    static const size_t last_wrapped[] = { 41 };
+    static const size_t twice[] = { 40 };
+    static const size_t unknown[] = { 100, 3 };
+
+    expect_prompt_rows(one, 0, 80, 0, "OP-164: no prompt reaches no row");
+    expect_prompt_rows(one, 1, 80, 0,
+                       "OP-164: a prompt of one line reaches no row above "
+                       "the cursor's");
+    expect_prompt_rows(two, 2, 80, 1,
+                       "OP-164: each line above the cursor's takes a row, an "
+                       "empty one too");
+    expect_prompt_rows(wrapped, 3, 20, 3,
+                       "OP-164: a line the terminal wraps takes a row for "
+                       "each width it fills; one exactly as wide takes one");
+    expect_prompt_rows(last_wrapped, 1, 20, 2,
+                       "OP-164: the cursor's line, wrapped, reaches up the "
+                       "rows above its last");
+    expect_prompt_rows(twice, 1, 20, 1,
+                       "OP-164: a line twice as wide as the terminal takes "
+                       "two rows, the cursor waiting at the last column");
+    expect_prompt_rows(unknown, 2, 0, 1,
+                       "OP-164: with no width known, each line is one row");
+}
+
+/* A terminal for a pause: both sides, and a stream on the terminal side. */
+struct pause_pty {
+    int master;
+    int fd;
+    FILE *fp;
+};
+
+/*
+ * Opens a pseudo-terminal 20 columns wide that neither echoes what is
+ * typed nor changes what is written. Returns 1, or 0 after printing why.
+ */
+static int open_pause_pty(struct pause_pty *pp)
+{
+    struct winsize ws;
+    struct termios tio;
+    const char *name;
+
+    pp->master = posix_openpt(O_RDWR | O_NOCTTY);
+    if (pp->master < 0 || grantpt(pp->master) != 0
+        || unlockpt(pp->master) != 0
+        || (name = ptsname(pp->master)) == NULL) {
+        printf("cannot open a pseudo-terminal: %s\n", strerror(errno));
+        return 0;
+    }
+    pp->fd = open(name, O_RDWR | O_NOCTTY);
+    if (pp->fd < 0 || tcgetattr(pp->fd, &tio) != 0) {
+        printf("%s: %s\n", name, strerror(errno));
+        return 0;
+    }
+    tio.c_oflag &= ~(tcflag_t)OPOST;
+    tio.c_lflag &= ~(tcflag_t)(ECHO | ECHONL);
+    tio.c_lflag |= ICANON;
+    memset(&ws, 0, sizeof ws);
+    ws.ws_col = 20;
+    ws.ws_row = 24;
+    if (tcsetattr(pp->fd, TCSANOW, &tio) != 0
+        || ioctl(pp->fd, TIOCSWINSZ, &ws) != 0) {
+        printf("setting up %s: %s\n", name, strerror(errno));
+        return 0;
+    }
+    pp->fp = fdopen(dup(pp->fd), "w");
+    if (pp->fp == NULL) {
+        printf("fdopen: %s\n", strerror(errno));
+        return 0;
+    }
+    return 1;
+}
+
+/*
+ * What the terminal was given, read from its other side into buf until
+ * nothing more comes for a tenth of a second.
+ */
+static void read_written(int master, char *buf, size_t size)
+{
+    size_t len = 0;
+
+    while (len + 1 < size) {
+        struct pollfd p;
+        ssize_t n;
+
+        p.fd = master;
+        p.events = POLLIN;
+        p.revents = 0;
+        if (poll(&p, 1, 100) <= 0) {
+            break;
+        }
+        n = read(master, buf + len, size - 1 - len);
+        if (n <= 0) {
+            break;
+        }
+        len += (size_t)n;
+    }
+    buf[len] = '\0';
+}
+
+/* Prints what the terminal was given, with escapes for what is unseen. */
+static void print_written(int master)
+{
+    char buf[256];
+    size_t i;
+
+    read_written(master, buf, sizeof buf);
+    for (i = 0; buf[i] != '\0'; i++) {
+        if (buf[i] == '\n') {
+            fputs("\\n", stdout);
+        } else if (buf[i] == '\r') {
+            fputs("\\r", stdout);
+        } else if (buf[i] == '\033') {
+            fputs("\\e", stdout);
+        } else {
+            putchar(buf[i]);
+        }
+    }
+    putchar('\n');
+}
+
+/* How a pause case is set up. */
+struct pause_case {
+    int terminal;  /* standard output is the terminal, not a file */
+    int has_tty;   /* there is a /dev/tty to read keys from */
+    int static_mode;
+    const char *keys; /* typed ahead */
+    int pauses;       /* how many pauses */
+};
+
+/*
+ * Pauses with the prompt "Press" over an empty line, as pc says, then
+ * prints "done" and what the terminal was given.
+ */
+static int pause_child(void *arg)
+{
+    const struct pause_case *pc = arg;
+    struct pause_pty pp;
+    struct term_tty tty;
+    struct output o;
+    struct layout_sink sink;
+    struct layout_cell cells[MAX_CELLS];
+    struct layout_row lines[2];
+    FILE *fp;
+    int i;
+
+    if (!open_pause_pty(&pp)) {
+        return 1;
+    }
+    fp = pc->terminal ? pp.fp : tmpfile();
+    if (fp == NULL) {
+        printf("tmpfile: %s\n", strerror(errno));
+        return 1;
+    }
+    if (pc->keys != NULL) {
+        if (write(pp.master, pc->keys, strlen(pc->keys))
+            != (ssize_t)strlen(pc->keys)) {
+            printf("write: %s\n", strerror(errno));
+            return 1;
+        }
+    }
+    term_tty_use(&tty, pc->has_tty ? pp.fd : -1);
+    output_open(&o, fp, 0, TERM_DEPTH_16);
+    output_pauses(&o, &tty, pc->static_mode);
+    output_sink(&o, &sink);
+    lines[0].cells = cells;
+    lines[0].n = cells_of("Press", NULL, cells);
+    lines[1].cells = NULL;
+    lines[1].n = 0;
+    for (i = 0; i < pc->pauses; i++) {
+        sink.pause(sink.ctx, lines, 2);
+    }
+    output_close(&o);
+    printf("done ");
+    print_written(pp.master);
+    return diag_finish();
+}
+
+/* Runs a pause case in a child process and checks what it did. */
+static void expect_pause(const struct pause_case *pc, int status,
+                         const char *out, const char *err,
+                         const char *name)
+{
+    struct unit_child c;
+
+    unit_run(&c, pause_child, (void *)pc, 0);
+    if (!unit_check(&u,
+                    c.status == status && strcmp(c.out, out) == 0
+                        && strcmp(c.err, err) == 0,
+                    "%s", name)) {
+        unit_detail("exit status %d, want %d", c.status, status);
+        unit_detail_string("stdout     ", c.out);
+        unit_detail_string("want stdout", out);
+        unit_detail_string("stderr     ", c.err);
+        unit_detail_string("want stderr", err);
+    }
+    unit_child_free(&c);
+}
+
+/* What a Ctrl+C case wrote, read by its parent from the same terminal. */
+static int interrupted_pause_child(void *arg)
+{
+    struct pause_pty *pp = arg;
+    struct term_tty tty;
+    struct output o;
+    struct layout_sink sink;
+    struct layout_cell cells[MAX_CELLS];
+    struct layout_row line;
+
+    term_catch_interrupt();
+    raise(SIGINT);
+    term_tty_use(&tty, pp->fd);
+    output_open(&o, pp->fp, 0, TERM_DEPTH_16);
+    output_pauses(&o, &tty, 0);
+    output_sink(&o, &sink);
+    line.cells = cells;
+    line.n = cells_of("Press", NULL, cells);
+    sink.pause(sink.ctx, &line, 1);
+    printf("not ended\n");
+    return 0;
+}
+
+static void test_pauses(void)
+{
+    static const struct pause_case on_terminal = { 1, 1, 0, " ", 1 };
+    static const struct pause_case to_file = { 0, 1, 0, NULL, 1 };
+    static const struct pause_case static_mode = { 1, 1, 1, NULL, 1 };
+    static const struct pause_case no_tty = { 1, 0, 0, NULL, 2 };
+    struct pause_pty pp;
+    struct unit_child c;
+    char got[64];
+
+    expect_pause(&on_terminal, 0, "done Press\\n\\r\\e[1A\\e[J\n", "",
+                 "OP-24, OP-164: on a terminal, a pause shows its prompt, "
+                 "waits for a key, typed ahead here, then erases the prompt");
+    expect_pause(&to_file, 0, "done \n", "",
+                 "OP-24: a pause is skipped when output is not a terminal");
+    expect_pause(&static_mode, 0, "done \n", "",
+                 "OP-64: --static skips a pause on a terminal");
+    expect_pause(&no_tty, 0, "done \n",
+                 "marcii: warning: cannot pause without a terminal to read "
+                 "keys from; skipping pauses\n",
+                 "OP-164: with no /dev/tty to read keys from, pauses are "
+                 "skipped, with one warning");
+
+    if (!open_pause_pty(&pp)) {
+        unit_check(&u, 0, "a pseudo-terminal for Ctrl+C while paused");
+        return;
+    }
+    unit_run(&c, interrupted_pause_child, &pp, 0);
+    fflush(pp.fp);
+    if (!unit_check(&u, c.status == 130 && c.out[0] == '\0'
+                            && c.err[0] == '\0',
+                    "OP-74: Ctrl+C while paused ends the run at once with "
+                    "code 130")) {
+        unit_detail("exit status %d", c.status);
+        unit_detail_string("stdout", c.out);
+        unit_detail_string("stderr", c.err);
+    }
+    unit_child_free(&c);
+    read_written(pp.master, got, sizeof got);
+    unit_check_string(&u, got, "Press\r\033[J",
+                      "OP-164: Ctrl+C while paused erases the prompt first");
+    fclose(pp.fp);
+    close(pp.fd);
+    close(pp.master);
+}
+
 /*
  * Makes tmp in $TMPDIR or /tmp. mkdtemp is POSIX, but macOS declares it
  * only outside strict POSIX mode, so this tries names made of the process
@@ -755,6 +1052,8 @@ int main(void)
     test_file();
     test_file_errors();
     test_failures();
+    test_prompt_rows();
+    test_pauses();
     status = unit_end(&u);
     path_in_tmp(path, sizeof path, "out.txt");
     unlink(path);
