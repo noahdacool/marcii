@@ -187,8 +187,8 @@ struct scase {
                                      default, [Standard] */
     const char *const *markers;   /* the config's list_marker; NULL: the
                                      built-in ["*"] */
-    const char *answer;           /* the font -f ask chooses; NULL: no
-                                     terminal */
+    const char *answer;           /* the font -f ask chooses; NULL: none
+                                     (OP-161) */
     int no_ask;                   /* no prompt at all */
     const char *const *keys;      /* keys to look up, printing the key only */
     const char *const *styles;    /* keys to look up, printing the style */
@@ -258,12 +258,18 @@ struct asker {
     const char *answer;
 };
 
-/* A prompt that answers with the font a case names (OP-42). */
+/*
+ * A prompt that answers with the font a case names (OP-42), or with none,
+ * after the warning a prompt gives then, as one ended by Ctrl+D (OP-161).
+ */
 static const char *fake_ask(void *ctx, struct fontdb *db)
 {
     struct asker *a = ctx;
 
     printf("asked: %zu fonts\n", db->count);
+    if (a->answer == NULL) {
+        diag_warn("no font was chosen; skipping ask");
+    }
     return a->answer;
 }
 
@@ -549,13 +555,14 @@ static void test_default_font(void)
            "asked: 7 fonts\n"
            "default font: Small:full\n",
            NO_WARNINGS);
-    expect("OP-42: with no terminal, -f ask is skipped with a warning, like "
-           "an unavailable font",
+    expect("OP-161: a prompt that gives no font is skipped, with its own "
+           "warning and no other, and the next font is tried",
            &(struct scase){ .fonts = "ask,Big", .answer = NULL },
            "asked: 7 fonts\n"
            "default font: Big\n",
-           W "cannot ask for a font without a terminal; skipping ask\n");
-    expect("OP-42: so is -f ask when marcii has no prompt at all",
+           W "no font was chosen; skipping ask\n");
+    expect("OP-42: with no terminal, so no prompt at all, -f ask is skipped "
+           "with a warning, like an unavailable font",
            &(struct scase){ .fonts = "ask", .no_ask = 1 },
            "default font: Standard\n",
            W "cannot ask for a font without a terminal; skipping ask\n");

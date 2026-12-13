@@ -1,0 +1,4 @@
+# Only the built-in Standard font, and the terminal's own width.
+font_paths: []
+width:
+  terminal: auto

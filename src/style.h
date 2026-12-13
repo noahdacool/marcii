@@ -119,9 +119,10 @@ struct style_spacing {
 };
 
 /*
- * Asks the user to choose a font for -f ask (OP-42), as prompt.c will from
- * M11: a numbered list of db's fonts. Returns the name of the font chosen,
- * or NULL when there is no terminal to ask on.
+ * Asks the user to choose a font for -f ask (OP-42), as prompt.c does: a
+ * numbered list of db's fonts. It may read the fonts it lists, for their
+ * descriptions. Returns the name of the font chosen, or NULL when none was
+ * chosen, after a warning that says why (OP-161).
  */
 typedef const char *(*style_ask_fn)(void *ctx, struct fontdb *db);
 
@@ -145,9 +146,10 @@ struct styles {
  * Resolves the default font (§ Architecture, run sequence, step 6) from
  * fonts[0 .. font_count), -f's list, the theme's default list and cfg's
  * default_font, and prepares the styles of theme. ask answers -f ask; with
- * ask NULL, or when it returns NULL, ask is skipped with a warning, as an
- * unavailable font is (OP-42). theme, cfg and db must outlive s. Free s
- * with style_close.
+ * ask NULL, there is no terminal, and ask is skipped with a warning, as an
+ * unavailable font is (OP-42); when it returns NULL, ask is skipped, and
+ * ask has said why (OP-161). theme, cfg and db must outlive s. Free s with
+ * style_close.
  */
 void style_open(struct styles *s, const struct theme *theme,
                 const struct args_font *fonts, size_t font_count,

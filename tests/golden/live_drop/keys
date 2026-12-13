@@ -1,0 +1,4 @@
+send Kept\n\x04
+wait Kept\n
+send Dropped\n
+send \x03

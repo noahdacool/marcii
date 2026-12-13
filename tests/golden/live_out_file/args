@@ -1,0 +1,7 @@
+# OP-41: with -o, only rendered output goes to the file, not the typed
+# text. OP-165: the batches are spaced in the file as on the terminal.
+-e
+-f
+none
+-o
+out.txt

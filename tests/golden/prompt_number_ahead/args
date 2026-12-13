@@ -1,0 +1,5 @@
+# Settled: with no -t or -a, the config's ask_for_theme: yes asks for the
+# theme. OP-160: the answer may be the number of any theme, shown yet or
+# not: with list_limit.themes at 1 only alpha is shown, and 3 picks gamma.
+--config
+conf/config.yaml

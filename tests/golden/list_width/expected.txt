@@ -1,0 +1,8 @@
+Fonts:
+1  Big       Big: a font made
+2  Slant     Slant: a font mad
+3  Small     Small: a font mad
+4  Standard  Standard by Glenn
+
+Themes:
+1  theme  Wide characters, 漢

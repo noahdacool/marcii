@@ -377,12 +377,120 @@ static void on_row(void *ctx, const struct layout_cell *cells, size_t n)
     write_row(o, &o->file, cells, n);
 }
 
-/* Until M11 builds the pause prompt (OP-24), a pause prints nothing. */
-static void on_pause(void *ctx, const char *prompt, size_t len)
+/* ------------------------------------------------------------------ */
+/* Pauses (OP-24, OP-64, OP-164).                                       */
+
+/* Flushes s; a failure is reported once, as for a write. */
+static void flush_stream(struct output_stream *s)
 {
-    (void)ctx;
-    (void)prompt;
-    (void)len;
+    if (!s->failed && fflush(s->fp) != 0) {
+        fail(s);
+    }
+}
+
+size_t output_prompt_rows(const struct layout_row *lines, size_t nlines,
+                          int columns)
+{
+    size_t up = 0;
+    size_t i;
+
+    for (i = 0; i < nlines; i++) {
+        size_t rows = 1;
+
+        /*
+         * A line the terminal wraps takes more rows. One exactly as wide as
+         * the terminal takes one: the cursor waits at its last column.
+         */
+        if (columns > 0 && lines[i].n > 0) {
+            rows = (lines[i].n - 1) / (size_t)columns + 1;
+        }
+        /* The cursor is on the last row of the last line. */
+        up += i + 1 < nlines ? rows : rows - 1;
+    }
+    return up;
+}
+
+/*
+ * Writes the prompt to s: each line's cells as they are, the blanks that
+ * end it included, since the last line places the cursor (OP-164), and no
+ * newline after the last line, where the cursor waits.
+ */
+static void write_prompt(struct output_stream *s,
+                         const struct layout_row *lines, size_t nlines)
+{
+    size_t i;
+    size_t c;
+
+    for (i = 0; i < nlines; i++) {
+        if (i > 0) {
+            put(s, "\n", 1);
+        }
+        for (c = 0; c < lines[i].n; c++) {
+            const struct layout_cell *cell = &lines[i].cells[c];
+            char buf[UTF8_MAX];
+
+            if (cell->ch != RENDER_TAIL) {
+                put(s, buf, utf8_encode(cell->ch, buf));
+            }
+            if (cell->marks != NULL) {
+                put(s, cell->marks, strlen(cell->marks));
+            }
+        }
+    }
+}
+
+/*
+ * OP-164: erases a prompt: back to the first column of its first row, then
+ * everything to the end of the screen cleared (ESC [ J).
+ */
+static void erase_prompt(struct output_stream *s,
+                         const struct layout_row *lines, size_t nlines)
+{
+    char buf[32];
+    size_t up;
+
+    if (nlines == 0) {
+        return;
+    }
+    up = output_prompt_rows(lines, nlines, term_width(fileno(s->fp)));
+    put(s, "\r", 1);
+    if (up > 0) {
+        put(s, buf, (size_t)snprintf(buf, sizeof buf, "\033[%zuA", up));
+    }
+    put(s, "\033[J", 3);
+}
+
+static void on_pause(void *ctx, const struct layout_row *lines,
+                     size_t nlines)
+{
+    struct output *o = ctx;
+    struct output_stream *s = &o->term;
+    int key;
+
+    /*
+     * OP-24: a pause applies unless output is piped or redirected; OP-64:
+     * --static skips it on a terminal too.
+     */
+    if (!o->pause || s->failed) {
+        return;
+    }
+    if (o->tty == NULL || o->tty->fd < 0) {
+        diag_warn("cannot pause without a terminal to read keys from; "
+                  "skipping pauses");
+        return;
+    }
+    /* The prompt goes to the terminal alone: the -o file never has it. */
+    write_prompt(s, lines, nlines);
+    flush_stream(s);
+    /* Settled: the pause stops until Enter or Space is pressed. */
+    key = term_tty_wait_key(o->tty, "\r\n ");
+    /* After the key press, the prompt is erased (OP-24). */
+    erase_prompt(s, lines, nlines);
+    flush_stream(s);
+    /* OP-74: Ctrl+C while paused ends the run at once with code 130. */
+    if (key == TERM_INTERRUPTED) {
+        diag_exit_interrupted();
+    }
 }
 
 void output_open(struct output *o, FILE *fp, int color,
@@ -397,6 +505,18 @@ void output_open(struct output *o, FILE *fp, int color,
     o->file.color = 0;
     o->file.failed = 0;
     o->depth = depth;
+    o->pause = 0;
+    o->tty = NULL;
+}
+
+void output_pauses(struct output *o, struct term_tty *tty, int static_mode)
+{
+    /*
+     * OP-24: pauses apply when output is a terminal, -o or not. OP-64:
+     * --static applies the rules of output that is not a terminal.
+     */
+    o->pause = term_is_tty(fileno(o->term.fp)) && !static_mode;
+    o->tty = tty;
 }
 
 /* Whether input, a file name or "-" for standard input, is the file st. */
@@ -484,11 +604,17 @@ int output_failed(const struct output *o)
     return o->term.failed && (o->file.fp == NULL || o->file.failed);
 }
 
+void output_flush(struct output *o)
+{
+    flush_stream(&o->term);
+    if (o->file.fp != NULL) {
+        flush_stream(&o->file);
+    }
+}
+
 int output_close(struct output *o)
 {
-    if (!o->term.failed && fflush(o->term.fp) != 0) {
-        fail(&o->term);
-    }
+    flush_stream(&o->term);
     if (o->file.fp != NULL) {
         if (fclose(o->file.fp) != 0) {
             fail(&o->file);

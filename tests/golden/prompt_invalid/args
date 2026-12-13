@@ -1,0 +1,8 @@
+# OP-42, OP-160: invalid input asks the question again, under the list
+# already shown: text that is not a number, a number out of range, two
+# numbers, a sign, and Enter alone once every entry is shown (OP-55). An
+# answer may have blanks around it: " <tab>3 " picks gamma. The terminal
+# does not echo, so each question follows the one before on its line.
+--config
+conf/config.yaml
+-a

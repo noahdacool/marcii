@@ -1,0 +1,5 @@
+wait Press Space...
+# Other keys are ignored: nothing is written.
+send xq\e
+quiet 300
+send \x20

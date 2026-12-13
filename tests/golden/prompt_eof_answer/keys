@@ -1,0 +1,6 @@
+wait Theme number (1-3): 
+# The first Ctrl+D hands 2 over, without ending the line; the second ends
+# it.
+send 2\x04
+quiet 300
+send \x04

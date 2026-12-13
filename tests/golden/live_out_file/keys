@@ -1,0 +1,5 @@
+send First\n\x04
+wait First\n
+send Second\n\x04
+wait Second\n
+send \x03

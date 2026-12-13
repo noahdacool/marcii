@@ -1,0 +1,7 @@
+# OP-164: the prompt is not wrapped or chopped; the terminal wraps a line
+# wider than itself, so the erasing counts the rows each line takes at its
+# width, 20 columns here: 2 for the first line, 1 for the second, which
+# is exactly as wide as the terminal, and the cursor's row for the last.
+# So it goes up 3 rows (ESC [ 3 A).
+-f
+none

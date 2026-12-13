@@ -1,0 +1,11 @@
+# OP-163: -w's width chops -l's lines, here 30 columns, though the
+# config's width.other is 80; its modes play no part. OP-39: a wide
+# character that would cross the width is left out, and no line ends
+# with a blank (OP-162). OP-162: -l themes,fonts is -l all: the fonts
+# come first.
+-l
+themes,fonts
+-w
+char,30
+-p
+../../fonts

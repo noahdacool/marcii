@@ -1,0 +1,9 @@
+# The themes of conf/themes/, each drawing its own name as its rule.
+font_paths: []
+theme_paths: [themes]
+width:
+  terminal: 80
+  other: 80
+ask_for_theme: yes
+list_limit:
+  themes: 1

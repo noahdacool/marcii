@@ -1260,14 +1260,18 @@ static const struct theme *try_entry(const struct resolver *rs,
         return theme_none();
     }
     if (strcmp(name, "ask") == 0) {
-        e = rs->ask != NULL ? rs->ask(rs->ask_ctx, rs->idx) : NULL;
         /*
          * OP-42: with no terminal at all, ask is skipped with a warning,
          * like an unavailable theme.
          */
-        if (e == NULL) {
+        if (rs->ask == NULL) {
             diag_warn("cannot ask for a theme without a terminal; skipping "
                       "ask");
+            return NULL;
+        }
+        /* OP-161: a prompt that gives no theme has said why. */
+        e = rs->ask(rs->ask_ctx, rs->idx);
+        if (e == NULL) {
             return NULL;
         }
         return theme_index_load(rs->idx, e);

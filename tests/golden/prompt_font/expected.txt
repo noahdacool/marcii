@@ -1,0 +1,7 @@
+Fonts:
+1  Big       Big: a font made for marcii's golden tests, not one of FIGlet's.
+2  Slant     Slant: a font made for marcii's golden tests, not one of FIGlet's.
+3  Small     Small: a font made for marcii's golden tests, not one of FIGlet's.
+4  Standard  Standard by Glenn Chappell & Ian Chai 3/93 -- based on Frank's .sig
+Font number (1-4): Hi
+--

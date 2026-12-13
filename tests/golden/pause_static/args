@@ -1,0 +1,9 @@
+# OP-64, OP-65: --static applies the rules of output that is not a
+# terminal while on one: the pause is skipped, and nothing waits for a
+# key, while align still applies, After going to the right edge of the
+# 40 columns.
+--static
+-f
+none
+-w
+40

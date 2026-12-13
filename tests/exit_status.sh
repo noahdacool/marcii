@@ -4,9 +4,11 @@
 #
 #   sh tests/exit_status.sh MARCII
 #
-# Each case runs MARCII in a clean environment, as tests/run.sh does, and
-# passes when it exits with the expected status and prints the expected
-# text on stderr. The golden tests cover what goes to stdout.
+# Each case runs MARCII in a clean environment with no terminal at all, as
+# tests/run.sh does, through tests/pty_run.c's "pty_run none": $PTY_RUN,
+# else pty_run in MARCII's folder. A case passes when marcii exits with the
+# expected status and prints the expected text on stderr. The golden tests
+# cover what goes to stdout, and what marcii does on a terminal.
 
 set -u
 
@@ -23,6 +25,11 @@ if [ ! -x "$marcii" ]; then
     echo "tests/exit_status.sh: $marcii: not an executable file" >&2
     exit 2
 fi
+pty_run=${PTY_RUN:-$(dirname "$marcii")/pty_run}
+if [ ! -x "$pty_run" ]; then
+    echo "tests/exit_status.sh: $pty_run: no pseudo-terminal helper" >&2
+    exit 2
+fi
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/marcii-exit.XXXXXX") || exit 1
 trap 'rm -rf "$tmp"' EXIT
@@ -31,25 +38,43 @@ trap 'exit 130' INT TERM
 passed=0
 failed=0
 
-# Runs marcii with the given arguments; stdout goes to $tmp/out, stderr to
-# $tmp/err, and the exit status to $status. With CLOSED_STDOUT=1, stdout is
-# closed instead. A shell that env starts closes it, right before marcii
-# runs: env itself may not get a closed stdout, because a Rust env, such as
-# uutils' on Ubuntu 26.04, reopens it on /dev/null when it starts.
+# Runs marcii with the given arguments, with no terminal; stdout goes to
+# $tmp/out, stderr to $tmp/err, and the exit status to $status.
 run() {
-    if [ "${CLOSED_STDOUT:-0}" = 1 ]; then
-        env -i PATH="$PATH" HOME="$tmp" \
-            ASAN_OPTIONS="${ASAN_OPTIONS-}" \
-            UBSAN_OPTIONS="${UBSAN_OPTIONS-}" \
-            LSAN_OPTIONS="${LSAN_OPTIONS-}" \
-            sh -c 'exec "$@" >&-' sh "$marcii" "$@" < /dev/null 2> "$tmp/err"
-    else
-        env -i PATH="$PATH" HOME="$tmp" \
-            ASAN_OPTIONS="${ASAN_OPTIONS-}" \
-            UBSAN_OPTIONS="${UBSAN_OPTIONS-}" \
-            LSAN_OPTIONS="${LSAN_OPTIONS-}" \
-            "$marcii" "$@" < /dev/null > "$tmp/out" 2> "$tmp/err"
-    fi
+    env -i PATH="$PATH" HOME="$tmp" \
+        ASAN_OPTIONS="${ASAN_OPTIONS-}" \
+        UBSAN_OPTIONS="${UBSAN_OPTIONS-}" \
+        LSAN_OPTIONS="${LSAN_OPTIONS-}" \
+        "$pty_run" none "$marcii" "$@" < /dev/null > "$tmp/out" 2> "$tmp/err"
+    status=$?
+}
+
+# Runs marcii as run does, but with stdout closed, so that every write to it
+# fails. A shell that env starts closes it, right before marcii runs: env
+# itself may not get a closed stdout, because a Rust env, such as uutils' on
+# Ubuntu 26.04, reopens it on /dev/null when it starts. (This is a function
+# of its own, not a variable set for one call of run: bash, which macOS
+# runs as sh, keeps such a variable set after the call.)
+run_closed_stdout() {
+    env -i PATH="$PATH" HOME="$tmp" \
+        ASAN_OPTIONS="${ASAN_OPTIONS-}" \
+        UBSAN_OPTIONS="${UBSAN_OPTIONS-}" \
+        LSAN_OPTIONS="${LSAN_OPTIONS-}" \
+        sh -c 'exec "$@" >&-' sh "$pty_run" none "$marcii" "$@" \
+        < /dev/null 2> "$tmp/err"
+    status=$?
+}
+
+# Runs marcii as run does, but with a stdin that cannot be read: open for
+# writing only, so that every read fails. A closed stdin would not do, since
+# the first file marcii opens would take its place.
+run_unreadable_stdin() {
+    env -i PATH="$PATH" HOME="$tmp" \
+        ASAN_OPTIONS="${ASAN_OPTIONS-}" \
+        UBSAN_OPTIONS="${UBSAN_OPTIONS-}" \
+        LSAN_OPTIONS="${LSAN_OPTIONS-}" \
+        sh -c 'exec "$@" 0> /dev/null' sh "$pty_run" none "$marcii" "$@" \
+        > "$tmp/out" 2> "$tmp/err"
     status=$?
 }
 
@@ -93,6 +118,15 @@ check_usage() {
         echo "    exit status $status, want 2"
         sed 's/^/    stdout: /' "$tmp/out"
         diff -u "$tmp/want" "$tmp/err" | sed 's/^/    /'
+        failed=$((failed + 1))
+    fi
+}
+
+# check_no_output NAME: nothing was rendered on stdout.
+check_no_output() {
+    if [ -s "$tmp/out" ]; then
+        echo "not ok - exit status: $1"
+        sed 's/^/    stdout: /' "$tmp/out"
         failed=$((failed + 1))
     fi
 }
@@ -150,18 +184,27 @@ if ! grep -q '|' "$tmp/out"; then
 fi
 
 run -l fonts
-check "a valid argument list this build cannot run yet exits with 1, a\
- runtime error; a placeholder until -l is built (M11)" 1 \
-    'marcii: not built yet: -l'
+check "OP-39: -l exits with 0 and prints nothing on stderr" 0 ''
+if ! grep -q '^1  Standard  Standard by' "$tmp/out"; then
+    echo "not ok - exit status: OP-39: -l fonts did not list the built-in\
+ Standard font"
+    sed 's/^/    stdout: /' "$tmp/out"
+    failed=$((failed + 1))
+fi
 
-# check_no_output NAME: nothing was rendered on stdout.
-check_no_output() {
-    if [ -s "$tmp/out" ]; then
-        echo "not ok - exit status: $1"
-        sed 's/^/    stdout: /' "$tmp/out"
-        failed=$((failed + 1))
-    fi
-}
+run_closed_stdout -l all
+check "a write error while printing -l exits with 1 and prints\
+ \"marcii: write error: <reason>\"" 1 'marcii: write error: ?*'
+
+run -e
+check "OP-165: live mode with no terminal at all is a runtime error: exit 1,\
+ and \"marcii: cannot start live mode without a terminal\"" 1 \
+    'marcii: cannot start live mode without a terminal'
+check_no_output "OP-165: live mode with no terminal renders nothing"
+
+run_unreadable_stdin -
+check "OP-22, OP-146: standard input that cannot be read is a runtime error:\
+ exit 1, and \"marcii: -: <reason>\"" 1 'marcii: -: ?*'
 
 run -o "$tmp/missing/out.txt" -e Hi
 check "OP-154: an -o file that cannot be opened is a runtime error: exit 1,\
@@ -198,15 +241,15 @@ else
     echo "skip - exit status: a write error on the -o file (no /dev/full)"
 fi
 
-CLOSED_STDOUT=1 run --version
+run_closed_stdout --version
 check "a write error on stdout exits with 1, a runtime error, and prints\
  \"marcii: write error: <reason>\"" 1 'marcii: write error: ?*'
 
-CLOSED_STDOUT=1 run --help
+run_closed_stdout --help
 check "a write error while printing the help exits with 1 and prints\
  \"marcii: write error: <reason>\"" 1 'marcii: write error: ?*'
 
-CLOSED_STDOUT=1 run -e Hi
+run_closed_stdout -e Hi
 check "a write error while rendering exits with 1 and prints\
  \"marcii: write error: <reason>\"" 1 'marcii: write error: ?*'
 

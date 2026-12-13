@@ -1,0 +1,11 @@
+# OP-39, OP-162: -l fonts prints a number, the name and the description,
+# two spaces apart, the names padded to the widest; a font with no
+# description, as blank's comments have no letter or digit (OP-77), ends
+# after its name. OP-42: sorted by name, case-insensitively, so blank
+# comes between Big and Slant. OP-162: long's tab shows as a space.
+# OP-163: not on a terminal, a line is chopped at width.other, 80 here,
+# and does not end with a blank.
+-l
+fonts
+-p
+fonts:../../fonts

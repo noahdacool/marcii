@@ -1,0 +1,8 @@
+# OP-22: - as an input file name means standard input, read in its place
+# among the input files (OP-95). OP-35: each file boundary, standard
+# input's included, is spaced like a blank line.
+-f
+none
+a.md
+-
+b.md

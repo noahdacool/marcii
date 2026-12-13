@@ -1,0 +1,2 @@
+description: A description long enough to be chopped at the terminal's width
+hr: { pattern: ["Beta"], length: 4 }

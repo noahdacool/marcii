@@ -157,14 +157,19 @@ static void walk(struct walker *w, enum layer layer,
         }
         /* Settled: -f may name ask (OP-42). */
         if (layer == LAYER_CLI && strcmp(name, "ask") == 0) {
-            name = w->ask != NULL ? w->ask(w->ask_ctx, db) : NULL;
             /*
              * OP-42: with no terminal, ask is skipped with a warning, like
              * an unavailable font.
              */
-            if (name == NULL) {
+            if (w->ask == NULL) {
                 diag_warn("cannot ask for a font without a terminal; "
                           "skipping ask");
+                w->failed = 1;
+                continue;
+            }
+            /* OP-161: a prompt that gives no font has said why. */
+            name = w->ask(w->ask_ctx, db);
+            if (name == NULL) {
                 w->failed = 1;
                 continue;
             }

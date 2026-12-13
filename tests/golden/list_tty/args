@@ -1,0 +1,6 @@
+# OP-163: on a terminal, -l's lines are chopped at width.terminal, auto
+# being the terminal's own width, 40 columns here (OP-30, OP-39).
+--config
+conf/config.yaml
+-l
+fonts

@@ -1,0 +1,8 @@
+# Settled, OP-42, OP-160: -f ask asks for the default font on the
+# terminal: a heading, the fonts of the search path numbered as -l fonts
+# numbers them, each with its description (OP-77), then the question.
+# 3 picks Small.
+-f
+ask
+-p
+../../fonts

@@ -1,0 +1,6 @@
+# OP-24: a pause in a batch of live mode applies, as in a file. OP-165,
+# OP-74: Ctrl+C while a batch is paused, or rendered, is not Ctrl+C while
+# typing: it erases the prompt (OP-164) and ends the run with code 130.
+-e
+-f
+none

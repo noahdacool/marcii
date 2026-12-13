@@ -152,6 +152,17 @@ static int interrupt_after_error(void *arg)
     return diag_finish();
 }
 
+/* Ctrl+C pressed, as the SIGINT handler records it, after an error. */
+static int exit_interrupted(void *arg)
+{
+    (void)arg;
+    printf("before %d", diag_interrupted());
+    diag_error(DIAG_EXIT_RUNTIME, "cannot read a.md");
+    diag_interrupt();
+    printf(", after %d\n", diag_interrupted());
+    diag_exit_interrupted();
+}
+
 static int warnings_then_exit_code(void *arg)
 {
     int before;
@@ -283,6 +294,11 @@ int main(void)
            first_error_wins, 0, 2, "", "marcii: first\nmarcii: second\n");
     expect("OP-74: Ctrl+C after an error exits with 130",
            interrupt_after_error, 0, 130, "", "marcii: cannot read a.md\n");
+    expect("OP-74: diag_interrupt records Ctrl+C, and "
+           "diag_exit_interrupted ends the run at once with 130, even "
+           "after an error, the output so far flushed",
+           exit_interrupted, 1, 130,
+           "before 0marcii: cannot read a.md\n, after 1\n", "");
     expect("diag_exit_code is 0 until an error; warnings leave it at 0 "
            "(OP-43)",
            warnings_then_exit_code, 0, 1, "0 0 1\n",

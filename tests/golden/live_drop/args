@@ -1,0 +1,5 @@
+# OP-40, OP-165: Ctrl+C while typing leaves live mode with code 0, and the
+# text typed since the last render is dropped, not rendered.
+-e
+-f
+none

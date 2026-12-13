@@ -1,0 +1,7 @@
+# OP-41: Ctrl+D on a non-empty line must be pressed twice. OP-165: a batch
+# that does not end with a newline leaves the cursor after the typed
+# text, so live mode writes a newline before rendering it, and the
+# rendering starts on a line of its own.
+-e
+-f
+none

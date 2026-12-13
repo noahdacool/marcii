@@ -12,8 +12,11 @@
  * -o file (output.c); term.c says whether standard output is a terminal,
  * how wide it is and how many colors it shows.
  *
- * Still to come (PLAN.md): -l, the prompts of ask, pause, live mode and
- * standard input (M11).
+ * The interactive parts (§ Interactive behavior): -l prints the numbered
+ * lists of fonts and themes that the prompts of ask show (prompt.c); the
+ * prompts, the keys that end a pause and live mode (live.c) read the
+ * terminal, /dev/tty (term.c); a pause waits on a terminal unless
+ * --static is given (output.c); and "-" reads standard input (OP-22).
  */
 #include <errno.h>
 #include <stdio.h>
@@ -26,8 +29,10 @@
 #include "diag.h"
 #include "fontdb.h"
 #include "layout.h"
+#include "live.h"
 #include "markdown.h"
 #include "output.h"
+#include "prompt.h"
 #include "style.h"
 #include "term.h"
 #include "theme.h"
@@ -39,12 +44,17 @@
  */
 #define MARCII_VERSION "0.1.0"
 
-/* Prints text on stdout. A failed write is a runtime error. */
-static void print(const char *text)
+/*
+ * Prints text on stdout. A failed write is a runtime error. Returns 1, or
+ * 0 after reporting the error.
+ */
+static int print(const char *text)
 {
     if (fputs(text, stdout) == EOF || fflush(stdout) != 0) {
         diag_error(DIAG_EXIT_RUNTIME, "write error: %s", strerror(errno));
+        return 0;
     }
+    return 1;
 }
 
 /*
@@ -61,16 +71,60 @@ static void usage_error(const char *reason)
 }
 
 /*
- * Reads the file path into a, setting *len to its size. Returns NULL after
- * reporting an error (exit code 1), such as a file that does not exist.
+ * OP-22: reads standard input, "-", to its end into a, setting *len to its
+ * size, so that Ctrl+C ends the wait when the input comes from a terminal.
+ * Returns NULL after reporting an error (exit code 1), named "-" as the
+ * input was named (OP-146).
  */
-static char *read_input(struct arena *a, const char *path, size_t *len)
+static char *read_stdin(struct arena *a, size_t *len)
 {
-    FILE *fp = fopen(path, "rb");
     char *buf = NULL;
     size_t cap = 0;
     size_t n = 0;
 
+    for (;;) {
+        long got;
+
+        if (n == cap) {
+            size_t c = cap == 0 ? 8192 : cap * 2;
+
+            buf = arena_realloc(a, buf, cap, c);
+            cap = c;
+        }
+        got = term_read(STDIN_FILENO, buf + n, cap - n);
+        if (got == 0) {
+            break;
+        }
+        /* OP-74: Ctrl+C ends the run at once with code 130. */
+        if (got == TERM_INTERRUPTED) {
+            diag_exit_interrupted();
+        }
+        if (got < 0) {
+            diag_error(DIAG_EXIT_RUNTIME, "-: %s", strerror(errno));
+            return NULL;
+        }
+        n += (size_t)got;
+    }
+    *len = n;
+    return buf;
+}
+
+/*
+ * Reads the file path into a, setting *len to its size; "-" is standard
+ * input (OP-22). Returns NULL after reporting an error (exit code 1), such
+ * as a file that does not exist.
+ */
+static char *read_input(struct arena *a, const char *path, size_t *len)
+{
+    FILE *fp;
+    char *buf = NULL;
+    size_t cap = 0;
+    size_t n = 0;
+
+    if (strcmp(path, "-") == 0) {
+        return read_stdin(a, len);
+    }
+    fp = fopen(path, "rb");
     if (fp == NULL) {
         diag_error(DIAG_EXIT_RUNTIME, "%s: %s", path, strerror(errno));
         return NULL;
@@ -117,6 +171,13 @@ static void render_input(struct layout *lay, const struct config *cfg,
     layout_input(lay);
     while ((b = md_next(p)) != NULL) {
         layout_block(lay, b);
+        /*
+         * OP-74: Ctrl+C while rendering ends the run at once with code
+         * 130; a pause has handled its own.
+         */
+        if (diag_interrupted()) {
+            diag_exit_interrupted();
+        }
     }
     layout_input_end(lay);
 }
@@ -209,6 +270,212 @@ static int run_color(const struct options *opts, const struct config *cfg,
     return term_color(c, tty);
 }
 
+/* ------------------------------------------------------------------ */
+/* Numbered lists: -l and the prompts (OP-39, OP-42, OP-50, OP-55).     */
+
+static const char *font_name(void *ctx, size_t i)
+{
+    struct fontdb *db = ctx;
+
+    return db->entries[i].name;
+}
+
+/*
+ * OP-77: a font's description is its first comment line with a letter or
+ * digit in it. OP-162: the font is read for it, as using it would.
+ */
+static const char *font_description(void *ctx, size_t i)
+{
+    struct fontdb *db = ctx;
+    const struct figfont *f = fontdb_find(db, db->entries[i].name);
+
+    return f != NULL ? f->description : NULL;
+}
+
+static void font_list(struct fontdb *db, struct prompt_list *list)
+{
+    list->count = db->count;
+    list->ctx = db;
+    list->name = font_name;
+    list->description = font_description;
+}
+
+static const char *theme_name(void *ctx, size_t i)
+{
+    struct theme_index *idx = ctx;
+
+    return idx->entries[i].name;
+}
+
+/* OP-39: a theme's description, from the theme file, which is read. */
+static const char *theme_description(void *ctx, size_t i)
+{
+    struct theme_index *idx = ctx;
+    const struct theme *t = theme_index_load(idx, &idx->entries[i]);
+
+    return t != NULL ? t->description : NULL;
+}
+
+static void theme_list(struct theme_index *idx, struct prompt_list *list)
+{
+    list->count = idx->count;
+    list->ctx = idx;
+    list->name = theme_name;
+    list->description = theme_description;
+}
+
+/*
+ * Prints list on stdout, one line per entry, chopped at width (OP-39), after
+ * heading when it is not NULL. Returns 0 when a write fails.
+ */
+static int print_list(const char *heading, const struct prompt_list *list,
+                      int width)
+{
+    struct prompt_columns cols;
+    size_t i;
+
+    if (heading != NULL && (!print(heading) || !print("\n"))) {
+        return 0;
+    }
+    prompt_columns(list, &cols);
+    for (i = 0; i < list->count; i++) {
+        struct arena a;
+        const char *d = list->description(list->ctx, i);
+        int ok;
+
+        arena_init(&a);
+        ok = print(prompt_line(list, &cols, i, d, width, &a)) && print("\n");
+        arena_free(&a);
+        if (!ok) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/*
+ * Run sequence, step 4: -l (OP-39, OP-162, OP-163). Lists the fonts of the
+ * search path, -p's when it is given, and the themes of the config's
+ * theme_paths, each numbered as the prompts number them (OP-42). With both,
+ * the fonts come first, under headings. Each line is chopped at the width
+ * rendering would take: -w's, else the config's, else the output's
+ * (OP-30, OP-163).
+ */
+static void list(const struct options *opts, const struct config *cfg,
+                 struct arena *setup)
+{
+    struct config_wrap wrap = run_wrap(opts, cfg, setup);
+    int width = run_width(&wrap, cfg, term_is_tty(STDOUT_FILENO));
+    int both = (opts->list & ARGS_LIST_FONTS)
+               && (opts->list & ARGS_LIST_THEMES);
+    struct prompt_list pl;
+    int ok = 1;
+
+    if (opts->list & ARGS_LIST_FONTS) {
+        struct fontdb db;
+
+        fontdb_open(&db, &cfg->font_paths, opts->paths, opts->path_count);
+        font_list(&db, &pl);
+        ok = print_list(both ? "Fonts:" : NULL, &pl, width);
+        fontdb_free(&db);
+    }
+    if (ok && (opts->list & ARGS_LIST_THEMES)) {
+        struct theme_index idx;
+
+        theme_index_open(&idx, &cfg->theme_paths);
+        theme_list(&idx, &pl);
+        if (!both || print("\n")) {
+            print_list(both ? "Themes:" : NULL, &pl, width);
+        }
+        theme_index_free(&idx);
+    }
+}
+
+/* What the prompts need (OP-42). */
+struct asker {
+    struct term_tty *tty;
+    const struct config *cfg;
+};
+
+/*
+ * Settled, OP-42: asks for a theme, for ask. OP-161: a prompt with nothing
+ * to choose from, or ended by Ctrl+D, gives no theme, with a warning, and
+ * the next entry of the list is tried; Ctrl+C ends the run (OP-74).
+ */
+static const struct theme_entry *ask_theme(void *ctx,
+                                           struct theme_index *idx)
+{
+    struct asker *ak = ctx;
+    struct prompt_list pl;
+    size_t choice = 0;
+
+    theme_list(idx, &pl);
+    switch (prompt_ask(ak->tty, "Themes:", "Theme number", &pl,
+                       ak->cfg->list_limit.themes, &choice)) {
+    case PROMPT_CHOSEN:
+        return &idx->entries[choice];
+    case PROMPT_EMPTY:
+        diag_warn("there is no theme to ask for; skipping ask");
+        return NULL;
+    case PROMPT_ENDED:
+        diag_warn("no theme was chosen; skipping ask");
+        return NULL;
+    case PROMPT_INTERRUPTED:
+        diag_exit_interrupted();
+    }
+    return NULL;
+}
+
+/* Settled, OP-42: asks for a font, for -f ask, as ask_theme does. */
+static const char *ask_font(void *ctx, struct fontdb *db)
+{
+    struct asker *ak = ctx;
+    struct prompt_list pl;
+    size_t choice = 0;
+
+    font_list(db, &pl);
+    switch (prompt_ask(ak->tty, "Fonts:", "Font number", &pl,
+                       ak->cfg->list_limit.fonts, &choice)) {
+    case PROMPT_CHOSEN:
+        return db->entries[choice].name;
+    case PROMPT_EMPTY:
+        diag_warn("there is no font to ask for; skipping ask");
+        return NULL;
+    case PROMPT_ENDED:
+        diag_warn("no font was chosen; skipping ask");
+        return NULL;
+    case PROMPT_INTERRUPTED:
+        diag_exit_interrupted();
+    }
+    return NULL;
+}
+
+/* ------------------------------------------------------------------ */
+/* Rendering.                                                           */
+
+/* What each batch of live mode is rendered with. */
+struct live_render {
+    struct layout *lay;
+    const struct config *cfg;
+    struct output *out;
+};
+
+/*
+ * § Architecture, live mode: each batch becomes a new input, in an arena of
+ * its own, and shows as soon as it is rendered.
+ */
+static int live_batch(void *ctx, const char *text, size_t len)
+{
+    struct live_render *lr = ctx;
+    struct arena a;
+
+    arena_init(&a);
+    render_input(lr->lay, lr->cfg, &a, text, len);
+    arena_free(&a);
+    output_flush(lr->out);
+    return !output_failed(lr->out);
+}
+
 /*
  * Run sequence, steps 5 to 7: indexes the fonts, resolves the theme and the
  * default font, and renders each input.
@@ -225,14 +492,19 @@ static void render(const struct options *opts, const struct config *cfg,
     struct layout_sink sink;
     struct layout lay;
     struct output out;
-    int tty = term_is_tty(STDOUT_FILENO);
+    struct term_tty tty;
+    struct asker ak;
+    int tty_out = term_is_tty(STDOUT_FILENO);
+    int live = opts->example && opts->example_text == NULL;
     size_t i;
 
-    if (opts->example && opts->example_text == NULL) {
-        diag_error(DIAG_EXIT_RUNTIME, "not built yet: live mode (-e with "
-                   "no text)");
-        return;
-    }
+    /*
+     * OP-74: from here on, Ctrl+C ends a wait, and the run goes on to end
+     * with 130, or with 0 when it leaves live mode (OP-40).
+     */
+    term_catch_interrupt();
+    /* OP-42: the terminal that prompts, pauses and live mode read. */
+    term_tty_open(&tty);
 
     /*
      * Output always goes to the terminal (Settled), in color when color is
@@ -240,9 +512,20 @@ static void render(const struct options *opts, const struct config *cfg,
      * the -o file is opened, and emptied, before anything is asked or
      * rendered; when it cannot be, the run stops here.
      */
-    output_open(&out, stdout, run_color(opts, cfg, tty), term_depth());
+    output_open(&out, stdout, run_color(opts, cfg, tty_out), term_depth());
     if (opts->out != NULL
         && !output_file(&out, opts->out, opts->inputs, opts->input_count)) {
+        output_close(&out);
+        term_tty_close(&tty);
+        return;
+    }
+    /* OP-24, OP-64: pauses wait on a terminal, unless --static. */
+    output_pauses(&out, &tty, opts->static_mode);
+
+    /* OP-165: live mode reads the terminal; without one, it cannot run. */
+    if (live && tty.fd < 0) {
+        diag_error(DIAG_EXIT_RUNTIME, "cannot start live mode without a "
+                   "terminal");
         output_close(&out);
         return;
     }
@@ -251,17 +534,20 @@ static void render(const struct options *opts, const struct config *cfg,
     fontdb_open(&db, &cfg->font_paths, opts->paths, opts->path_count);
 
     /*
-     * Step 6. There is no terminal to ask on until M11 (prompt.c), so ask
-     * is skipped with a warning (OP-42).
+     * Step 6: the theme, then the default font, each asking on the
+     * terminal for ask (Settled: the theme prompt comes first). OP-42:
+     * with no terminal at all, ask is skipped with a warning.
      */
+    ak.tty = &tty;
+    ak.cfg = cfg;
     theme_index_open(&themes, &cfg->theme_paths);
     theme = theme_resolve(&themes, opts->themes, opts->theme_count, cfg,
-                          NULL, NULL);
-    style_open(&styles, theme, opts->fonts, opts->font_count, cfg, &db, NULL,
-               NULL);
+                          tty.fd >= 0 ? ask_theme : NULL, &ak);
+    style_open(&styles, theme, opts->fonts, opts->font_count, cfg, &db,
+               tty.fd >= 0 ? ask_font : NULL, &ak);
 
     wrap = run_wrap(opts, cfg, setup);
-    lo.width = run_width(&wrap, cfg, tty);
+    lo.width = run_width(&wrap, cfg, tty_out);
     lo.wrap = wrap.modes;
     lo.indent_columns = cfg->indent.columns;
     lo.align = cfg->align;
@@ -270,7 +556,15 @@ static void render(const struct options *opts, const struct config *cfg,
     layout_open(&lay, &styles, &lo, &sink);
 
     /* Step 7: each input in turn, in an arena of its own. */
-    if (opts->example) {
+    if (live) {
+        /* OP-40, OP-41: each batch typed is an input of its own. */
+        struct live_render lr;
+
+        lr.lay = &lay;
+        lr.cfg = cfg;
+        lr.out = &out;
+        live_run(&tty, live_batch, &lr);
+    } else if (opts->example) {
         struct arena a;
 
         arena_init(&a);
@@ -284,11 +578,6 @@ static void render(const struct options *opts, const struct config *cfg,
         char *text;
         size_t len;
 
-        if (strcmp(path, "-") == 0) {
-            diag_error(DIAG_EXIT_RUNTIME, "not built yet: reading standard "
-                       "input (-)");
-            continue;
-        }
         arena_init(&a);
         /* OP-146: an input that cannot be read is an error; the next one is
            still rendered, as cat does. */
@@ -304,6 +593,7 @@ static void render(const struct options *opts, const struct config *cfg,
     style_close(&styles);
     theme_index_free(&themes);
     fontdb_free(&db);
+    term_tty_close(&tty);
 }
 
 int main(int argc, char **argv)
@@ -351,8 +641,7 @@ int main(int argc, char **argv)
     } else if (opts.version) {
         print("marcii " MARCII_VERSION "\n");
     } else if (opts.list != 0) {
-        /* Until M11 builds listing (PLAN.md). */
-        diag_error(DIAG_EXIT_RUNTIME, "not built yet: -l");
+        list(&opts, &cfg, &setup);
     } else if (opts.example || opts.input_count > 0) {
         render(&opts, &cfg, &setup);
     }

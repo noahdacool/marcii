@@ -1,0 +1,7 @@
+# OP-164: the prompt is drawn as the pseudo-font none draws text (OP-144):
+# a tab advances to the next multiple of 4 columns (OP-143); ESC, which
+# has no display width, and the byte FF, which is not UTF-8, are gaps,
+# each with a warning (OP-22, OP-124); and the blanks that end the line
+# are kept, since the cursor waits after them.
+-f
+none

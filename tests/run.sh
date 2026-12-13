@@ -22,6 +22,18 @@
 #                 width in columns, or 0 for a terminal that reports no
 #                 size. tests/pty_run.c provides the terminal: the runner
 #                 runs it as $PTY_RUN, else as pty_run in MARCII's folder.
+#                 The terminal is also marcii's /dev/tty, and it does not
+#                 echo what is typed.
+#   keys          what to type on that terminal, and when (optional, with
+#                 tty): pty_run's steps, "wait TEXT" and "send TEXT", such
+#                 as "send 2\r" to answer a prompt or "send \x03" for
+#                 Ctrl+C. See tests/pty_run.c.
+#   expected.stdout  with tty: marcii's stdout goes to a file instead of
+#                 the terminal, which stays its /dev/tty, and must hold this
+#                 (optional); expected.txt then holds what the terminal shows
+#   stdin         marcii's standard input (optional); /dev/null otherwise
+#   status        marcii's expected exit status (optional); 0 otherwise.
+#                 Lines starting with # are comments.
 #   expected.txt  the expected output
 #   expected.err  the expected warnings on stderr (optional), with TMP in
 #                 place of the temporary folder the case runs in
@@ -46,11 +58,16 @@
 # shell: a case that names fonts in its own folder gives -p fonts, and one
 # that needs another config gives --config with a file of its own.
 #
-# A case passes when marcii exits with status 0, its output matches
+# A case without tty runs with no terminal at all, through "pty_run none",
+# so that marcii can never open the terminal the tests are run from: a
+# prompt then finds no terminal, as in CI (OP-42).
+#
+# A case passes when marcii exits with the expected status, its output matches
 # expected.txt byte for byte, stderr matches expected.err, or is empty when
 # the case has none, and out.txt matches expected.out when the case has
-# one. The output is kept in tests/out/<name>.txt, stderr in
-# tests/out/<name>.err and out.txt in tests/out/<name>.out.
+# one, and the same for expected.stdout. The output is kept in
+# tests/out/<name>.txt, stderr in tests/out/<name>.err, out.txt in
+# tests/out/<name>.out and a redirected stdout in tests/out/<name>.stdout.
 
 set -u
 
@@ -108,10 +125,25 @@ run_case() {
                 return
                 ;;
         esac
-        if [ ! -x "$pty_run" ]; then
-            fail "$name" "no pseudo-terminal helper: $pty_run"
-            return
-        fi
+    fi
+    if [ ! -x "$pty_run" ]; then
+        fail "$name" "no pseudo-terminal helper: $pty_run"
+        return
+    fi
+    if { [ -f "$dir/keys" ] || [ -f "$dir/expected.stdout" ]; } \
+        && [ -z "$columns" ]; then
+        fail "$name" "keys and expected.stdout need a tty file"
+        return
+    fi
+    want_status=0
+    if [ -f "$dir/status" ]; then
+        want_status=$(grep -v '^#' "$dir/status" | head -n 1)
+        case $want_status in
+            '' | *[!0-9]*)
+                fail "$name" "status does not give an exit status"
+                return
+                ;;
+        esac
     fi
     # The case's arguments become this function's positional parameters.
     set --
@@ -138,7 +170,8 @@ run_case() {
 
     # A fresh copy of the case, home and config folder for every case.
     work=$tmp/tests/golden/$name
-    rm -rf "$work" "$tmp/home" "$tmp/config" "$out/$name.out"
+    rm -rf "$work" "$tmp/home" "$tmp/config" "$out/$name.out" \
+        "$out/$name.stdout"
     mkdir -p "$work" "$tmp/home" "$tmp/config/marcii/themes"
     cp -R "$dir/." "$work/"
     cp "$tests/config.yaml" "$tmp/config/marcii/config.yaml"
@@ -155,8 +188,22 @@ run_case() {
         # The command is built in front of marcii's arguments: the
         # pseudo-terminal helper, then the case's variables.
         set -- "$marcii" "$@"
-        if [ -n "$columns" ]; then
-            set -- "$pty_run" "$columns" "$@"
+        if [ -z "$columns" ]; then
+            set -- "$pty_run" none "$@"
+        else
+            set -- "$columns" "$@"
+            if [ -f expected.stdout ]; then
+                set -- -s stdout.txt "$@"
+            fi
+            if [ -f keys ]; then
+                set -- -k keys "$@"
+            fi
+            set -- "$pty_run" "$@"
+        fi
+        if [ -f stdin ]; then
+            exec < stdin
+        else
+            exec < /dev/null
         fi
         if [ -f env ]; then
             while IFS= read -r line || [ -n "$line" ]; do
@@ -172,15 +219,18 @@ run_case() {
             UBSAN_OPTIONS="${UBSAN_OPTIONS-}" \
             LSAN_OPTIONS="${LSAN_OPTIONS-}" \
             "$@"
-    ) < /dev/null > "$out/$name.txt" 2> "$out/$name.err"
+    ) > "$out/$name.txt" 2> "$out/$name.err"
     status=$?
     if [ -f "$work/out.txt" ]; then
         cp "$work/out.txt" "$out/$name.out"
     fi
+    if [ -f "$work/stdout.txt" ]; then
+        cp "$work/stdout.txt" "$out/$name.stdout"
+    fi
     rm -rf "$work"
 
-    if [ "$status" -ne 0 ]; then
-        fail "$name" "exit status $status"
+    if [ "$status" -ne "$want_status" ]; then
+        fail "$name" "exit status $status, want $want_status"
         sed 's/^/    stderr: /' "$out/$name.err"
         return
     fi
@@ -204,6 +254,14 @@ run_case() {
         fail "$name" "stderr differs from ${want#$tests/golden/$name/}"
         diff -u "$want" "$tmp/err" | sed 's/^/    /'
         return
+    fi
+    if [ -f "$dir/expected.stdout" ]; then
+        if ! cmp -s "$dir/expected.stdout" "$out/$name.stdout"; then
+            fail "$name" "stdout differs from expected.stdout"
+            diff -u "$dir/expected.stdout" "$out/$name.stdout" \
+                | sed 's/^/    /'
+            return
+        fi
     fi
     if [ -f "$dir/expected.out" ]; then
         if [ ! -f "$out/$name.out" ]; then

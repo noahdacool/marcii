@@ -63,13 +63,27 @@ struct layout_cell {
                                   NULL for none */
 };
 
+/* One row of cells, cells[0 .. n). */
+struct layout_row {
+    const struct layout_cell *cells;
+    size_t n;
+};
+
 /* Where rows go: output.c, or a test. */
 struct layout_sink {
     void *ctx;
     /* One row of output, cells[0 .. n); n is 0 for a blank line. */
     void (*row)(void *ctx, const struct layout_cell *cells, size_t n);
-    /* A pause directive between two rows, with its prompt (OP-24). */
-    void (*pause)(void *ctx, const char *prompt, size_t len);
+    /*
+     * A pause directive between two rows (OP-24), with its prompt,
+     * lines[0 .. nlines), one row for each line of the prompt; nlines is 0
+     * for a pause with no prompt. The prompt is printed as raw characters
+     * rather than in an ASCII font: drawn as the pseudo-font none draws
+     * text (OP-144), with a tab advancing to the next multiple of 4
+     * columns (OP-143), in no style, and every cell kept, the blanks that
+     * end a line included, since they place the cursor (OP-164).
+     */
+    void (*pause)(void *ctx, const struct layout_row *lines, size_t nlines);
 };
 
 struct layout_options {

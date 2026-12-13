@@ -1,0 +1,11 @@
+# OP-39, OP-162: -l themes prints a number, the name and the theme's
+# description; a theme with none, gamma, ends after its name. OP-42:
+# sorted by name, case-insensitively, so Beta comes between alpha and
+# delta. OP-162: a newline, a tab and ESC in a description show as
+# spaces. OP-162, OP-130: delta, which is not valid YAML, is listed
+# without a description, with the warning that reading it gives.
+# OP-163: with width.other none, nothing is chopped.
+--config
+conf/config.yaml
+-l
+themes

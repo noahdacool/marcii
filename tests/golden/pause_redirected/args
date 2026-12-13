@@ -1,0 +1,6 @@
+# OP-24: a pause applies unless output is piped or redirected: with
+# standard output redirected to a file, the pause is skipped, though the
+# terminal, /dev/tty, is there to read keys from. Nothing goes to the
+# terminal.
+-f
+none
