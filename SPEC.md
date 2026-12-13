@@ -4,7 +4,7 @@ Dec 9, 2026 · @Noah
 
 ## How this document tracks decisions
 
-Every open point (OP-01 to OP-77, OP-80 to OP-86, OP-90 to OP-97, OP-100 to OP-106, OP-110 to OP-113, OP-120 to OP-124, OP-130 to OP-146 and OP-150 to OP-155) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
+Every open point (OP-01 to OP-77, OP-80 to OP-86, OP-90 to OP-97, OP-100 to OP-106, OP-110 to OP-113, OP-120 to OP-124, OP-130 to OP-146, OP-150 to OP-155 and OP-160 to OP-165) is decided, and this spec describes marcii v1, including its architecture. Each requirement still carries its status, so it is clear which items came from the project owner and which were agreed during review.
 
 - **Settled** — stated by the project owner, with no known conflict.
 - **Proposed** — a recommendation that has not been agreed yet.
@@ -415,7 +415,9 @@ While this one prints the prompt indented, followed by a blank line:
 -->
 ```
 
-After the key press, the prompt is erased, so the screen looks as if it had never been there. The `-o` file never contains it. **Proposed:** with no prompt text, nothing is shown while paused.
+After the key press, the prompt is erased, so the screen looks as if it had never been there; OP-164 says how. The `-o` file never contains it. **Proposed:** with no prompt text, nothing is shown while paused.
+
+**Decided (OP-164) — showing and erasing the pause prompt:** the prompt starts at the beginning of the line after the output before it, in no color, and is drawn as the pseudo-font `none` draws text (OP-144): a character with no width of its own, such as ESC, and a byte that is not UTF-8 are gaps with a warning, and a tab advances to the next multiple of 4 columns (OP-143). Each newline in the prompt starts a line. Nothing is wrapped or chopped, and the blanks that end a line are kept, since the last line places the cursor. Enter (CR or LF) or Space ends the pause; any other key is ignored and not shown, and keys typed before the pause count. The prompt is then erased: the cursor goes back to the first column of the prompt's first row, counting the rows each line takes at the terminal's width (a line the terminal wraps takes more than one, and with no width known, each line takes one), and the screen is cleared from there to its end (`ESC [ J`). Only escape codes can take a prompt of several lines off the screen, so the prompt is erased the same way on a terminal whose `TERM` is `dumb` or unset: OP-152 decides what color does there, not what a pause does, and a user who sees the codes can give `--static`. Ctrl+C during a pause erases the prompt, then ends the run with code 130 (OP-74). When output is a terminal but `/dev/tty`, where the keys are read, cannot be opened, pauses are skipped with a warning.
 
 **Decided (OP-27) — alignment:** `<!-- @marcii align <type> -->` sets the alignment of all text after it, until the next `align`. The types are `leading`, `trailing`, `hcenter`, `justify` (which spreads words across the full width) and `default`, which returns to the config's default alignment (`leading` unless changed). To center one line, put `align hcenter` before it and `align default` after it. A directive inside a line acts as a line break. `justify` is in v1: the renderer knows every word's rendered width, so it shares the spare columns among the gaps, and, as in normal typesetting, the last line of each paragraph is not stretched. OP-142 says which lines are stretched.
 
@@ -558,7 +560,9 @@ Rules:
 - **Decided (OP-33, OP-60):** after whitespace, the next argument is `-e`'s text only if it does not begin with `-`. Joined by `=` (`-e=-hello`, `--example=-hello`), any text is accepted. Otherwise `-e` has no text and starts live mode.
 - **Decided (OP-36, OP-61):** an ill-formed argument list, including any option given twice, prints the help message and exits with an error.
 - **Decided (OP-94):** a value outside an option's fixed set is ill-formed: `--color` other than `auto`, `always` or `never`; a `-l` type other than `font`, `fonts`, `theme`, `themes` or `all`; and a `-f` layout other than `full`, `kern`, `smush` or `default`, including an empty one (`Big:`) and one that follows a second colon. Values are matched exactly, in lowercase. `-w` is the exception: an invalid combination is a warning (OP-29).
-- **Decided (OP-39):** `-l` prints three columns: a number starting at 1, the name, and the description (from the theme file), chopped at the terminal width or the `-w` width. It is never paged. Fonts have no description column unless the font format has an equivalent. **Decided (OP-77):** FIGfont and TOIlet files carry comment lines after their header, and a font's description is the first of them that has a letter or digit in it, in any script, without the whitespace around it. A blank line or a row of `=` is passed over, and a font with no such line has no description.
+- **Decided (OP-39):** `-l` prints three columns: a number starting at 1, the name, and the description (from the theme file), chopped at the width rendering would take, such as the terminal width or the `-w` width (OP-163). It is never paged. Fonts have no description column unless the font format has an equivalent. **Decided (OP-77):** FIGfont and TOIlet files carry comment lines after their header, and a font's description is the first of them that has a letter or digit in it, in any script, without the whitespace around it. A blank line or a row of `=` is passed over, and a font with no such line has no description.
+- **Decided (OP-162) — the lines `-l` prints:** each line holds the number, right-aligned to the widest number, then two spaces, the name, padded to the widest name, two spaces and the description. A line without a description ends after its name, and no line ends with blanks, even where the chop leaves one, as no rendered row does. `-l all` and `-l fonts,themes` print the fonts, a blank line, then the themes, under the headings `Fonts:` and `Themes:`; a single list has no heading, so a script can read its lines. Each character that cannot be shown, such as a newline, a tab or ESC, and each byte that is not UTF-8, shows as a space, so an entry stays on one line and cannot change the terminal's state. A font or theme that cannot be read, or is invalid, is still listed, without a description, with the warning that reading it gives (OP-75, OP-130), and a font's warnings for a name in both formats or a clash of case are given too (OP-02, OP-121). So `-l` shows what is wrong, and its numbers stay those the prompts give (OP-42).
+- **Decided (OP-163) — the width `-l` is chopped at:** the width rendering would take (OP-30, § Wrapping): `-w`'s width, else the config's `wrap` width, else `width.terminal` when output is a terminal, `auto` being the terminal's own width, and `width.other` otherwise. With no width, nothing is chopped; otherwise a line too wide is chopped whatever the wrapping mode, `none` included. A user who wants `-l`'s lines whole in a pipe sets `width.other: none`.
 - **Decided (OP-64, OP-65):** `--static` applies the not-a-terminal rules while on a terminal: directives that are skipped for piped output, such as `pause`, are skipped, while others, such as `align`, still apply. It has no short flag. `-l` may be combined with `--config` and `-p`, since they change what it lists, and with `-w`, which sets the width it is chopped at (OP-39, OP-90).
 - **Decided (OP-68):** `--version` prints one line on stdout, `marcii` followed by the version number, such as `marcii 0.1.0`, and exits with code 0. The number follows Semantic Versioning: `0.x` while v1 is being built, then `1.0.0` at its release.
 - **Decided (OP-69):** `--version` stands alone, like `-h`: given with any other argument, the argument list is ill-formed (OP-36).
@@ -589,9 +593,15 @@ Rules:
 
 **Decided (OP-41):** live mode uses the terminal's own line editing, so Backspace works within a line. Ctrl+D on an empty line submits; on a non-empty line it must be pressed twice. Typed text stays on screen above its rendering. With `-o`, only rendered output goes to the file.
 
-**Decided (OP-42):** the theme prompt comes before the font prompt, and invalid input repeats the prompt. Entries are sorted by name, case-insensitively, and `-l` uses the same numbering. Prompts read from the terminal device (`/dev/tty`), so they still work when stdin is piped. With no terminal at all (a cron job or CI), `ask` is skipped with a warning, like an unavailable theme.
+**Decided (OP-165) — live mode's details:** live mode reads `/dev/tty`, through the Terminal module, as the prompts do (OP-42). With no terminal at all, it cannot start: that is a runtime error, `marcii: cannot start live mode without a terminal`, with exit code 1. Each batch is an input of its own (§ Architecture), spaced as input files are (OP-35, OP-141): it starts with the config's default alignment (OP-63), and a `paragraph` gap separates it from the batch before, on the terminal and in the `-o` file alike; on the terminal, the typed text stands above the gap. When a batch does not end with a newline, live mode writes one to the terminal before rendering, so the rendering starts on a line of its own below the text. Ctrl+C while the user types leaves live mode and drops the text typed since the last render; the run then ends as a success, with code 0 unless an error came earlier (OP-74). Ctrl+C while a batch renders or is paused ends the run at once with code 130.
+
+**Decided (OP-42):** the theme prompt comes before the font prompt, and invalid input repeats the prompt, asking its question again (OP-160). Entries are sorted by name, case-insensitively, and `-l` uses the same numbering. Prompts read from the terminal device (`/dev/tty`), so they still work when stdin is piped. With no terminal at all (a cron job or CI), `ask` is skipped with a warning, like an unavailable theme.
 
 **Decided (OP-55) — show more:** applies only to prompts. Pressing Enter with no input shows the next page, the same size as the first.
+
+**Decided (OP-160) — what a prompt shows:** a prompt writes to `/dev/tty`, the terminal its answer is read from (OP-42), which keeps it out of piped output and redirected warnings. It shows a heading, `Themes:` or `Fonts:`; one page of entries, in `-l`'s columns (OP-162), chopped at the terminal's width; while entries remain, the line `Press Enter to show more.`; then a question that names the range of numbers, such as `Theme number (1-40): ` or `Font number (1-148): `. The number of any entry is an answer, whether its page has been shown or not, so a number known from `-l` can be typed at once. It is written in decimal digits, and spaces or tabs around it are allowed. Any other input, Enter after the last page included, asks the question again, under the list already on screen, so a long list does not scroll away at each typo.
+
+**Decided (OP-161) — a prompt that gives no answer:** with nothing to choose, as with no theme files, no prompt is shown: `ask` is skipped with the warning `there is no theme to ask for; skipping ask`, and the next entry of its list is tried, as with no terminal (OP-42). Ctrl+D on an empty answer ends the prompt: `ask` is skipped with the warning `no theme was chosen; skipping ask`, and the next entry is tried. A font prompt's warnings say `font`. Text typed before Ctrl+D counts as the answer, as it would with Enter: as in live mode, the terminal takes Ctrl+D twice to end a line that holds text (OP-41), and the prompt then ends the line itself. Ctrl+C at a prompt ends the run at once with code 130 (OP-74). After Ctrl+D or Ctrl+C, the prompt ends its line on the terminal, so a warning or the shell's prompt does not follow the question on its line.
 
 ## Errors and exit codes
 
@@ -603,10 +613,10 @@ Rules:
 
 | Code | Meaning |
 | --- | --- |
-| 0 | Success, including leaving live mode with Ctrl+C |
+| 0 | Success, including leaving live mode with Ctrl+C while typing (OP-165) |
 | 1 | Runtime error, such as an unreadable input file |
 | 2 | Usage error; the help message is printed |
-| 130 | Interrupted by Ctrl+C while rendering or paused |
+| 130 | Interrupted by Ctrl+C while rendering, paused or at a prompt (OP-161) |
 
 **Decided (OP-74):** Ctrl+C ends the run at once with code 130, even after an earlier error. Otherwise the run exits with the code of its first error, or 0 (§ Architecture, run sequence, step 8).
 
@@ -644,7 +654,7 @@ Rules:
 5. Index the font search paths. Only names are read here; a font is parsed the first time it is used, then cached for the run.
 6. Resolve the theme (prompting for `ask`), then the default font (prompting for `-f ask`).
 7. For each input: reset alignment to the config default, read and decode it, then parse, style, render, lay out and output it one block at a time. Consecutive inputs are separated by the `paragraph` gap.
-8. Exit with 0, or with the code of the first error. Ctrl+C while rendering or paused ends the run at once with 130 (OP-74).
+8. Exit with 0, or with the code of the first error. Ctrl+C while rendering, paused or at a prompt ends the run at once with 130 (OP-74, OP-161).
 
 ### Design rules
 
@@ -861,6 +871,12 @@ New points are added at the end as they come up. "Leaning" means a direction is 
 | OP-153 | Wrapping | The width of a terminal that reports none | Decided |
 | OP-154 | Output | An `-o` file that cannot be opened or written, or that is an input file | Decided |
 | OP-155 | Output | Whether blanks that show a color end a row in color | Decided |
+| OP-160 | Interactive | Where a prompt is written, what it shows, and which answers it takes | Decided |
+| OP-161 | Interactive | A prompt with nothing to choose, ended by Ctrl+D, or stopped by Ctrl+C | Decided |
+| OP-162 | CLI | How `-l` lines up its columns and headings, shows odd characters, and lists a file it cannot read | Decided |
+| OP-163 | CLI | The width `-l` is chopped at | Decided |
+| OP-164 | Directives | How the pause prompt is drawn and erased, which keys end a pause, and a pause with no `/dev/tty` | Decided |
+| OP-165 | Interactive | Where live mode reads from, how batches are spaced, and the exit code of Ctrl+C | Decided |
 
 ## Decision log
 
@@ -868,6 +884,12 @@ Each decision gets one row, newest first.
 
 | Date | ID | Decision |
 | --- | --- | --- |
+| 2026-12-12 | OP-165 | Live mode reads `/dev/tty`, and with no terminal is an error, exit code 1; batches are spaced as input files are; a batch that does not end with a newline gets one before its rendering; Ctrl+C while typing leaves live mode as a success, and while rendering or paused exits with 130 |
+| 2026-12-12 | OP-164 | The pause prompt starts on the line after the output, drawn as `none` draws text and never wrapped; Enter or Space ends the pause, other keys are ignored, and keys typed ahead count; it is erased by going back to its first row and clearing to the end of the screen, on every terminal; Ctrl+C erases it, then exits with 130; with no `/dev/tty`, pauses are skipped with a warning |
+| 2026-12-12 | OP-163 | `-l` is chopped at the width rendering would take, from `-w`, the config's `wrap` or its `width` keys; with no width, nothing is chopped |
+| 2026-12-12 | OP-162 | `-l` lines up its columns with two spaces between them and no blanks at a line's end; with both lists, fonts then themes, under headings; a character that cannot be shown is a space; a file that cannot be read is listed without a description, with its warning |
+| 2026-12-12 | OP-161 | With nothing to choose, or Ctrl+D on an empty answer, `ask` is skipped with a warning and the next entry is tried; Ctrl+C at a prompt exits with 130 |
+| 2026-12-12 | OP-160 | A prompt writes to `/dev/tty` a heading, one page of entries in `-l`'s columns and a question that names the range; any entry's number is an answer; invalid input asks the question again |
 | 2026-12-11 | OP-155 | In color, a blank that shows a color, through a background, reverse or underline, counts as a cell that shows, so it ends a row; plain text is unchanged |
 | 2026-12-11 | OP-154 | The `-o` file is opened before anything is rendered; one that cannot be opened, or that is an input file, is an error that stops the run and leaves it alone; a later write error is reported once and the other output goes on; exit code 1 |
 | 2026-12-11 | OP-153 | A terminal that reports no width leaves the width unlimited, as when no width applies |
